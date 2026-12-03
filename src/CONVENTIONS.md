@@ -622,7 +622,7 @@ The layout is a convention (no script enforces it, so review it):
   once, and no exported name is claimed by two families;
 - no consumer deep-imports the library, and the root `nsh.json` keeps the
   module contract (`name` = `nsh-material`, `exports["nsh-material"]` →
-  `src/index.ts`, `"nsh": "^0.7"`, and the
+  `src/index.ts`, `"nsh": "^0.8"`, and the
   version its release tag carries) — there is no `package.json`, so no npm
   `exports` / `files` / `sideEffects` lists to maintain;
 - `foundation/token/` imports nothing outside itself, `foundation/` never

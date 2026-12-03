@@ -38,8 +38,7 @@ mkdirSync(tmp, { recursive: true })
 
 try {
   // The link root: an entry that imports every playground's entry module, so
-  // the packaged runtime holds every native export (and JSX runtime helper)
-  // their bundles import.
+  // the packaged runtime holds every native export their bundles import.
   const linkRoot = join(playgrounds, 'kit', 'link-root.tsx')
   // Each entry mounts at import, so every module a playground reaches stays
   // reachable and is not shaken out of the link root's bundle.
@@ -95,6 +94,10 @@ try {
     for (const match of bundle.matchAll(/import\{([^}]*)\}from"(nsh[^"]*)"/g)) {
       const names = match[1]
       const module = match[2]
+      // The `nsh:` modules (`nsh:rt`, `nsh:hot`) are the runtime's own, mapped by
+      // its loader rather than listed among the package's native exports.
+      if (module.startsWith('nsh:'))
+        continue
       const missing = names.split(',').map(name => name.trim().split(/\s+as\s+/)[0]).filter(name => !nativeExports[module]?.includes(name))
       if (missing.length > 0)
         throw new Error(`${id}: the runtime lacks ${module} exports ${missing.join(', ')}`)

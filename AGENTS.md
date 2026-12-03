@@ -23,7 +23,7 @@ This is an **nshm** (NSH module) repository: the root is the published module **
   each test-owning directory is one run of its own — `pnpm test` runs
   `nsh test tests`, then `nsh test playgrounds`, and `pnpm test:library` /
   `pnpm test:playgrounds` run one side. There is no pool, no config file and no
-  watch mode; `-t` is `nsh test --filter NAME`.
+  watch mode; `nsh test --filter NAME` filters by name (0.8.0 has no `-t` short flag).
 - **Library layout:** `src/index.ts` is the only
   public entry — the playgrounds import the module specifier (`nsh-material`),
   never a component file (tests are the one exception: they pin internals by relative
@@ -86,7 +86,7 @@ a component or the barrel, the vendored `color/` stays leaf-level, `tests/`
 mirrors `src/`, and `as unknown as` stays an interop-boundary assertion (a token
 tree is addressed with `componentNode()`/`columnsAt()`, never a cast). Keep the
 module's contract exact too: the root `nsh.json` names it `nsh-material` at the
-version its release tag will carry, requires `nsh ^0.7`, and exports exactly
+version its release tag will carry, requires `nsh ^0.8`, and exports exactly
 `"nsh-material": "src/index.ts"` — the only
 public entry. Nothing in `src/` may do import-time work (module-level side
 effects), which is what lets an app that imports one component drop the rest of
@@ -243,7 +243,7 @@ fab/fab-menu/tabs/chip/carousel suites, and the policy unit tests in
 
 `.agents/skills/` holds repo-specific skills. The Material references are split between two skills, both CLI-installed from [`Teages/material-docs`](https://github.com/Teages/material-docs): the design pages in `material-design`, the AndroidX source in `material-implementation`. Neither is in git.
 
-- **nsh-development** — working on this nsh app: vendors the nsh framework source (git submodule, pinned to v0.6.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
+- **nsh-development** — working on this nsh app: vendors the nsh framework source (git submodule, pinned to v0.8.0) plus its full docs under `source-code/website/docs/`. Consult it before guessing nsh APIs, component props, or CLI flags. If `source-code/` is missing after a fresh clone, run `git submodule update --init --depth 1`.
 - **material-design** — the m3.material.io design pages (the “hub” the code
   comments name), with local page images, the `develop/` platform pages, and the
   published token tables under `tokens/` (`tokens/data/<id>.json` is the page's

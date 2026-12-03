@@ -29,7 +29,7 @@ with the app). Import everything from the specifier:
 import { Button, Card, Icon, SPRING_FAST_SPATIAL } from 'nsh-material'
 ```
 
-Requires the nsh CLI 0.7 line; this repository vendors nsh v0.7.1 as the
+Requires the nsh CLI 0.8 line; this repository vendors nsh v0.8.0 as the
 `nsh-development` skill's submodule. The playgrounds in `playgrounds/` consume
 the module the same way — one `nsh.json`'s `{"path": ".."}` plus the committed
 `nsh.lock` — so they exercise exactly what an app that installs a tag gets.

@@ -27,6 +27,9 @@ function touch(locationX: number, locationY: number): GestureResponderEvent {
     tiltY: 0,
     touches: [],
     changedTouches: [],
+    eraser: false,
+    barrel: false,
+    coalesced: [],
     modifiers: {
       control: false,
       alt: false,
