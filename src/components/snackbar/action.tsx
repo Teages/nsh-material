@@ -85,7 +85,8 @@ export function SnackbarAction(props: {
         backgroundColor: pressedLayer(),
       }}
     >
-      {/* The pressed ink (non-Android), clipped by this view's frame. */}
+      {/* The pressed ink (non-Android), clipped by this 48dp frame — the frame IS
+          the target, not a `hitSlop`, because that clip would cut the slop too. */}
       {IS_ANDROID
         ? null
         : ripple.ink(props.colors().actionPressed)}

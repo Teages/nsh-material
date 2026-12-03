@@ -26,8 +26,11 @@ export const PADDING_V = 14
 export const CONTENT_GAP = 8
 
 /**
- * NOTE: the hub publishes no action box. The border box is the 48dp target —
- * web hit-tests it, so hitSlop would not grow the pointer's state layer.
+ * NOTE: the hub publishes no action box. The border box is the 48dp target on
+ * every platform: `hitSlop` would neither move the layout nor the pointer's
+ * state layer (it fills the border box), and it would not survive here either —
+ * these targets clip their own ink, and a view's own clip cuts its web slop
+ * with it.
  */
 const ACTION_PADDING_H = 12
 const TOUCH_TARGET = 48
