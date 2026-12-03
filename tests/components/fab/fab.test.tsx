@@ -20,13 +20,14 @@
  * press routing per style and size, the disabled gate, the icon slots, the
  * extended form's label and expand/collapse, the icon-only tooltip — are
  * `./fab-playground.test.tsx`'s, driven through the fab and extended-fab
- * playgrounds. The reduced-motion cases still open tests/fixtures/fab.tsx.
+ * playgrounds; the 48dp touch target's hit surface is `./fab-web-hit.test.tsx`'s.
+ * The reduced-motion cases still open tests/fixtures/fab.tsx.
  */
 
 import { expect, open, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { ANIMATED_FAB_SHAPES, animatedFabPoints, fabTouchFrame } from '../../../src/components/fab'
+import { ANIMATED_FAB_SHAPES, animatedFabPoints } from '../../../src/components/fab'
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -115,23 +116,6 @@ test('sizes: the token tree pins every hub size (small through large) and its sh
   expect(ext.medium.labelText.weight()).toBe(400)
   expect(ext.large.labelText.size()).toBe(typeStyle('headlineSmall').fontSize)
   expect(ext.large.labelText.weight()).toBe(400)
-})
-
-test('touch target: a 40dp small FAB grows its web host to 48 and keeps the margin box on the visual', () => {
-  // 4px on each side: a click 3px outside the 40dp visual lands in the
-  // host, and one 8px outside does not. regular / medium / large already
-  // meet 48, so the host stays the visual.
-  expect(fabTouchFrame(40, 40)).toEqual({
-    width: 48,
-    height: 48,
-    marginTop: -4,
-    marginRight: -4,
-    marginBottom: -4,
-    marginLeft: -4,
-  })
-  expect(fabTouchFrame(56, 56)).toBeUndefined()
-  expect(fabTouchFrame(80, 80)).toBeUndefined()
-  expect(fabTouchFrame(96, 96)).toBeUndefined()
 })
 
 test('fabMetrics: hub size names map to their size rows; legacy aliases keep 56', () => {

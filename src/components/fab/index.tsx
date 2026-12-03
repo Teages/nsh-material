@@ -4,7 +4,7 @@
  *
  * The family is split by layer: `types` (the public props), `tokens` (the thin surface of the two
  * `md.comp.*` trees, over `tokens-contracts`/`tokens-rows`/`tokens-tree`), `data`/`colors`
- * (resolvers over the token tree), `geometry`/`layout` (pure value and placement math),
+ * (resolvers over the token tree), `layout` (pure value and placement math),
  * `motion`/`shapes` (the springs and the morph endpoints), `interaction` (the press/hover/focus
  * state both FABs share), `gesture` (pointer input), `model`/`animated-fab-model` (the signals and
  * the reads they combine with), `icon-slot`/`contents`/`tooltip`/`control`/`animated-fab-canvas`
@@ -21,13 +21,14 @@
  *   {Fab,ExtendedFab}*Tokens.kt
  *
  * NOTE: the FAB sets define no pressed shape, so the Expressive press squash
- * rides no corner morph. Web hit-tests the border box, so a 40dp small FAB
- * grows its press host to the 48dp target and keeps the drawn container at 40.
+ * rides no corner morph. A 40dp small FAB keeps its drawn box and grows to the
+ * 48dp target with `hitSlop` on every platform; the clip that shapes the ink
+ * and the fading label sits on a layer inside it, never on the press host (a
+ * host that clips would cut its own web `hitSlop`).
  */
 
 export { AnimatedFab } from './animated-fab'
 export { Fab } from './fab'
-export { fabTouchFrame } from './geometry'
 export { fabMotion } from './motion'
 export { ANIMATED_FAB_SHAPES, animatedFabPoints } from './shapes'
 export * from './tokens'

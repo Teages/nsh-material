@@ -52,6 +52,7 @@ export interface FabProps {
   class?: string
   /** Extra style, merged over the component's own (wins). */
   style?: any
+  /** Test id: the press host, `<testID>-face` (the clipped layer the ink fills) and `-tooltip`. */
   testID?: string
 }
 

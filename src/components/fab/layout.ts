@@ -1,5 +1,5 @@
 /**
- * The FAB family's pure placement math: the drawn face's box and paint, the web hit host's box and
+ * The FAB family's pure placement math: the drawn box's paint, the clipped content layer's box and
  * the canvas-drawn root's box.
  *
  * References:
@@ -12,7 +12,6 @@
 
 import type { ViewStyle } from 'nsh'
 import type { SpringSpec } from '../../foundation/token/keys'
-import type { FabHostFrame } from './geometry'
 import { noTransitionWhenReduced } from '../../foundation/motion'
 import { springTransition } from '../../foundation/style'
 
@@ -25,37 +24,64 @@ export interface FabSurfaceTransition {
   standard: FabTransitionCurve
 }
 
-/** Everything the drawn face takes from the size row, the live state and the caller. */
-export interface FabFaceStyleInput extends FabSurfaceTransition {
+/** Everything the drawn box takes from the size row and the live state. */
+export interface FabBoxStyleInput extends FabSurfaceTransition {
   /** `container.height` of the size row. */
   height: number
   /** `container.width`; `null` = the labeled form hugs its content. */
   width: number | null
-  /** `leadingSpace`; `null` for the icon-only sets. */
-  leadingSpace: number | null
-  /** `trailingSpace`; `null` for the icon-only sets. */
-  trailingSpace: number | null
   /** The row's corner radius, resolved against the height. */
   corner: number
   /** `container.color`. */
   background: string
   /** `container.elevation`, re-tinted with `container.shadowColor` (`./colors`' `rowShadow`). */
   shadow: { boxShadow?: string }
+}
+
+/**
+ * The press host: the drawn box itself, so its `hoverStyle`/`activeStyle` fill the silhouette and
+ * its `hitSlop` grows the 48dp target. No `overflow` here: a host that clips cuts its own web
+ * `hitSlop` with it (the slop is a child of the view on that backend).
+ */
+export function fabBoxStyle(input: FabBoxStyleInput): ViewStyle {
+  return {
+    height: input.height,
+    width: input.width ?? undefined,
+    borderRadius: input.corner,
+    backgroundColor: input.background,
+    ...input.shadow,
+    transitionProperty: 'backgroundColor, boxShadow, borderRadius',
+    ...springTransition(input.spring, input.standard),
+    ...noTransitionWhenReduced(),
+  }
+}
+
+/** Everything the clipped content layer takes: the ink's frame, the paddings and the row. */
+export interface FabContentStyleInput {
+  /** The row's corner radius: the ink and the fading label are cut to the silhouette. */
+  corner: number
+  /** `leadingSpace`; `null` for the icon-only sets. */
+  leadingSpace: number | null
+  /** `trailingSpace`; `null` for the icon-only sets. */
+  trailingSpace: number | null
   /** The label is in the row. */
   startAligned: boolean
   /** `iconLabelSpace`; `null` for the icon-only sets. */
   iconLabelSpace: number | null
 }
 
-export function fabFaceStyle(input: FabFaceStyleInput): ViewStyle {
+/**
+ * The clipped layer inside the host, filling it: it holds the ink (which needs a shaped clip) and the
+ * label (which overhangs the shrinking box while it fades on collapse). `flexGrow` + `alignSelf`
+ * keep it the host's box, so a labeled form still hugs its content.
+ */
+export function fabContentStyle(input: FabContentStyleInput): ViewStyle {
   return {
-    height: input.height,
-    width: input.width ?? undefined,
+    flexGrow: 1,
+    alignSelf: 'stretch',
+    borderRadius: input.corner,
     paddingLeft: input.leadingSpace ?? undefined,
     paddingRight: input.trailingSpace ?? undefined,
-    borderRadius: input.corner,
-    backgroundColor: input.background,
-    ...input.shadow,
     flexDirection: 'row',
     alignItems: 'center',
     // While the label is in the row, start-aligned padding keeps the icon put.
@@ -63,57 +89,7 @@ export function fabFaceStyle(input: FabFaceStyleInput): ViewStyle {
       ? 'flex-start'
       : 'center',
     columnGap: input.iconLabelSpace ?? undefined,
-    transitionProperty: 'backgroundColor, boxShadow, borderRadius',
-    ...springTransition(input.spring, input.standard),
-    ...noTransitionWhenReduced(),
     overflow: 'hidden',
-  }
-}
-
-/**
- * Web paints hover/focus/press from these signals: the hit host is the 48dp
- * target and stays transparent, so a host style would fill the wrong box.
- */
-export function fabWebPaint(input: {
-  disabled: boolean
-  /** `disabledContainer` — the 12% composite. */
-  disabledContainer: string
-  /** The hover/focus composite (`./colors`' `layerBackground`), undefined at rest. */
-  background: string | undefined
-  /** The interaction row's channel (`./colors`' `rowShadow`). */
-  shadow: { boxShadow?: string }
-  /** The set's keyboard ring. */
-  ring: ViewStyle
-}): ViewStyle {
-  if (input.disabled) {
-    return {
-      backgroundColor: input.disabledContainer,
-      boxShadow: 'none',
-    }
-  }
-  return {
-    ...(input.background != null
-      ? { backgroundColor: input.background }
-      : {}),
-    ...input.shadow,
-    // The ring follows the visual face, not the transparent hit host: a
-    // projected frame cannot carry `focusVisibleStyle`.
-    ...input.ring,
-  }
-}
-
-/** The web host box: the 48dp target's frame, its margins and the centred face. */
-export function fabHostStyle(frame: FabHostFrame): ViewStyle {
-  return {
-    width: frame.width,
-    height: frame.height,
-    marginTop: frame.marginTop,
-    marginRight: frame.marginRight,
-    marginBottom: frame.marginBottom,
-    marginLeft: frame.marginLeft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
   }
 }
 
