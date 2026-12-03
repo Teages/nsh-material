@@ -1,6 +1,6 @@
 /**
- * The bare radio's rendered layer: the press host (role radio) with its state layers, the ripple ink
- * and — on web — the 48dp host around the 40dp circle.
+ * The bare radio's rendered layer: the press host (role radio, the drawn 40dp circle grown to the
+ * 48dp target by `hitSlop`) with its state layers, the ripple ink and the glyph.
  *
  * References:
  * - .agents/skills/material-design/references/components/radio-button/{specs,accessibility,guidelines}.md
@@ -15,7 +15,7 @@ import { hitSlopForTarget } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { RadioGlyph } from './glyph'
-import { radioHostStyle, radioStateLayerCircleStyle, radioTouchFrame } from './layout'
+import { radioHostStyle, radioInkClip } from './layout'
 
 /** Android's pressed feedback is the native ripple; other platforms render the ink. */
 const IS_ANDROID = platform.os === 'android'
@@ -26,12 +26,10 @@ export function RadioControl(props: { model: RadioModel, gesture: RadioGesture }
   const g = props.gesture
 
   const visual = () => m.tokens.stateLayer.size()
-  const frame = () => radioTouchFrame(visual())
   const circleRadius = () => cornerRadiusFrom(md, 'full', visual())
   const hostStyle = () => radioHostStyle({
     visual: visual(),
     radius: circleRadius(),
-    frame: frame(),
   })
 
   return (
@@ -42,9 +40,7 @@ export function RadioControl(props: { model: RadioModel, gesture: RadioGesture }
       accessibilityLabel={m.controlName()}
       accessibilityHint={m.props.accessibilityHint}
       testID={m.props.testID}
-      hitSlop={frame()
-        ? undefined
-        : hitSlopForTarget(visual(), visual())}
+      hitSlop={hitSlopForTarget(visual(), visual())}
       onPress={() => {
         if (!m.props.disabled)
           m.props.onChange?.()
@@ -53,9 +49,7 @@ export function RadioControl(props: { model: RadioModel, gesture: RadioGesture }
       {...m.trackHoverFocus}
       onPressDown={g.onPressDown}
       onPressUp={g.onPressUp}
-      onLayout={frame()
-        ? undefined
-        : g.ripple.touchProps.onLayout}
+      onLayout={g.ripple.touchProps.onLayout}
       android={{
         // androidx RadioButton.kt: ripple(bounded = false, radius = StateLayerSize / 2).
         ripple: {
@@ -69,58 +63,21 @@ export function RadioControl(props: { model: RadioModel, gesture: RadioGesture }
         hostStyle(),
         m.props.style,
       ]}
-      hoverStyle={frame()
-        ? undefined
-        : { backgroundColor: m.colors().hoverLayer }}
-      focusStyle={frame()
-        ? undefined
-        : { backgroundColor: m.colors().focusLayer }}
+      hoverStyle={{ backgroundColor: m.colors().hoverLayer }}
+      focusStyle={{ backgroundColor: m.colors().focusLayer }}
     >
-      {frame()
-        ? (
-            <View
-              onLayout={g.ripple.touchProps.onLayout}
-              style={{
-                ...radioStateLayerCircleStyle({
-                  size: visual(),
-                  radius: circleRadius(),
-                }),
-                overflow: 'hidden',
-                pointerEvents: 'none',
-                backgroundColor: m.focused()
-                  ? m.colors().focusLayer
-                  : m.hovered()
-                    ? m.colors().hoverLayer
-                    : undefined,
-              }}
-            >
-              {IS_ANDROID
-                ? null
-                : g.ripple.ink(m.colors().pressed)}
-              <RadioGlyph
-                selected={m.props.checked}
-                iconColor={m.glyphColors().icon}
-                layerColor={undefined}
-                hidden={false}
-                tokens={m.tokens}
-              />
-            </View>
-          )
-        : (
-            <>
-              {/* The pressed ink (non-Android), clipped by this view's own circle. */}
-              {IS_ANDROID
-                ? null
-                : g.ripple.ink(m.colors().pressed)}
-              <RadioGlyph
-                selected={m.props.checked}
-                iconColor={m.glyphColors().icon}
-                layerColor={undefined}
-                hidden={false}
-                tokens={m.tokens}
-              />
-            </>
-          )}
+      {/* The pressed ink (non-Android), clipped to the circle here: the host itself must not clip,
+          or a web `hitSlop` would be cut with it. */}
+      {IS_ANDROID
+        ? null
+        : g.ripple.ink(m.colors().pressed, radioInkClip(circleRadius()))}
+      <RadioGlyph
+        selected={m.props.checked}
+        iconColor={m.glyphColors().icon}
+        layerColor={undefined}
+        hidden={false}
+        tokens={m.tokens}
+      />
     </View>
   )
 }
