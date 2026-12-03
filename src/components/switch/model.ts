@@ -21,7 +21,7 @@ import { springTo } from '../../foundation/motion'
 import { springTransition, withAlpha } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { restHandleSize, restInset, scaleFor, switchColors, travelWith } from './data'
-import { stateLayerCircle, switchWebOutset } from './geometry'
+import { stateLayerCircle } from './geometry'
 import { switchFocusIndicator } from './layout'
 import { switchMotion } from './motion'
 
@@ -137,8 +137,6 @@ export function createSwitchModel(
   const offIconSize = () => tokens.unselected.icon.size()
   const focusIndicator = () => switchFocusIndicator(tokens)
 
-  /** The web border box's outset (the 48dp target); native keeps its slop on the host view. */
-  const outset = () => switchWebOutset(tokens.track.width(), tokens.track.height())
   /** The press feedback's one layer: the pressed row (the ink no longer borrows the hover row). */
   const inkLayer = (): PressedLayer => ({
     color: colors().pressedLayer,
@@ -187,7 +185,6 @@ export function createSwitchModel(
     onIconSize,
     offIconSize,
     focusIndicator,
-    outset,
     inkLayer,
     press,
   }

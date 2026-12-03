@@ -1,7 +1,6 @@
 /**
  * Switch's pointer layer: the drag-to-toggle pan responder and the press host's touch, hover and
- * focus handlers (including the ripple's web-outset correction). It writes the model's signals and
- * reports through the caller.
+ * focus handlers. It writes the model's signals and reports through the caller.
  *
  * References:
  * - .agents/skills/material-design/references/components/switch/{specs,guidelines,accessibility}.md
@@ -56,19 +55,8 @@ export function createSwitchGesture(model: SwitchModel) {
   return {
     panHandlers: responder.panHandlers,
     onTouchStart: (e: GestureResponderEvent) => {
-      if (props.disabled)
-        return
-      const o = m.outset()
-      if (o === 0) {
+      if (!props.disabled)
         ripple.touchProps.onTouchStart(e)
-        return
-      }
-      // The ink is laid out in the 52×32 track, inside the expanded host.
-      ripple.touchProps.onTouchStart({
-        ...e,
-        locationX: e.locationX - o,
-        locationY: e.locationY - o,
-      })
     },
     onMouseMove: () => {
       if (!m.hovered())
@@ -79,18 +67,7 @@ export function createSwitchGesture(model: SwitchModel) {
     },
     onPressDown: (e: PressEvent) => {
       if (!props.disabled) {
-        const o = m.outset()
-        if (o === 0) {
-          ripple.touchProps.onPressDown(e)
-        }
-        else {
-          ripple.touchProps.onPressDown({
-            ...e,
-            position: e.position
-              ? { x: e.position.x - o, y: e.position.y - o }
-              : e.position,
-          })
-        }
+        ripple.touchProps.onPressDown(e)
         m.pressed.set(true)
         // androidx presses with SnapSpec: pressed size and offset land at once.
         m.x.set(props.checked

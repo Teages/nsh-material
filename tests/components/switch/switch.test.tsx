@@ -24,7 +24,6 @@ import {
   switchDragOffset,
   switchDragTarget,
   switchFocusIndicator,
-  switchTargetOutset,
   travel,
 } from '../../../src/components/switch'
 import { SWITCH_TOKENS } from '../../../src/components/switch/tokens'
@@ -150,13 +149,4 @@ test('focus indicator: the hub\'s 3dp/2dp ring reaches the family\'s rows; an as
     }) as ComponentTokenTree<SwitchTokenContract>
   expect(switchFocusIndicator(unset(null, 2))).toEqual({})
   expect(switchFocusIndicator(unset(3, null))).toEqual({})
-})
-
-test('target outset: the 32dp track needs 8dp on every side to reach 48dp', () => {
-  // The shorter side decides (hitSlopForTarget). 52×32 → 8, so the web border
-  // box is 68×48 and the painted track stays 52×32 inside it. A track that
-  // already meets 48dp on both sides does not grow.
-  expect(switchTargetOutset(52, 32)).toBe(8)
-  expect(switchTargetOutset(52, 48)).toBe(0)
-  expect(switchTargetOutset(48, 48)).toBe(0)
 })

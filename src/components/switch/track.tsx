@@ -22,13 +22,9 @@ export function SwitchTrack(props: { model: SwitchModel }) {
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      onLayout={m.outset() > 0
-        ? m.ripple.touchProps.onLayout
-        : undefined}
       style={switchFaceFrame({
         width: m.trackWidth(),
         height: m.trackHeight(),
-        outset: m.outset(),
         chrome: switchTrackChrome({
           radius: m.trackRadius(),
           outlineWidth: m.outlineWidth(),

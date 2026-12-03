@@ -1,14 +1,11 @@
 /**
  * The Switch's pure value math: the constant handle box and its travel, the state-layer circle, the
- * drag offset and its midpoint rule, and the 48dp target outset. Numbers in, numbers out.
+ * drag offset and its midpoint rule. Numbers in, numbers out.
  *
  * References:
  * - .agents/skills/material-design/references/components/switch/{specs,guidelines,accessibility}.md
  * - .agents/skills/material-implementation/source/androidx-material3/{Switch.kt,tokens/SwitchTokens.kt}
  */
-
-import { platform } from 'nsh'
-import { hitSlopForTarget } from '../../foundation/style'
 
 const TRACK_HEIGHT = 32
 /**
@@ -19,9 +16,6 @@ const TRACK_HEIGHT = 32
 const HANDLE_BOX = 24
 /** androidx maxBound: (52 − 24) − 4 = 24 in the track's coordinates. */
 export const CHECKED_OFFSET = 24
-
-/** Web hit-tests the border box, so the press host expands by `switchWebOutset`. */
-const IS_WEB = platform.os === 'web'
 
 /**
  * The handle travel: the checked offset minus the rest inset of the constant box
@@ -54,16 +48,4 @@ export function switchDragOffset(start: number, delta: number, max: number): num
  */
 export function switchDragTarget(offset: number, max: number): boolean {
   return offset > max / 2
-}
-
-/** How far the track must grow on every side to meet the 48dp target (32dp → 8dp). */
-export function switchTargetOutset(width: number, height: number): number {
-  return hitSlopForTarget(width, height) ?? 0
-}
-
-/** `switchTargetOutset` on web, where `hitSlop` does not grow the border box. */
-export function switchWebOutset(width: number, height: number): number {
-  if (!IS_WEB)
-    return 0
-  return switchTargetOutset(width, height)
 }

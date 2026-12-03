@@ -1,6 +1,6 @@
 /**
- * The Switch's press host: the one `switch` control with its a11y surface, state styles and hit box,
- * composing the track and the web focus ring.
+ * The Switch's press host: the one `switch` control with its a11y surface, state styles and hit
+ * target, composing the track.
  *
  * References:
  * - .agents/skills/material-design/references/components/switch/{specs,guidelines,accessibility}.md
@@ -12,10 +12,9 @@ import { View } from 'nsh'
 import { hitSlopForTarget } from '../../foundation/style'
 import { createSwitchGesture } from './gesture'
 import { switchHostFrame } from './layout'
-import { SwitchFocusRing } from './ring'
 import { SwitchTrack } from './track'
 
-/** The control: the track, the ring and every handler the gesture layer supplies. */
+/** The control: the track and every handler the gesture layer supplies. */
 export function SwitchHost(props: { model: SwitchModel }) {
   const m = props.model
   const gesture = createSwitchGesture(m)
@@ -28,18 +27,14 @@ export function SwitchHost(props: { model: SwitchModel }) {
       onPress={m.press}
       accessibilityState={{ checked: !!m.props.checked, disabled: !!m.props.disabled }}
       accessibilityLabel={m.props.accessibilityLabel ?? 'Switch'}
-      hitSlop={m.outset() > 0
-        ? undefined
-        : hitSlopForTarget(m.trackWidth(), m.trackHeight())}
+      hitSlop={hitSlopForTarget(m.trackWidth(), m.trackHeight())}
       testID={m.props.testID}
       onTouchStart={gesture.onTouchStart}
       onMouseMove={gesture.onMouseMove}
       onMouseLeave={gesture.onMouseLeave}
       onPressDown={gesture.onPressDown}
       onPressUp={gesture.onPressUp}
-      onLayout={m.outset() > 0
-        ? undefined
-        : m.ripple.touchProps.onLayout}
+      onLayout={m.ripple.touchProps.onLayout}
       onFocus={gesture.onFocus}
       onBlur={gesture.onBlur}
       android={m.ripple.android(m.inkLayer())}
@@ -48,7 +43,7 @@ export function SwitchHost(props: { model: SwitchModel }) {
         switchHostFrame({
           width: m.trackWidth(),
           height: m.trackHeight(),
-          outset: m.outset(),
+          radius: m.trackRadius(),
           disabled: !!m.props.disabled,
         }),
         m.props.style,
@@ -60,15 +55,10 @@ export function SwitchHost(props: { model: SwitchModel }) {
       activeStyle={m.props.disabled
         ? undefined
         : { cursor: 'pointer' }}
-      // Web draws the ring on the visual face below: the host there is the hit box.
-      focusVisibleStyle={m.outset() > 0
-        ? undefined
-        : m.focusIndicator()}
+      // The KEYBOARD cue (`focus-visible:`), so the resting/hover faces never ring.
+      focusVisibleStyle={m.focusIndicator()}
     >
       <SwitchTrack model={m} />
-      <If when={m.outset() > 0 && m.focused() && !m.props.disabled}>
-        <SwitchFocusRing model={m} />
-      </If>
     </View>
   )
 }

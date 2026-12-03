@@ -28,7 +28,6 @@ export {
   stateLayerCircle,
   switchDragOffset,
   switchDragTarget,
-  switchTargetOutset,
   travel,
 } from './geometry'
 export { switchFocusIndicator } from './layout'

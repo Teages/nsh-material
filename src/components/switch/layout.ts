@@ -1,6 +1,6 @@
 /**
- * The Switch's pure placement math: the focus ring, the track chrome and its web face, the clipped
- * ink, the handle slot and its circle, the state-layer circle, the glyph overlay and the press host's
+ * The Switch's pure placement math: the focus ring, the track chrome and its face, the clipped ink,
+ * the handle slot and its circle, the state-layer circle, the glyph overlay and the press host's
  * frame. Numbers in, style objects out.
  *
  * References:
@@ -31,7 +31,7 @@ export function switchFocusIndicator(
   }
 }
 
-/** The painted track (border, fill, handle); on web it is inset inside the press host. */
+/** The painted track (border, fill, handle). */
 export function switchTrackChrome(input: {
   radius: number
   outlineWidth: number
@@ -53,31 +53,15 @@ export function switchTrackChrome(input: {
   }
 }
 
-/**
- * The 52×32 pill: absolute inside the web hit box, the host's own box elsewhere. On web it sits
- * inside the expanded hit box, unclickable so the host owns the hit; elsewhere it fills the host.
- */
+/** The 52×32 pill: the host's own box (the host IS the track). */
 export function switchFaceFrame(input: {
   width: number
   height: number
-  /** The web border-box outset; 0 on native, where the face fills the host. */
-  outset: number
   chrome: ViewStyle
 }): ViewStyle {
-  if (input.outset === 0) {
-    return {
-      width: input.width,
-      height: input.height,
-      ...input.chrome,
-    }
-  }
   return {
-    position: 'absolute',
-    top: input.outset,
-    right: input.outset,
-    bottom: input.outset,
-    left: input.outset,
-    pointerEvents: 'none',
+    width: input.width,
+    height: input.height,
     ...input.chrome,
   }
 }
@@ -172,54 +156,26 @@ export function switchGlyphFrame(opacity: AnimatedValue): ViewStyle {
   }
 }
 
-/** The web focus ring, drawn on the visual track (the host there is only the hit box). */
-export function switchRingFrame(input: {
-  outset: number
-  radius: number
-  ring: ViewStyle
-}): ViewStyle {
-  return {
-    position: 'absolute',
-    top: input.outset,
-    right: input.outset,
-    bottom: input.outset,
-    left: input.outset,
-    borderRadius: input.radius,
-    pointerEvents: 'none',
-    // A projected frame, not a stop: the control's `focused` gate stands in.
-    ...input.ring,
-  }
-}
-
-/** The press host: the 52×32 track, or the web's expanded 48dp border box around it. */
+/**
+ * The press host: the drawn 52×32 track itself, grown to the 48dp target by `hitSlop`. No clip here:
+ * a host that clips cuts its own web `hitSlop` with it (the ink has its own shaped frame). The
+ * radius is the track's so the focus ring (`focusVisibleStyle`, an outline) follows the pill.
+ */
 export function switchHostFrame(input: {
   width: number
   height: number
-  /** The web border-box outset; 0 on native, where `hitSlop` grows the target instead. */
-  outset: number
+  /** `track.shape` resolved against the height. */
+  radius: number
   disabled: boolean
 }): ViewStyle {
   // accessibility.md Cursor: a hand pointer while the control can be used.
   const cursor = input.disabled
     ? 'default' as const
     : 'pointer' as const
-  if (input.outset === 0) {
-    return {
-      width: input.width,
-      height: input.height,
-      cursor,
-    }
-  }
-  // Negative margins keep the margin box on the 52×32 track.
   return {
-    width: input.width + input.outset * 2,
-    height: input.height + input.outset * 2,
-    marginTop: -input.outset,
-    marginRight: -input.outset,
-    marginBottom: -input.outset,
-    marginLeft: -input.outset,
+    width: input.width,
+    height: input.height,
+    borderRadius: input.radius,
     cursor,
-    // The spec ring is drawn on the visual track, not this hit box.
-    outlineStyle: 'none' as const,
   }
 }
