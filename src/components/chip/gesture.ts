@@ -1,5 +1,5 @@
 /**
- * Chip's pointer input: the root's press/hover/focus handlers and the ripple's web-outset correction.
+ * Chip's pointer input: the root's press/hover/focus handlers and the pressed ink's ripple.
  *
  * References:
  * - .agents/skills/material-design/references/components/chips/
@@ -14,27 +14,12 @@ import type { GestureResponderEvent, PressEvent } from 'nsh'
 import type { RippleApi } from '../../foundation/ripple'
 import type { ChipModel } from './model'
 
-import { platform } from 'nsh'
-
-/** Web hit-tests the border box; `hitSlop` never grows `elementFromPoint`. */
-const IS_WEB = platform.os === 'web'
-
 export function createChipPress(model: ChipModel, ripple: RippleApi) {
   const m = model
   return {
     onTouchStart: (e: GestureResponderEvent) => {
-      if (!m.props.disabled && m.rootPress()) {
-        if (!IS_WEB) {
-          ripple.touchProps.onTouchStart(e)
-          return
-        }
-        const o = m.outset()
-        ripple.touchProps.onTouchStart({
-          ...e,
-          locationX: e.locationX - o,
-          locationY: e.locationY - o,
-        })
-      }
+      if (!m.props.disabled && m.rootPress())
+        ripple.touchProps.onTouchStart(e)
     },
     onMouseLeave: () => {
       m.hovered.set(false)
@@ -56,17 +41,7 @@ export function createChipPress(model: ChipModel, ripple: RippleApi) {
     onPressDown: (e: PressEvent) => {
       if (!m.props.disabled && m.rootPress()) {
         m.pressed.set(true)
-        if (!IS_WEB) {
-          ripple.touchProps.onPressDown(e)
-          return
-        }
-        const o = m.outset()
-        ripple.touchProps.onPressDown({
-          ...e,
-          position: e.position
-            ? { x: e.position.x - o, y: e.position.y - o }
-            : e.position,
-        })
+        ripple.touchProps.onPressDown(e)
       }
     },
     onPressUp: () => {

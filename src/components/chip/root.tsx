@@ -1,6 +1,6 @@
 /**
- * The chip's interactive root: the press host, its a11y surface and state styles, the hit box or
- * frame that carries them, and the composition of the face, ink, ring and content layers.
+ * The chip's interactive root: the press host, its a11y surface and state styles, the clipped
+ * content layer inside it, and the composition of the ink, ring and content layers.
  *
  * References:
  * - .agents/skills/material-design/references/components/chips/
@@ -17,15 +17,11 @@ import type { ChipModel } from './model'
 import { platform, View } from 'nsh'
 import { hitSlopForTarget } from '../../foundation/style'
 import { ChipContent } from './content'
-import { ChipWebFace } from './face'
 import { createChipPress } from './gesture'
-import { chipEdgePadding, chipHitBox, PADDING_BETWEEN } from './layout'
-import { ChipFocusRing } from './ring'
+import { chipContainerFrame, chipEdgePadding, chipInkFace } from './layout'
 
 /** Android takes its pressed feedback from the native ripple; the ported ink renders elsewhere. */
 const IS_ANDROID = platform.os === 'android'
-/** Web hit-tests the border box; `hitSlop` never grows `elementFromPoint`. */
-const IS_WEB = platform.os === 'web'
 
 export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
   const m = props.model
@@ -63,86 +59,60 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
       onPress={m.props.disabled
         ? undefined
         : m.rootPress()}
-      hitSlop={IS_WEB
-        ? undefined
-        : hitSlopForTarget(m.container().height, m.container().height)}
+      hitSlop={hitSlopForTarget(m.container().height, m.container().height)}
       {...createChipPress(m, ripple)}
-      onLayout={IS_WEB
-        ? undefined
-        : ripple.touchProps.onLayout}
+      onLayout={ripple.touchProps.onLayout}
       android={m.rootPress()
         ? ripple.android(m.inkLayer())
         : undefined}
       class={m.props.class}
-      style={IS_WEB
-        ? chipHitBox({
+      style={[
+        {
+          ...chipContainerFrame({
             height: m.container().height,
-            outset: m.outset(),
+            radius: m.shape().radius,
+            outlineWidth: m.colors().outlineWidth,
+            outlineColor: m.colors().outline ?? undefined,
+            container: m.colors().container ?? undefined,
+            shadow: m.colors().elevation.boxShadow ?? undefined,
             paddingLeft: padding().left,
             paddingRight: padding().right,
-          })
-        : [
-            {
-              height: m.container().height,
-              paddingLeft: padding().left,
-              paddingRight: padding().right,
-              borderRadius: m.shape().radius,
-              borderWidth: m.colors().outline
-                ? m.colors().outlineWidth
-                : 0,
-              borderColor: m.colors().outline ?? undefined,
-              backgroundColor: m.colors().container ?? undefined,
-              boxShadow: m.colors().elevation.boxShadow ?? undefined,
-              flexDirection: 'row' as const,
-              alignItems: 'center' as const,
-              columnGap: PADDING_BETWEEN,
-              alignSelf: 'flex-start' as const,
-              ...m.shapeMotion(),
-              // Clips the non-Android ink to the chip's rounded frame.
-              overflow: 'hidden' as const,
-            },
-            m.props.style,
-          ]}
-      hoverStyle={IS_WEB
-        ? undefined
-        : {
-            // `colors()` resolves the hover interaction here (its own opacity and elevation row).
-            backgroundColor: m.layerBackground(m.colors().stateLayerOpacity),
-            boxShadow: m.colors().hoverElevation.boxShadow ?? undefined,
-          }}
-      focusStyle={IS_WEB
-        ? undefined
-        : {
-            // Focus wins over hover, so `colors()` resolves the focus rows here.
-            backgroundColor: m.layerBackground(m.colors().stateLayerOpacity),
-            boxShadow: m.colors().focusElevation.boxShadow ?? undefined,
-          }}
-      // The ring is the KEYBOARD cue (the focus layer above stays on `focus:`); on the web the root is
-      // the hit box, so the visual face below paints it from the row's `focused` signal.
-      focusVisibleStyle={IS_WEB
-        ? undefined
-        : m.focusRing()}
+          }),
+          ...m.shapeMotion(),
+        },
+        m.props.style,
+      ]}
+      hoverStyle={{
+        // `colors()` resolves the hover interaction here (its own opacity and elevation row).
+        backgroundColor: m.layerBackground(m.colors().stateLayerOpacity),
+        boxShadow: m.colors().hoverElevation.boxShadow ?? undefined,
+      }}
+      focusStyle={{
+        // Focus wins over hover, so `colors()` resolves the focus rows here.
+        backgroundColor: m.layerBackground(m.colors().stateLayerOpacity),
+        boxShadow: m.colors().focusElevation.boxShadow ?? undefined,
+      }}
+      // The KEYBOARD cue (`focus-visible:`), so the resting/hover faces never ring.
+      focusVisibleStyle={m.focusRing()}
       disabledStyle={m.elevated()
         ? { boxShadow: 'none' }
         : {}}
     >
-      {IS_WEB
-        ? (
-            <>
-              <ChipWebFace model={m} ripple={ripple} />
-              {m.focused() && !m.props.disabled
-                ? (
-                    <ChipFocusRing model={m} />
-                  )
-                : null}
-            </>
-          )
-        : (
-      /* The pressed ink (non-Android), clipped by this view's own rounded frame. */
-            IS_ANDROID || !m.rootPress()
-              ? null
-              : ripple.ink(m.inkLayer())
-          )}
+      {/* The pressed ink (non-Android) draws in this overlay, clipped to the chip's rounded
+          frame; the content below stays a direct child, so the host's box is the drawn chip. */}
+      <View
+        testID={m.props.testID != null
+          ? `${m.props.testID}-face`
+          : undefined}
+        style={[
+          chipInkFace(m.shape().radius),
+          m.shapeMotion(),
+        ]}
+      >
+        {IS_ANDROID || !m.rootPress()
+          ? null
+          : ripple.ink(m.inkLayer())}
+      </View>
       <ChipContent model={m} />
     </View>
   )

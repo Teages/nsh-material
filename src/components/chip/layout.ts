@@ -1,6 +1,6 @@
 /**
- * Chip's pure placement math: the hub's edge paddings, the 48dp hit-target outset, the web hit box,
- * the inset visual face and the delete slot's boxes. Numbers in, style objects out.
+ * Chip's pure placement math: the hub's edge paddings, the drawn container, the clipped content
+ * layer, the shaped clip the ink draws in and the delete slot's box. Numbers in, style objects out.
  *
  * References:
  * - .agents/skills/material-design/references/components/chips/
@@ -12,8 +12,7 @@
  */
 
 import type { ViewStyle } from 'nsh'
-
-import { hitSlopForTarget } from '../../foundation/style'
+import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
 /** The hub Measurements-table paddings (not token rows). */
 export const PADDING_EDGE = 16
@@ -51,79 +50,84 @@ export function chipEdgePadding(p: ChipEdgePadding): { left: number, right: numb
   }
 }
 
-/**
- * Web grows the border box to the 48dp target (`elementFromPoint` ignores hitSlop); the outset is
- * the slop a native chip already applies.
- */
-export function chipWebOutset(containerHeight: number): number {
-  return hitSlopForTarget(containerHeight, containerHeight) ?? 0
-}
-
-/** The remove glyph's extra hit box on web (18dp icon → 48dp target). */
-export function chipDeleteOutset(iconSize: number): number {
-  return (DELETE_TARGET - iconSize) / 2
-}
-
-/** The web root's border box: the 48dp target around the visual chip. */
-export function chipHitBox(p: {
+/** The drawn container: the press host itself, so its state layers fill the chip. */
+export interface ChipContainerFrameInput {
+  /** `container.height` of the set. */
   height: number
-  outset: number
+  /** `shape().radius`, which the shape motion springs. */
+  radius: number
+  /** `outlined.outline.width`. */
+  outlineWidth: number
+  /** `outline.color`; undefined = no border. */
+  outlineColor: AnimatedColor | undefined
+  /** `container.color`; undefined = transparent. */
+  container: string | undefined
+  /** `container.elevation.boxShadow`. */
+  shadow: string | undefined
   paddingLeft: number
   paddingRight: number
-}): ViewStyle {
-  const o = p.outset
+}
+
+export function chipContainerFrame(input: ChipContainerFrameInput): ViewStyle {
   return {
-    // Border box is the 48dp target; negative margins keep the margin box on the visual chip.
-    height: p.height + o * 2,
-    marginTop: -o,
-    marginRight: -o,
-    marginBottom: -o,
-    marginLeft: -o,
-    paddingTop: o,
-    paddingBottom: o,
-    paddingLeft: p.paddingLeft + o,
-    paddingRight: p.paddingRight + o,
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
+    height: input.height,
+    paddingLeft: input.paddingLeft,
+    paddingRight: input.paddingRight,
+    borderRadius: input.radius,
+    borderWidth: input.outlineColor
+      ? input.outlineWidth
+      : 0,
+    borderColor: input.outlineColor,
+    backgroundColor: input.container,
+    boxShadow: input.shadow,
+    flexDirection: 'row',
+    alignItems: 'center',
     columnGap: PADDING_BETWEEN,
-    alignSelf: 'flex-start' as const,
-    position: 'relative' as const,
-    // The spec ring is drawn on the visual face, not this hit box.
-    outlineStyle: 'none' as const,
+    alignSelf: 'flex-start',
   }
 }
 
-/** The visual face's frame inside the web hit box (and the projected focus ring's). */
-export function chipInsetFrame(outset: number, radius: number): ViewStyle {
+/**
+ * The face the pressed ink draws in: the container's box, clipped to its rounded frame and taking no
+ * pointer. An overlay, so the host's own box (padding, border, content) is untouched; the host
+ * itself must not clip, or a web `hitSlop` (a child of the view on that backend) is cut with it.
+ */
+export function chipInkFace(radius: number): ViewStyle {
   return {
     position: 'absolute',
-    top: outset,
-    right: outset,
-    bottom: outset,
-    left: outset,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     borderRadius: radius,
+    overflow: 'hidden',
+    pointerEvents: 'none',
   }
 }
 
-/** The separate remove action's box: the 48dp target on web, the glyph itself on native. */
+/** The ink's shaped clip, inside a host that must not clip itself (the delete action's). */
+export function chipInkClip(radius: number): ViewStyle {
+  return {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: radius,
+    overflow: 'hidden',
+    pointerEvents: 'none',
+  }
+}
+
+/**
+ * The separate remove action's box: the glyph itself, its 48dp target grown by `hitSlop`. No clip
+ * here: the action's own `hitSlop` would be cut with it (its ink draws in `chipInkClip`).
+ */
 export function chipDeleteActionBox(p: {
-  web: boolean
   containerHeight: number
   iconSize: number
-  outset: number
 }): ViewStyle {
   const glyph = p.iconSize
-  if (p.web) {
-    return {
-      position: 'absolute',
-      top: (p.containerHeight - glyph) / 2 - p.outset,
-      right: PADDING_EDGE_WITH_ELEMENT - p.outset,
-      width: DELETE_TARGET,
-      height: DELETE_TARGET,
-      alignItems: 'center',
-      justifyContent: 'center',
-    }
-  }
   return {
     position: 'absolute',
     top: (p.containerHeight - glyph) / 2,
@@ -133,19 +137,6 @@ export function chipDeleteActionBox(p: {
     borderRadius: glyph / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
-  }
-}
-
-/** The web remove action's inner face: the glyph's round clipping frame. */
-export function chipDeleteInnerBox(iconSize: number): ViewStyle {
-  return {
-    width: iconSize,
-    height: iconSize,
-    borderRadius: iconSize / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
   }
 }
 

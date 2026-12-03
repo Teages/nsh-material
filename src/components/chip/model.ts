@@ -18,19 +18,15 @@ import type { PressedLayer } from '../../foundation/ripple'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ChipProps, ChipTokenTrees } from './types'
 
-import { computed, platform, reduceMotion, signal } from 'nsh'
+import { computed, reduceMotion, signal } from 'nsh'
 import { withAlpha } from '../../foundation/style'
 import { stateLayerOpacityFrom } from '../../foundation/token/read'
 import { chipRemoveLabel, chipRootLabel, chipSelectableRole } from './a11y'
 import { createChipCheck } from './check'
 import { chipColors } from './colors'
 import { chipContainer, chipFocusIndicator, chipIconSize, chipLabelType, hasCheckContract } from './data'
-import { chipWebOutset } from './layout'
 import { chipLayerBackground } from './paint'
 import { chipCornerRadius, chipShape, chipShapeMotion } from './shape'
-
-/** Android takes its pressed feedback from the native ripple; the ported ink renders elsewhere. */
-const IS_WEB = platform.os === 'web'
 
 export function createChipModel(
   props: ChipProps,
@@ -52,8 +48,6 @@ export function createChipModel(
   const hovered = signal(false)
   const focused = signal(false)
   const pressed = signal(false)
-  const deleteHovered = signal(false)
-  const deleteFocused = signal(false)
 
   const container = () => chipContainer(trees, variant())
   const iconSize = () => chipIconSize(trees, variant())
@@ -161,11 +155,6 @@ export function createChipModel(
     pressable: rootPress() !== undefined,
   })
 
-  /** The web border box's outset (the 48dp target); native keeps its slop on the host view. */
-  const outset = () => IS_WEB
-    ? chipWebOutset(container().height)
-    : 0
-
   return {
     props,
     variant,
@@ -176,8 +165,6 @@ export function createChipModel(
     hovered,
     focused,
     pressed,
-    deleteHovered,
-    deleteFocused,
     container,
     iconSize,
     labelType,
@@ -201,7 +188,6 @@ export function createChipModel(
     selectableRole,
     removeLabel,
     rootLabel,
-    outset,
   }
 }
 
