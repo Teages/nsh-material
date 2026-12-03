@@ -1,6 +1,6 @@
 /**
- * The Split Button's pure placement math: a segment's four-corner radii, the grown web press host
- * and the two faces' boxes. Numbers in, style objects out.
+ * The Split Button's pure placement math: a segment's four-corner radii, the clipped layer the ink
+ * draws in and the two faces' boxes. Numbers in, style objects out.
  *
  * References:
  * - .agents/skills/material-design/references/components/split-button/
@@ -42,30 +42,6 @@ export function segmentRadii(side: 'leading' | 'trailing', outer: number, inner:
       }
 }
 
-/**
- * The web press host when the visual segment is under the 48dp target: the same
- * outset `hitSlopForTarget` would add, as box growth plus a pull-back margin.
- */
-export function webTargetBox(height: number, outset: number, width?: number): ViewStyle {
-  return {
-    height: height + outset * 2,
-    ...(width === undefined
-      ? {}
-      : { width: width + outset * 2 }),
-    marginTop: -outset,
-    marginRight: -outset,
-    marginBottom: -outset,
-    marginLeft: -outset,
-    paddingTop: outset,
-    paddingRight: outset,
-    paddingBottom: outset,
-    paddingLeft: outset,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  }
-}
-
 /** Everything both segment faces take from the model's reads. */
 export interface SplitButtonFaceInput {
   /** `container.height` of the size set. */
@@ -82,15 +58,15 @@ export interface SplitButtonFaceInput {
   transitionProperty: string
   /** The spring/curve fragment (`springTransition` + `noTransitionWhenReduced`). */
   transition: ViewStyle
-  /** The web face inside a grown press host: the host takes the pointer. */
-  blocked: boolean
 }
 
-/** The chrome both faces share, so the halves' borders, elevation and morph cannot drift. */
+/**
+ * The chrome both face hosts share, so the halves' borders, elevation and morph cannot drift. No
+ * clip here: the press host must not cut its own web `hitSlop` (the ink draws in `segmentClip`).
+ */
 function segmentFace(input: SplitButtonFaceInput): ViewStyle {
   return {
     height: input.height,
-    overflow: 'hidden' as const,
     backgroundColor: input.background,
     borderWidth: input.outline
       ? input.outlineWidth
@@ -99,9 +75,33 @@ function segmentFace(input: SplitButtonFaceInput): ViewStyle {
     boxShadow: input.shadow,
     transitionProperty: input.transitionProperty,
     ...input.transition,
-    ...(input.blocked
-      ? { pointerEvents: 'none' as const }
-      : {}),
+  }
+}
+
+/**
+ * The layer the pressed ink draws in: an overlay over the host's box, clipped to the segment's
+ * silhouette. It takes no pointer, so the pressed view is the host itself (the attached menu's
+ * anchor) and a press in the `hitSlop` ring still counts as inside it.
+ */
+export function segmentClip(input: {
+  /** The four-corner radii the clip follows (the same face's state radii). */
+  radii: ViewStyle
+  /** The properties this frame transitions (the corner morph). */
+  transitionProperty: string
+  /** The spring/curve fragment. */
+  transition: ViewStyle
+}): ViewStyle {
+  return {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    ...input.radii,
+    transitionProperty: input.transitionProperty,
+    ...input.transition,
+    overflow: 'hidden',
+    pointerEvents: 'none',
   }
 }
 

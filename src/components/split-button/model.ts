@@ -21,18 +21,15 @@ import type { ButtonTokenContract } from '../button/tokens'
 import type { SplitButtonTokenContract } from './tokens'
 import type { SplitButtonProps, SplitButtonSize, SplitButtonVariant } from './types'
 
-import { platform, signal } from 'nsh'
+import { signal } from 'nsh'
 import { noTransitionWhenReduced } from '../../foundation/motion'
-import { hitSlopForTarget, springTransition, stateLayerBackground } from '../../foundation/style'
+import { springTransition, stateLayerBackground } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { splitButtonColors } from './data'
 import { SPLIT_BUTTON_SIZE_TOKENS } from './tokens'
 
 /** guidelines.md Usage: Small (40dp) is the default of the five sizes. */
 const DEFAULT_SIZE: SplitButtonSize = 'sm'
-
-/** Web hit-tests the border box (`elementFromPoint` ignores `hitSlop`), so a sub-48dp segment grows it. */
-const IS_WEB = platform.os === 'web'
 
 export function createSplitButtonModel(
   props: SplitButtonProps,
@@ -101,15 +98,6 @@ export function createSplitButtonModel(
     color: colors().stateLayer,
     opacity: stateLayerOpacityFrom(md, 'pressed'),
   })
-  /** Web outset matching the native hitSlop; 0 when the segment already meets 48dp. */
-  const leadingOutset = () =>
-    IS_WEB
-      ? (hitSlopForTarget(height(), height()) ?? 0)
-      : 0
-  const trailingOutset = () =>
-    IS_WEB
-      ? (hitSlopForTarget(trailingWidth(), height()) ?? 0)
-      : 0
   const restInner = () => cornerRadiusFrom(md, s().innerCorner.cornerSize(), height())
   const hoveredInner = () => cornerRadiusFrom(md, s().innerCorner.hovered.cornerSize(), height())
   const pressedInner = () => cornerRadiusFrom(md, s().innerCorner.pressed.cornerSize(), height())
@@ -154,8 +142,6 @@ export function createSplitButtonModel(
     selectedInner,
     morph,
     menuMorph,
-    leadingOutset,
-    trailingOutset,
   }
 }
 

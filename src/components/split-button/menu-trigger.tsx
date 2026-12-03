@@ -22,8 +22,7 @@ import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { springConfigFrom } from '../../foundation/token/read'
-import { IS_ANDROID } from './data'
-import { segmentRadii, splitButtonMenuFace, webTargetBox } from './layout'
+import { segmentClip, segmentRadii, splitButtonMenuFace } from './layout'
 
 /** The chevron's optical offset while collapsed (hub Measurements, not a token row). */
 const MENU_ICON_OFFSET: Readonly<Record<SplitButtonSize, number>> = {
@@ -63,7 +62,6 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
       : -MENU_ICON_OFFSET[m.size()], spec)
   })
 
-  const outset = () => m.trailingOutset()
   const radii = (inner: number): ViewStyle => segmentRadii('trailing', m.outerRadius(), inner)
   /**
    * The trailing toggle's hovered/focused inner corners — omitted while the menu
@@ -75,7 +73,7 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
       : [
           radii(m.hoveredInner()),
         ]
-  /** The web face's corners, in androidx's checked > press > focus/hover > rest order. */
+  /** The ink frame's corners, in androidx's checked > press > focus/hover > rest order. */
   const faceInner = () =>
     m.open()
       ? m.selectedInner()
@@ -84,24 +82,9 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
         : focused() || hovered()
           ? m.hoveredInner()
           : m.restInner()
-  /** The web face's background: selected keeps the container color and adds the 10% layer. */
-  const faceBackground = (): string | undefined =>
-    m.props.disabled
-      ? m.disabledContainerBg()
-      : m.open() || pressed()
-        ? m.pressedFill()
-        : focused()
-          ? m.focusFill()
-          : hovered()
-            ? m.hoverFill()
-            : m.colors().container ?? undefined
-
-  /** The face's slots; the native host and the grown web face share them. */
+  /** The toggle's slots, inside the clipped ink layer. */
   const content = () => (
     <>
-      {IS_ANDROID
-        ? null
-        : ripple.ink(m.pressedLayer())}
       <View style={chevron.style}>
         <Icon name="expand-more" size={m.trailingIconSize()} color={m.contentColor()} />
       </View>
@@ -109,174 +92,128 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
   )
 
   return (
-    // NOTE: the attached menu's anchor is this wrapper, not the press host: on the
-    // web the host grows past the segment (hitSlop is not hit-tested there), and an
-    // anchor the press misses makes the menu dismiss on the press that toggles it
-    // (nsh-core overlay.rs: only a pressed view or its ancestors count as inside).
-    // The wrapper keeps the anchor on the segment's own box, where the panel hangs.
     <View
+      role="button"
+      disabled={m.props.disabled}
+      accessibilityLabel={m.props.menuAccessibilityLabel ?? 'More options'}
+      accessibilityState={{
+        // A menu trigger: `expanded` is aria-expanded on the button role
+        // (nsh's popup-trigger mapping).
+        expanded: m.open(),
+        disabled: m.props.disabled,
+      }}
+      // The attached menu's anchor is the press host itself: a press in its
+      // `hitSlop` ring is the host's press, so the overlay reads it as inside.
       ref={(node: ViewRef) => {
         m.trailingHost.node = node
       }}
+      testID={m.props.testID
+        ? `${m.props.testID}-menu`
+        : undefined}
+      onPress={m.props.disabled
+        ? undefined
+        : () => m.open.update(o => !o)}
+      hitSlop={hitSlopForTarget(m.trailingWidth(), m.height())}
+      onMouseEnter={() => {
+        if (!m.props.disabled)
+          hovered.set(true)
+      }}
+      onMouseLeave={() => {
+        hovered.set(false)
+      }}
+      onFocus={() => {
+        if (!m.props.disabled)
+          focused.set(true)
+      }}
+      onBlur={() => {
+        focused.set(false)
+      }}
+      onTouchStart={(e) => {
+        if (m.props.disabled)
+          return
+        ripple.touchProps.onTouchStart(e)
+      }}
+      onPressDown={(e) => {
+        if (m.props.disabled)
+          return
+        pressed.set(true)
+        ripple.touchProps.onPressDown(e)
+      }}
+      onPressUp={() => {
+        pressed.set(false)
+        ripple.touchProps.onPressUp()
+      }}
+      android={ripple.android(m.pressedLayer())}
+      style={[
+        splitButtonMenuFace({
+          width: m.trailingWidth(),
+          height: m.height(),
+          // Selected keeps the container color and adds the 10% layer.
+          background: m.open()
+            ? m.pressedFill()
+            : m.colors().container ?? undefined,
+          outline: m.colors().outline,
+          outlineWidth: m.outlineWidth(),
+          shadow: m.shadow(),
+          // Radius only: a background transition republished every frame
+          // never leaves rest on web.
+          transitionProperty: 'borderRadius',
+          transition: m.menuMorph(),
+        }),
+        radii(m.open()
+          ? m.selectedInner()
+          : m.restInner()),
+      ]}
+      hoverStyle={[
+        ...hoverCorners(),
+        {
+          backgroundColor: m.open()
+            ? m.pressedFill()
+            : m.hoverFill(),
+        },
+      ]}
+      focusStyle={[
+        ...hoverCorners(),
+        {
+          backgroundColor: m.open()
+            ? m.pressedFill()
+            : m.focusFill(),
+        },
+      ]}
+      activeStyle={[
+        radii(m.open()
+          ? m.selectedInner()
+          : m.pressedInner()),
+        {
+          backgroundColor: m.pressedFill(),
+        },
+      ]}
+      expandedStyle={[
+        radii(m.selectedInner()),
+        {
+          backgroundColor: m.pressedFill(),
+        },
+      ]}
+      disabledStyle={{
+        backgroundColor: m.disabledContainerBg(),
+      }}
     >
+      {/* The pressed ink (non-Android) draws in this clipped overlay; the host stays the
+            target and the menu's anchor. */}
       <View
-        role="button"
-        disabled={m.props.disabled}
-        accessibilityLabel={m.props.menuAccessibilityLabel ?? 'More options'}
-        accessibilityState={{
-          // A menu trigger: `expanded` is aria-expanded on the button role
-          // (nsh's popup-trigger mapping).
-          expanded: m.open(),
-          disabled: m.props.disabled,
-        }}
         testID={m.props.testID
-          ? `${m.props.testID}-menu`
+          ? `${m.props.testID}-menu-face`
           : undefined}
-        onPress={m.props.disabled
-          ? undefined
-          : () => m.open.update(o => !o)}
-        hitSlop={outset() > 0
-          ? undefined
-          : hitSlopForTarget(m.trailingWidth(), m.height())}
-        onMouseEnter={() => {
-          if (!m.props.disabled && outset() > 0)
-            hovered.set(true)
-        }}
-        onMouseLeave={() => {
-          hovered.set(false)
-        }}
-        onFocus={() => {
-          if (!m.props.disabled && outset() > 0)
-            focused.set(true)
-        }}
-        onBlur={() => {
-          focused.set(false)
-        }}
-        onTouchStart={(e) => {
-          if (m.props.disabled)
-            return
-          const o = outset()
-          ripple.touchProps.onTouchStart(o === 0
-            ? e
-            : { ...e, locationX: e.locationX - o, locationY: e.locationY - o })
-        }}
-        onPressDown={(e) => {
-          if (m.props.disabled)
-            return
-          const o = outset()
-          if (o > 0)
-            pressed.set(true)
-          ripple.touchProps.onPressDown(o === 0
-            ? e
-            : {
-                ...e,
-                position: e.position
-                  ? { x: e.position.x - o, y: e.position.y - o }
-                  : e.position,
-              })
-        }}
-        onPressUp={() => {
-          pressed.set(false)
-          ripple.touchProps.onPressUp()
-        }}
-        onLayout={outset() > 0
-          ? undefined
-          : ripple.touchProps.onLayout}
-        android={ripple.android(m.pressedLayer())}
-        style={outset() > 0
-          ? webTargetBox(m.height(), outset(), m.trailingWidth())
-          : [
-              splitButtonMenuFace({
-                width: m.trailingWidth(),
-                height: m.height(),
-                // Selected keeps the container color and adds the 10% layer.
-                background: m.open()
-                  ? m.pressedFill()
-                  : m.colors().container ?? undefined,
-                outline: m.colors().outline,
-                outlineWidth: m.outlineWidth(),
-                shadow: m.shadow(),
-                // Radius only: a background transition republished every frame
-                // never leaves rest on web.
-                transitionProperty: 'borderRadius',
-                transition: m.menuMorph(),
-                blocked: false,
-              }),
-              radii(m.open()
-                ? m.selectedInner()
-                : m.restInner()),
-            ]}
-        hoverStyle={outset() > 0
-          ? undefined
-          : [
-              ...hoverCorners(),
-              {
-                backgroundColor: m.open()
-                  ? m.pressedFill()
-                  : m.hoverFill(),
-              },
-            ]}
-        focusStyle={outset() > 0
-          ? undefined
-          : [
-              ...hoverCorners(),
-              {
-                backgroundColor: m.open()
-                  ? m.pressedFill()
-                  : m.focusFill(),
-              },
-            ]}
-        activeStyle={outset() > 0
-          ? undefined
-          : [
-              radii(m.open()
-                ? m.selectedInner()
-                : m.pressedInner()),
-              {
-                backgroundColor: m.pressedFill(),
-              },
-            ]}
-        expandedStyle={outset() > 0
-          ? undefined
-          : [
-              radii(m.selectedInner()),
-              {
-                backgroundColor: m.pressedFill(),
-              },
-            ]}
-        disabledStyle={outset() > 0
-          ? undefined
-          : {
-              backgroundColor: m.disabledContainerBg(),
-            }}
+        onLayout={ripple.touchProps.onLayout}
+        style={segmentClip({
+          radii: radii(faceInner()),
+          transitionProperty: 'borderRadius',
+          transition: m.menuMorph(),
+        })}
       >
-        {outset() > 0
-          ? (
-              <View
-                onLayout={ripple.touchProps.onLayout}
-                style={[
-                  splitButtonMenuFace({
-                    width: m.trailingWidth(),
-                    height: m.height(),
-                    background: undefined,
-                    outline: m.colors().outline,
-                    outlineWidth: m.outlineWidth(),
-                    shadow: m.shadow(),
-                    transitionProperty: 'borderRadius',
-                    transition: m.menuMorph(),
-                    blocked: true,
-                  }),
-                  radii(faceInner()),
-                  {
-                    backgroundColor: faceBackground(),
-                  },
-                ]}
-              >
-                {content()}
-              </View>
-            )
-          : content()}
+        {ripple.ink(m.pressedLayer())}
       </View>
+      {content()}
     </View>
   )
 }

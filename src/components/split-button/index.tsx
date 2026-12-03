@@ -3,7 +3,7 @@
  * two independent press hosts, separated by the size set's between-space.
  *
  * The family is split by layer: `types` (props + item), `tokens` (values), `data` (the colour
- * resolver), `layout` (segment radii, faces, the grown web host, the menu gap), `model` (the open
+ * resolver), `layout` (segment radii, faces, the clipped ink layer, the menu gap), `model` (the open
  * signal, the trailing anchor and every read over the two token trees), and one file per rendered
  * layer (`action-button`, `menu-trigger`, `menu`). This file is the entry: it re-exports the public
  * surface, and `./split-button` composes the halves.

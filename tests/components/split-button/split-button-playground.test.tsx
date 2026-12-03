@@ -79,11 +79,14 @@ test('menu: open, pick closes and reports, the toggle closes again — every var
 })
 
 test('menu: the toggle closes it on every size, and the press on it never dismisses it', async () => {
-  // A sub-48dp segment grows its press host past its own box on the web (`hitSlop`
-  // is not hit-tested there), so the host is larger than the segment the menu hangs
-  // from: a press anywhere on it is still the anchor's own, and its press-down never
-  // dismisses the menu. The platforms deliver a click's press-down and its press
-  // apart in time; the steps split them so the press-down's answer is read first.
+  // The toggle's press host IS the segment the menu hangs from (a small one grows to
+  // the 48dp target with `hitSlop`, which adds no box), so a press anywhere on it is
+  // the anchor's own and its press-down never dismisses the menu. The platforms
+  // deliver a click's press-down and its press apart in time; the steps split them so
+  // the press-down's answer is read first. The *ring* around the segment is
+  // `split-button-web-hit.test.tsx`'s: this step cannot run on a target host
+  // (`dragAndHold` is headless, Linux and iOS only, and the kit's playground opens
+  // with launch handlers a target host refuses).
   const app = await openSplitButton({ view: 'size' }, { platform: 'web' })
   for (const size of SIZES) {
     const trigger = `id:subject-${size}-menu`
