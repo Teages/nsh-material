@@ -23,13 +23,12 @@ import { bezierFrom } from '../../foundation/token/read'
 import { Tooltip } from '../tooltip'
 import { iconButtonAccessibilityState, iconButtonTooltipLabel } from './a11y'
 import { iconButtonRestCorner, iconButtonSize } from './data'
-import { iconButtonTouchFrame, iconButtonVisualSize } from './geometry'
+import { iconButtonVisualSize } from './geometry'
 import { iconButtonColors } from './icon-button-colors'
 import { createIconButtonGesture } from './icon-button-gesture'
 import {
+  iconButtonContentStyle,
   iconButtonFaceStyle,
-  iconButtonTouchStyle,
-  iconButtonWebFaceStyle,
 } from './icon-button-layout'
 import { ICON_BUTTON_SIZE_TOKENS, ICON_BUTTON_TOKENS } from './icon-button-tokens'
 import { renderIconSlot } from './icons'
@@ -84,17 +83,14 @@ export function IconButton(props: IconButtonProps) {
     android: IS_ANDROID,
     style: props.style,
   })
-  const webFaceState = () => iconButtonWebFaceStyle({
-    container: colors().container,
-    focusLayer: colors().focused,
-    hoverLayer: colors().hovered,
-    focused: state.focused(),
-    hovered: state.hovered(),
-    pressed: state.pressed(),
-    pressedCorner: geo().row.pressed.container.shape(),
-    // The web face is not the focus stop and cannot carry `focusVisibleStyle`,
-    // so the ring follows `focused`.
-    ring: buttonFocusIndicator(tokens[props.variant ?? 'standard'].focus.indicator),
+  /** The clipped layer inside the face: the ink's frame, its radius following the press morph. */
+  const contentStyle = () => iconButtonContentStyle({
+    corner: state.pressed()
+      ? geo().row.pressed.container.shape()
+      : iconButtonRestCorner(geo().row, props.selected),
+    spring: geo().row.pressed.container.cornerSize.motion.spring(),
+    standard: bezierFrom(md, 'standard'),
+    android: IS_ANDROID,
   })
   const tooltipLabel = () => iconButtonTooltipLabel(props)
 
@@ -104,7 +100,6 @@ export function IconButton(props: IconButtonProps) {
     state,
     tooltipFocused,
     captureRippleLayer: ink.capture,
-    visualSize,
   })
 
   const control = (
@@ -123,54 +118,34 @@ export function IconButton(props: IconButtonProps) {
         expanded: props.expanded,
         disabled: props.disabled,
       })}
-      hitSlop={platform.os === 'web'
-        ? undefined
-        : hitSlopForTarget(geo().width, geo().row.container.height())}
+      hitSlop={hitSlopForTarget(visualSize().width, visualSize().height)}
       testID={props.testID}
       {...gesture}
       android={ripple.android(ink.layer())}
       class={props.class}
-      style={platform.os === 'web'
-        ? iconButtonTouchStyle(iconButtonTouchFrame(visualSize().width, visualSize().height))
-        : faceStyle()}
-      hoverStyle={platform.os === 'web'
-        ? undefined
-        : {
-            backgroundColor: layer(colors().hovered),
-          }}
-      focusStyle={platform.os === 'web'
-        ? undefined
-        : {
-            backgroundColor: layer(colors().focused),
-          }}
-      focusVisibleStyle={platform.os === 'web'
-        ? undefined
-        : buttonFocusIndicator(tokens[props.variant ?? 'standard'].focus.indicator)}
-      activeStyle={platform.os === 'web'
-        ? undefined
-        : {
-            borderRadius: geo().row.pressed.container.shape(),
-          }}
+      style={faceStyle()}
+      hoverStyle={{
+        backgroundColor: layer(colors().hovered),
+      }}
+      focusStyle={{
+        backgroundColor: layer(colors().focused),
+      }}
+      // The KEYBOARD cue (`focus-visible:`), so the resting/hover faces never ring.
+      focusVisibleStyle={buttonFocusIndicator(tokens[props.variant ?? 'standard'].focus.indicator)}
+      activeStyle={{
+        borderRadius: geo().row.pressed.container.shape(),
+      }}
     >
-      {platform.os === 'web'
-        ? (
-            <View
-              onLayout={ripple.touchProps.onLayout}
-              style={[
-                ...faceStyle(),
-                webFaceState(),
-              ]}
-            >
-              {ripple.ink(ink.layer())}
-              {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
-            </View>
-          )
-        : (
-            <>
-              {ripple.ink(ink.layer())}
-              {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
-            </>
-          )}
+      <View
+        testID={props.testID != null
+          ? `${props.testID}-face`
+          : undefined}
+        onLayout={ripple.touchProps.onLayout}
+        style={contentStyle()}
+      >
+        {ripple.ink(ink.layer())}
+        {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
+      </View>
     </View>
   )
 

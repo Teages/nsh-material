@@ -1,13 +1,11 @@
 /**
- * The button family's pure value math: the icon button's 48dp press frame and the visual box a
- * caller style pins.
+ * The button family's pure value math: the drawn box a caller style pins over an icon button's size
+ * row.
  *
  * References:
  * - .agents/skills/material-design/references/components/icon-buttons/specs.md
  * - .agents/skills/material-implementation/source/androidx-material3/IconButton.kt
  */
-
-import { SYS_A11Y } from '../../foundation/theme/tokens/sys'
 
 function readStyleLength(style: unknown, key: 'width' | 'height'): number | undefined {
   if (Array.isArray(style)) {
@@ -22,38 +20,6 @@ function readStyleLength(style: unknown, key: 'width' | 'height'): number | unde
       return value
   }
   return undefined
-}
-
-/** The box the web press host grows to, with the margins that keep the visual box in place. */
-export interface IconButtonTouchFrame {
-  width: number
-  height: number
-  marginTop: number
-  marginRight: number
-  marginBottom: number
-  marginLeft: number
-}
-
-/**
- * NOTE: web hit-tests `elementFromPoint` against the border box (`hitSlop` never
- * grows it), so the press host grows to the 48dp target (specs.md "Target
- * sizes") and equal negative margins keep the margin box on the visual box.
- */
-export function iconButtonTouchFrame(
-  width: number,
-  height: number,
-  minTarget: number = SYS_A11Y.minTouchTarget,
-): IconButtonTouchFrame {
-  const targetWidth = Math.max(width, minTarget)
-  const targetHeight = Math.max(height, minTarget)
-  return {
-    width: targetWidth,
-    height: targetHeight,
-    marginTop: (height - targetHeight) / 2,
-    marginRight: (width - targetWidth) / 2,
-    marginBottom: (height - targetHeight) / 2,
-    marginLeft: (width - targetWidth) / 2,
-  }
 }
 
 /** The drawn box: a caller `style` width/height wins over the size row's. */

@@ -1,6 +1,6 @@
 /**
- * IconButton's pure placement math: the face box on its press spring, the web face's state layers
- * and keyboard ring, and the 48dp press frame the web host grows to.
+ * IconButton's pure placement math: the drawn face's box and paint, and the clipped content layer
+ * inside it that shapes the ink and follows the pressed corner.
  *
  * References:
  * - .agents/skills/material-design/references/components/icon-buttons/{specs,guidelines}.md
@@ -13,11 +13,8 @@ import type { ViewStyle } from 'nsh'
 
 import type { AnimatedColor } from '../../foundation/token/component-tokens'
 import type { SpringSpec } from '../../foundation/token/keys'
-import type { IconButtonTouchFrame } from './geometry'
-import type { IconButtonStateLayerValues } from './icon-button-colors'
 import type { ButtonEasing } from './layout'
 import { noTransitionWhenReduced } from '../../foundation/motion'
-import { stateLayerBackground } from '../../foundation/style'
 import { shellTransition } from './layout'
 
 /** Everything the face box takes from the size row, the live state and the caller. */
@@ -61,63 +58,37 @@ export function iconButtonFaceStyle(input: IconButtonFaceStyleInput): any[] {
       // Settled like Button's (the Android colour lerp).
       ...shellTransition(input.spring, input.standard, input.android),
       ...noTransitionWhenReduced(),
-      overflow: 'hidden',
     },
     input.style,
   ]
 }
 
 /**
- * The web face's own hover/focus fill, keyboard ring and pressed radius, over the hit host's
- * transparent box.
+ * The clipped layer inside the face, filling it: it holds the ink, which is cut to the silhouette,
+ * and its radius follows the pressed corner so the wash cannot outgrow the morphing face. The host
+ * itself must not clip, or a web `hitSlop` (a child of the view on that backend) is cut with it.
  */
-export interface IconButtonWebFaceStyleInput {
-  /** `container.color`; null = transparent. */
-  container: string | null
-  /** The focused state layer row. */
-  focusLayer: IconButtonStateLayerValues
-  /** The hovered state layer row. */
-  hoverLayer: IconButtonStateLayerValues
-  focused: boolean
-  hovered: boolean
-  pressed: boolean
-  /** `pressed.container.shape`: the pressed radius. */
-  pressedCorner: number
-  /** The set's `focus.indicator.*` ring, painted while `focused`. */
-  ring: ViewStyle
+export interface IconButtonContentStyleInput {
+  /** The radius the clip follows: the resting corner, or the pressed row's while pressed. */
+  corner: number
+  /** `pressed.container.cornerSize.motion.spring`. */
+  spring: SpringSpec
+  /** The theme's `standard` curve. */
+  standard: ButtonEasing
+  /** Android settles the whole transition (see `./layout`). */
+  android: boolean
 }
 
-/** The web face; the hit host stays transparent, so it cannot carry the layers. */
-export function iconButtonWebFaceStyle(input: IconButtonWebFaceStyleInput): ViewStyle {
-  const background = input.focused
-    ? stateLayerBackground(input.container, input.focusLayer.color, input.focusLayer.opacity)
-    : input.hovered
-      ? stateLayerBackground(input.container, input.hoverLayer.color, input.hoverLayer.opacity)
-      : undefined
+export function iconButtonContentStyle(input: IconButtonContentStyleInput): ViewStyle {
   return {
-    ...(background != null
-      ? { backgroundColor: background }
-      : {}),
-    ...(input.pressed
-      ? { borderRadius: input.pressedCorner }
-      : {}),
-    ...(input.focused
-      ? input.ring
-      : {}),
-    pointerEvents: 'none',
-  }
-}
-
-/** The web press host's box: the 48dp target, with negative margins back onto the visual box. */
-export function iconButtonTouchStyle(frame: IconButtonTouchFrame): ViewStyle {
-  return {
-    width: frame.width,
-    height: frame.height,
-    marginTop: frame.marginTop,
-    marginRight: frame.marginRight,
-    marginBottom: frame.marginBottom,
-    marginLeft: frame.marginLeft,
+    flexGrow: 1,
+    alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: input.corner,
+    transitionProperty: 'borderRadius',
+    ...shellTransition(input.spring, input.standard, input.android),
+    ...noTransitionWhenReduced(),
+    overflow: 'hidden',
   }
 }

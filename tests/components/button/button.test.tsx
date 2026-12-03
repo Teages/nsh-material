@@ -37,7 +37,7 @@ import type { ButtonTokenContract } from '../../../src/components/button/tokens'
 import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, extendRef, extendSys, lightSys, materialRef } from '../../../src'
-import { buttonFocusIndicator, iconButtonColors, iconButtonTouchFrame, textActionThemeOverrides, TOGGLE_SELECTED_STROKE_WIDTH, toggleIconState } from '../../../src/components/button'
+import { buttonFocusIndicator, iconButtonColors, textActionThemeOverrides, TOGGLE_SELECTED_STROKE_WIDTH, toggleIconState } from '../../../src/components/button'
 import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
 import {
   BUTTON_SIZES,
@@ -407,28 +407,6 @@ test('icon button widths: container width = icon + the width config\'s per-side 
   expect(t.xlarge.icon.size() + t.xlarge.wide.leadingSpace() + t.xlarge.wide.trailingSpace()).toBe(184)
 })
 
-test('icon button touch frame: the border box is at least 48dp and the margin box stays visual', () => {
-  // Web hit-tests the border box. Negative margins keep a parent's measurement
-  // on the visual container (xs/narrow 28×32, default small 40×40).
-  const xs = iconButtonTouchFrame(28, 32)
-  expect(xs.width).toBe(48)
-  expect(xs.height).toBe(48)
-  expect(xs.width + xs.marginLeft + xs.marginRight).toBe(28)
-  expect(xs.height + xs.marginTop + xs.marginBottom).toBe(32)
-  const small = iconButtonTouchFrame(40, 40)
-  expect(small.width).toBe(48)
-  expect(small.width + small.marginLeft + small.marginRight).toBe(40)
-  const medium = iconButtonTouchFrame(56, 56)
-  expect(medium).toEqual({
-    width: 56,
-    height: 56,
-    marginTop: 0,
-    marginRight: 0,
-    marginBottom: 0,
-    marginLeft: 0,
-  })
-})
-
 test('icon button widths: sub-48dp narrow targets are lifted by hit-slop on BOTH axes', () => {
   // hub specs.md Target sizes: "Extra small and small icon buttons must
   // have a target size of 48x48dp or larger" — the narrow widths of the
@@ -443,8 +421,9 @@ test('icon button widths: sub-48dp narrow targets are lifted by hit-slop on BOTH
 
 test('icon button web target: the measured frame stays the visual size', async () => {
   const app = await open('../../fixtures/icon-button.tsx', { platform: 'web', clock: {} })
-  // The press host is 48dp with negative margins. The hugging wrapper reads
-  // the margin box: xs/narrow 28×32, then lg/wide 128×96, then sm 40×40.
+  // The press host IS the drawn box (a small one grows to 48 with `hitSlop`,
+  // which adds no box), so the hugging wrapper reads it directly: xs/narrow
+  // 28×32, then lg/wide 128×96, then sm 40×40.
   await app.waitFor('text:28x32')
   await app.press('id:ib-dynamic')
   await app.waitFor('text:128x96')
