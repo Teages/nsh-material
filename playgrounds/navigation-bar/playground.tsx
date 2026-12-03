@@ -128,4 +128,8 @@ export const playground = definePlayground(entry, {
       </View>
     )
   },
-}, { fill: true })
+}, {
+  fill: true,
+  // The horizontal item set's four items keep their content width: ~430pt.
+  cell: 440,
+})
