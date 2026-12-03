@@ -1,7 +1,7 @@
 /**
  * The Checkbox's pure placement math: the 18dp box, the resident mark's overlay, the 40dp circle,
- * the labelled row, the web hit box, the clipped ink and the focus indicator's outline. Numbers in,
- * style objects out.
+ * the labelled row, the clipped ink and the focus indicator's outline. Numbers in, style objects
+ * out.
  *
  * References:
  * - .agents/skills/material-design/references/components/checkbox/{specs,accessibility}.md
@@ -12,7 +12,6 @@
 import type { ViewStyle } from 'nsh'
 import type { AnimatedColor } from '../../foundation/token/component-tokens'
 import type { CheckboxFocusRing } from './data'
-import type { CheckboxTouchFrame } from './geometry'
 import { CHECKBOX_DASH } from './geometry'
 
 /** The labelled row's height (the hub's 48dp target) and the gap after the circle. */
@@ -50,22 +49,6 @@ export function checkboxRowFrame(): ViewStyle {
     alignItems: 'center',
     // The circle supplies the leading inset; the ring sits on it.
     columnGap: LABEL_GAP,
-    outlineStyle: 'none',
-  }
-}
-
-/** The web hit box: the 48dp target with the drawn circle centred back inside it. */
-export function checkboxWebHostFrame(frame: CheckboxTouchFrame): ViewStyle {
-  return {
-    width: frame.width,
-    height: frame.height,
-    marginTop: frame.marginTop,
-    marginRight: frame.marginRight,
-    marginBottom: frame.marginBottom,
-    marginLeft: frame.marginLeft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // The ring belongs on the 40dp circle, not this hit box.
     outlineStyle: 'none',
   }
 }
