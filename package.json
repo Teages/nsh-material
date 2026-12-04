@@ -38,6 +38,7 @@
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-vue-jsx": "^5.1.6",
     "eslint": "^10.14.0",
+    "material": "3.16.18",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "^8.3.8",
     "vitepress": "2.0.0-alpha.21",

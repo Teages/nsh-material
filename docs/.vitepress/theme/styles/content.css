@@ -1,0 +1,484 @@
+/**
+ * The prose inside `.nsh-doc`: a thin layer over the material type scale
+ * (material/styles/typography.css already sets h1–h6 and p), plus the shapes
+ * VitePress's markdown produces — heading anchors, code blocks and their copy
+ * button and language label, code groups, line numbers, custom blocks and
+ * tables — and the classes this site's own components render (the catalog
+ * page, the section index, the playground frame).
+ */
+
+.nsh-doc {
+  max-inline-size: var(--nsh-content-width);
+  margin-inline: auto;
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+/**
+ * Headings and their anchors
+ */
+
+.nsh-doc h1,
+.nsh-doc h2,
+.nsh-doc h3,
+.nsh-doc h4,
+.nsh-doc h5,
+.nsh-doc h6 {
+  position: relative;
+  scroll-margin-block-start: calc(var(--nsh-topbar-height) + var(--nsh-space-4));
+}
+
+.nsh-doc h1 {
+  margin: 0 0 var(--nsh-space-3);
+}
+
+.nsh-doc h2 {
+  margin: var(--nsh-space-7) 0 var(--nsh-space-3);
+  padding-block-start: var(--nsh-space-4);
+  border-block-start: 1px solid var(--mtrl-sys-color-outline-variant);
+}
+
+.nsh-doc h3 {
+  margin: var(--nsh-space-6) 0 var(--nsh-space-2);
+}
+
+.nsh-doc h4 {
+  margin: var(--nsh-space-5) 0 var(--nsh-space-2);
+}
+
+.nsh-doc h5,
+.nsh-doc h6 {
+  margin: var(--nsh-space-4) 0 var(--nsh-space-2);
+}
+
+.nsh-doc .header-anchor {
+  position: absolute;
+  inset-inline-start: 0;
+  margin-inline-start: -0.9em;
+  color: var(--mtrl-sys-color-primary);
+  text-decoration: none;
+  opacity: 0;
+}
+
+.nsh-doc .header-anchor::before {
+  content: '#';
+}
+
+.nsh-doc h1:hover .header-anchor,
+.nsh-doc h2:hover .header-anchor,
+.nsh-doc h3:hover .header-anchor,
+.nsh-doc h4:hover .header-anchor,
+.nsh-doc h5:hover .header-anchor,
+.nsh-doc h6:hover .header-anchor,
+.nsh-doc .header-anchor:focus-visible {
+  opacity: 1;
+}
+
+/**
+ * Text, lists, quotes and rules
+ */
+
+.nsh-doc p {
+  margin: 0 0 var(--nsh-space-4);
+}
+
+.nsh-doc ul,
+.nsh-doc ol {
+  margin: 0 0 var(--nsh-space-4);
+  padding-inline-start: var(--nsh-space-6);
+}
+
+.nsh-doc ul {
+  list-style: disc;
+}
+
+.nsh-doc ol {
+  list-style: decimal;
+}
+
+.nsh-doc li {
+  margin-block: var(--nsh-space-1);
+}
+
+.nsh-doc li > ul,
+.nsh-doc li > ol {
+  margin-block: var(--nsh-space-1);
+}
+
+.nsh-doc a {
+  color: var(--mtrl-sys-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.nsh-doc a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.nsh-doc strong {
+  font-weight: 600;
+}
+
+.nsh-doc blockquote {
+  margin: var(--nsh-space-4) 0;
+  padding-inline-start: var(--nsh-space-4);
+  border-inline-start: 4px solid var(--mtrl-sys-color-outline-variant);
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.nsh-doc blockquote p:last-child {
+  margin-block-end: 0;
+}
+
+.nsh-doc hr {
+  margin-block: var(--nsh-space-6);
+  border: 0;
+  border-block-start: 1px solid var(--mtrl-sys-color-outline-variant);
+}
+
+.nsh-doc img {
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+}
+
+.nsh-doc kbd {
+  padding: 1px var(--nsh-space-1);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  border-radius: var(--mtrl-sys-shape-corner-extra-small);
+  background-color: var(--mtrl-sys-color-surface-container);
+  font-family: var(--nsh-mono);
+  font-size: var(--mtrl-sys-typescale-body-small-font-size);
+}
+
+/**
+ * Inline code and code blocks
+ */
+
+.nsh-doc :not(pre) > code {
+  padding: 2px 6px;
+  border-radius: var(--mtrl-sys-shape-corner-extra-small);
+  background-color: var(--mtrl-sys-color-surface-container-high);
+  color: var(--mtrl-sys-color-on-surface);
+  font-family: var(--nsh-mono);
+  font-size: 0.875em;
+}
+
+.nsh-doc div[class*='language-'] {
+  position: relative;
+  margin-block: var(--nsh-space-4);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+  overflow: hidden;
+}
+
+/* The extra top padding clears the language label, which sits above the
+   first line. */
+.nsh-doc div[class*='language-'] pre {
+  margin: 0;
+  padding: calc(var(--nsh-space-4) + var(--nsh-space-2)) var(--nsh-space-4) var(--nsh-space-4);
+  overflow-x: auto;
+  background-color: transparent;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.nsh-doc div[class*='language-'] code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--nsh-mono);
+  font-size: inherit;
+}
+
+/* Shiki writes both palettes as custom properties on the block; the site's
+   mode picks one, since no `.dark` class takes part. */
+.nsh-doc .shiki span {
+  color: var(--shiki-light, inherit);
+  text-decoration: var(--shiki-light-text-decoration, inherit);
+  font-weight: var(--shiki-light-font-weight, inherit);
+}
+
+.nsh-doc div[class*='language-'] pre.shiki {
+  background-color: var(--shiki-light-bg) !important;
+}
+
+html[data-theme-mode='dark'] .nsh-doc .shiki span {
+  color: var(--shiki-dark, inherit);
+  text-decoration: var(--shiki-dark-text-decoration, inherit);
+  font-weight: var(--shiki-dark-font-weight, inherit);
+}
+
+html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
+  background-color: var(--shiki-dark-bg) !important;
+}
+
+.nsh-doc div[class*='language-'] .lang {
+  position: absolute;
+  inset-block-start: var(--nsh-space-2);
+  inset-inline-start: var(--nsh-space-4);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-family: var(--mtrl-sys-typescale-label-small-font);
+  font-size: var(--mtrl-sys-typescale-label-small-font-size);
+  letter-spacing: var(--mtrl-sys-typescale-label-small-letter-spacing);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* The copy button is VitePress core's: it adds `.copied` for two seconds and
+   leaves the label to the theme. `title` and `data-copied` carry the text. */
+.nsh-doc div[class*='language-'] > button.copy {
+  position: absolute;
+  inset-block-start: var(--nsh-space-2);
+  inset-inline-end: var(--nsh-space-2);
+  padding: 2px var(--nsh-space-3);
+  border-radius: var(--mtrl-sys-shape-corner-full);
+  background-color: var(--mtrl-sys-color-surface-container-high);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-family: var(--mtrl-sys-typescale-label-small-font);
+  font-size: var(--mtrl-sys-typescale-label-small-font-size);
+  letter-spacing: var(--mtrl-sys-typescale-label-small-letter-spacing);
+}
+
+.nsh-doc div[class*='language-']:hover > button.copy {
+  background-color: var(--mtrl-sys-color-surface-container-highest);
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.nsh-doc div[class*='language-'] > button.copy::before {
+  content: attr(title);
+}
+
+.nsh-doc div[class*='language-'] > button.copy.copied::before {
+  content: attr(data-copied);
+}
+
+/**
+ * Code groups and line numbers
+ */
+
+.nsh-doc .vp-code-group {
+  margin-block: var(--nsh-space-4);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+  overflow: hidden;
+}
+
+.nsh-doc .vp-code-group .tabs {
+  display: flex;
+  gap: var(--nsh-space-1);
+  padding: var(--nsh-space-1) var(--nsh-space-2);
+  background-color: var(--mtrl-sys-color-surface-container);
+  overflow-x: auto;
+}
+
+.nsh-doc .vp-code-group .tabs input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nsh-doc .vp-code-group .tabs label {
+  padding: var(--nsh-space-1) var(--nsh-space-3);
+  border-radius: var(--mtrl-sys-shape-corner-full);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-family: var(--mtrl-sys-typescale-label-large-font);
+  font-size: var(--mtrl-sys-typescale-label-large-font-size);
+  line-height: var(--mtrl-sys-typescale-label-large-line-height);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nsh-doc .vp-code-group .tabs input:checked + label {
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
+}
+
+.nsh-doc .vp-code-group .blocks > div[class*='language-'] {
+  display: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.nsh-doc .vp-code-group .blocks > div[class*='language-'].active {
+  display: block;
+}
+
+.nsh-doc .line-numbers-mode {
+  padding-inline-start: 48px;
+}
+
+.nsh-doc .line-numbers-wrapper {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 48px;
+  padding-block: calc(var(--nsh-space-4) + var(--nsh-space-2)) var(--nsh-space-4);
+  border-inline-end: 1px solid var(--mtrl-sys-color-outline-variant);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-family: var(--nsh-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: end;
+  user-select: none;
+}
+
+.nsh-doc .line-numbers-wrapper .line-number {
+  padding-inline-end: var(--nsh-space-3);
+}
+
+/**
+ * Custom blocks
+ */
+
+.nsh-doc .custom-block {
+  margin-block: var(--nsh-space-4);
+  padding: var(--nsh-space-4);
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+  background-color: var(--mtrl-sys-color-surface-container);
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.nsh-doc .custom-block-title {
+  margin: 0 0 var(--nsh-space-1);
+  font-weight: 600;
+}
+
+.nsh-doc .custom-block p:last-child {
+  margin-block-end: 0;
+}
+
+.nsh-doc .custom-block.tip {
+  border-inline-start: 4px solid var(--mtrl-sys-color-primary);
+}
+
+.nsh-doc .custom-block.info {
+  border-inline-start: 4px solid var(--mtrl-sys-color-info);
+}
+
+.nsh-doc .custom-block.warning {
+  border-inline-start: 4px solid var(--mtrl-sys-color-warning);
+}
+
+.nsh-doc .custom-block.danger {
+  border-inline-start: 4px solid var(--mtrl-sys-color-error);
+}
+
+.nsh-doc .custom-block.details {
+  background-color: var(--mtrl-sys-color-surface-container-low);
+}
+
+.nsh-doc .custom-block summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/**
+ * Tables
+ */
+
+.nsh-doc table {
+  display: block;
+  inline-size: 100%;
+  margin-block: var(--nsh-space-4);
+  border-collapse: collapse;
+  overflow-x: auto;
+  font-size: var(--mtrl-sys-typescale-body-medium-font-size);
+}
+
+.nsh-doc th,
+.nsh-doc td {
+  padding: var(--nsh-space-2) var(--nsh-space-3);
+  border-block-end: 1px solid var(--mtrl-sys-color-outline-variant);
+  text-align: start;
+  vertical-align: top;
+}
+
+.nsh-doc th {
+  color: var(--mtrl-sys-color-on-surface);
+  font-weight: 600;
+}
+
+.nsh-doc td {
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+/**
+ * The catalog page, the section index and the playground frame
+ */
+
+.nsh-doc .catalog-page h1 {
+  margin-block: 0 var(--nsh-space-2);
+}
+
+.nsh-doc .catalog-lead {
+  margin-block: 0 var(--nsh-space-3);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-family: var(--mtrl-sys-typescale-title-medium-font);
+  font-size: var(--mtrl-sys-typescale-title-medium-font-size);
+  line-height: var(--mtrl-sys-typescale-title-medium-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-title-medium-letter-spacing);
+}
+
+.nsh-doc .catalog-spec {
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-size: var(--mtrl-sys-typescale-body-small-font-size);
+}
+
+.nsh-doc .catalog-spec code,
+.nsh-doc .catalog-page p code {
+  margin-inline: var(--nsh-space-1);
+}
+
+.nsh-doc .catalog-example h3 {
+  margin-block-start: var(--nsh-space-6);
+}
+
+.nsh-doc .catalog-index section {
+  margin-block: var(--nsh-space-6);
+}
+
+.nsh-doc .catalog-index h2 {
+  margin-block-start: var(--nsh-space-6);
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.nsh-doc .catalog-index ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--nsh-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nsh-doc .catalog-index li {
+  margin: 0;
+  padding: var(--nsh-space-3) var(--nsh-space-4);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+}
+
+.nsh-doc .catalog-index li p {
+  margin: var(--nsh-space-1) 0 0;
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-size: var(--mtrl-sys-typescale-body-small-font-size);
+}
+
+/* The frame's ring is a shadow, not a border: under `box-sizing: border-box`
+   a border would take 2px of the height the playground reports. */
+.nsh-doc .nsh-playground {
+  margin-block: var(--nsh-space-4);
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+  background-color: var(--mtrl-sys-color-surface);
+  box-shadow: 0 0 0 1px var(--mtrl-sys-color-outline-variant);
+  overflow: hidden;
+}
+
+.nsh-doc .nsh-playground iframe {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}

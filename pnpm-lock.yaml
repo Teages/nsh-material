@@ -181,6 +181,9 @@ importers:
       eslint:
         specifier: ^10.14.0
         version: 10.14.0
+      material:
+        specifier: 3.16.18
+        version: 3.16.18(vue@3.5.46(@typescript/typescript6@6.0.2))
       node:
         specifier: runtime:^26.0.0
         version: runtime:26.13.0
@@ -1879,6 +1882,23 @@ packages:
 
   markdown-table@3.0.4:
     resolution: {integrity: sha512-wiYz4+JrLyb/DqW2hkFJxP7Vd7JuTDm77fvbM8VfEQdmSMqcImWeeRbHwZjBjIFki/VaMK2BhFi7oUUZeM5bqw==}
+
+  material@3.16.18:
+    resolution: {integrity: sha512-B1YTs3/Zqe6AZ5r2aKu+SIqCGvpW8y2Ez2ILf3a1gWcKB/IA7GFwGZA4za6ouidBeJpsZ/j+4eCHetTUB7hSAw==}
+    peerDependencies:
+      react: '>=18'
+      solid-js: '>=1.8 <2'
+      svelte: '>=5'
+      vue: '>=3.4.20'
+    peerDependenciesMeta:
+      react:
+        optional: true
+      solid-js:
+        optional: true
+      svelte:
+        optional: true
+      vue:
+        optional: true
 
   mdast-util-find-and-replace@3.0.4:
     resolution: {integrity: sha512-z4B5c6jrnJ1ltOQemhWYPBSAo6y42Z8Gt2yEgfgNTMcLSU59B8bfj8Z8AnAlJrBGLnqkdAUZ7jdDEqQw3KuipQ==}
@@ -4317,6 +4337,10 @@ snapshots:
   mark.js@8.11.1: {}
 
   markdown-table@3.0.4: {}
+
+  material@3.16.18(vue@3.5.46(@typescript/typescript6@6.0.2)):
+    optionalDependencies:
+      vue: 3.5.46(@typescript/typescript6@6.0.2)
 
   mdast-util-find-and-replace@3.0.4:
     dependencies:
