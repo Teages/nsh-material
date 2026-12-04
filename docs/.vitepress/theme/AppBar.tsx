@@ -1,0 +1,100 @@
+/**
+ * The compact (<600px) top app bar: uses Material's `MAppBar` with a leading
+ * menu `MIconButton` (opening the modal drawer), the home link in the default
+ * headline slot, and trailing appearance toggle + social links.
+ *
+ * `MIconButton` has no `href` prop, so external social links render as
+ * token-styled semantic anchors sized to the same 40px touch target.
+ */
+import type { DefaultTheme } from 'vitepress'
+import { MAppBar, MIconButton } from 'material/vue'
+import { useData, withBase } from 'vitepress'
+import { computed, defineComponent } from 'vue'
+import { GithubMark, MENU_ICON, MOON_ICON, SUN_ICON } from './icons'
+
+export default defineComponent({
+  name: 'NshAppBar',
+  props: {
+    menuOpen: { type: Boolean, default: false },
+  },
+  emits: ['toggleMenu'],
+  setup(props, { emit }) {
+    const { theme, site, isDark } = useData<DefaultTheme.Config>()
+    const title = computed(() => theme.value.siteTitle === false
+      ? ''
+      : theme.value.siteTitle ?? site.value.title)
+    const socialLinks = computed(() => theme.value.socialLinks ?? [])
+    const darkLabel = computed(() => theme.value.darkModeSwitchLabel ?? 'Appearance')
+    const darkTitle = computed(() => isDark.value
+      ? theme.value.lightModeSwitchTitle ?? 'Switch to light theme'
+      : theme.value.darkModeSwitchTitle ?? 'Switch to dark theme')
+
+    return () => (
+      <MAppBar
+        class="nsh-appbar"
+        noScroll
+        ariaLabel={theme.value.navMenuLabel ?? 'Site header'}
+        v-slots={{
+          leading: () => (
+            <MIconButton
+              class="nsh-appbar__menu"
+              variant="standard"
+              icon={MENU_ICON}
+              ariaLabel={theme.value.mobileMenuLabel ?? 'Menu'}
+              ariaExpanded={props.menuOpen ? 'true' : 'false'}
+              ariaControls="nsh-mobile-menu"
+              onClick={() => emit('toggleMenu')}
+            />
+          ),
+          default: () => title.value
+            ? (
+                <a class="nsh-appbar__title mtrl-title-large" href={withBase('/')}>
+                  {title.value}
+                </a>
+              )
+            : null,
+          trailing: () => (
+            <div class="nsh-appbar__actions">
+              <MIconButton
+                class="nsh-appbar__dark"
+                variant="standard"
+                toggle
+                selected={isDark.value}
+                icon={SUN_ICON}
+                selectedIcon={MOON_ICON}
+                ariaLabel={darkLabel.value}
+                title={darkTitle.value}
+                onChange={(event) => {
+                  isDark.value = event.detail.selected
+                  return true
+                }}
+              />
+              {socialLinks.value.map(link => (
+                <a
+                  key={link.link}
+                  class="nsh-icon-link"
+                  href={link.link}
+                  target={link.target ?? '_blank'}
+                  rel="noreferrer"
+                  aria-label={link.ariaLabel ?? (typeof link.icon === 'string'
+                    ? link.icon
+                    : 'Social link')}
+                >
+                  {link.icon === 'github'
+                    ? <GithubMark />
+                    : (
+                        <span class="nsh-icon-link__text mtrl-label-medium" aria-hidden="true">
+                          {typeof link.icon === 'string'
+                            ? link.icon
+                            : ''}
+                        </span>
+                      )}
+                </a>
+              ))}
+            </div>
+          ),
+        }}
+      />
+    )
+  },
+})

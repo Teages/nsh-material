@@ -1,16 +1,23 @@
 /**
- * The prose inside `.nsh-doc`: a thin layer over the material type scale
- * (material/styles/typography.css already sets h1–h6 and p), plus the shapes
- * VitePress's markdown produces — heading anchors, code blocks and their copy
- * button and language label, code groups, line numbers, custom blocks and
- * tables — and the classes this site's own components render (the catalog
- * page, the section index, the playground frame).
+ * The prose inside `.nsh-doc`: the reading layout md3.io gives its component
+ * pages — the large body scale on a loose measure, headings a step down the
+ * type scale, code and tables on the surface container layers — plus the
+ * shapes VitePress's markdown produces (heading anchors, code blocks and their
+ * copy button and language label, code groups, line numbers, custom blocks and
+ * tables) and the classes this site's own components render (the catalog page,
+ * the section index, the playground frame).
  */
 
 .nsh-doc {
   max-inline-size: var(--nsh-content-width);
   margin-inline: auto;
   color: var(--mtrl-sys-color-on-surface);
+  font-family: var(--mtrl-sys-typescale-body-large-font);
+  font-size: var(--mtrl-sys-typescale-body-large-font-size);
+  letter-spacing: var(--mtrl-sys-typescale-body-large-letter-spacing);
+  /* md3.io sets body text on 27.2px for 16px (1.7); the type scale's own 24px
+     line height is a UI row's, not a reading measure. */
+  line-height: 1.7;
 }
 
 /**
@@ -24,36 +31,74 @@
 .nsh-doc h5,
 .nsh-doc h6 {
   position: relative;
+  color: var(--mtrl-sys-color-on-surface);
   scroll-margin-block-start: calc(var(--nsh-topbar-height) + var(--nsh-space-4));
 }
 
 .nsh-doc h1 {
   margin: 0 0 var(--nsh-space-3);
+  font-family: var(--mtrl-sys-typescale-headline-large-font);
+  font-size: var(--mtrl-sys-typescale-headline-large-font-size);
+  line-height: var(--mtrl-sys-typescale-headline-large-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-headline-large-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-headline-large-font-weight);
 }
 
+/* The rule above a section heading is the section break, as on md3.io. */
 .nsh-doc h2 {
   margin: var(--nsh-space-7) 0 var(--nsh-space-3);
   padding-block-start: var(--nsh-space-4);
   border-block-start: 1px solid var(--mtrl-sys-color-outline-variant);
+  font-family: var(--mtrl-sys-typescale-headline-small-font);
+  font-size: var(--mtrl-sys-typescale-headline-small-font-size);
+  line-height: var(--mtrl-sys-typescale-headline-small-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-headline-small-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-headline-small-font-weight);
 }
 
 .nsh-doc h3 {
   margin: var(--nsh-space-6) 0 var(--nsh-space-2);
+  font-family: var(--mtrl-sys-typescale-title-large-font);
+  font-size: var(--mtrl-sys-typescale-title-large-font-size);
+  line-height: var(--mtrl-sys-typescale-title-large-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-title-large-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-title-large-font-weight);
 }
 
 .nsh-doc h4 {
   margin: var(--nsh-space-5) 0 var(--nsh-space-2);
+  font-family: var(--mtrl-sys-typescale-title-medium-font);
+  font-size: var(--mtrl-sys-typescale-title-medium-font-size);
+  line-height: var(--mtrl-sys-typescale-title-medium-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-title-medium-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-title-medium-font-weight);
 }
 
-.nsh-doc h5,
+.nsh-doc h5 {
+  margin: var(--nsh-space-4) 0 var(--nsh-space-2);
+  font-family: var(--mtrl-sys-typescale-title-small-font);
+  font-size: var(--mtrl-sys-typescale-title-small-font-size);
+  line-height: var(--mtrl-sys-typescale-title-small-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-title-small-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-title-small-font-weight);
+}
+
 .nsh-doc h6 {
   margin: var(--nsh-space-4) 0 var(--nsh-space-2);
+  font-family: var(--mtrl-sys-typescale-label-large-font);
+  font-size: var(--mtrl-sys-typescale-label-large-font-size);
+  line-height: var(--mtrl-sys-typescale-label-large-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-label-large-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-label-large-font-weight);
 }
 
+/* The permalink is the keyboard's affordance as much as the pointer's: it is
+   out of the way until the heading is hovered or the anchor is focused. */
 .nsh-doc .header-anchor {
   position: absolute;
   inset-inline-start: 0;
   margin-inline-start: -0.9em;
+  border-radius: var(--mtrl-sys-shape-corner-extra-small);
   color: var(--mtrl-sys-color-primary);
   text-decoration: none;
   opacity: 0;
@@ -73,18 +118,36 @@
   opacity: 1;
 }
 
+.nsh-doc .header-anchor:focus-visible,
+.nsh-doc a:focus-visible {
+  outline: 2px solid var(--mtrl-sys-color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nsh-doc .header-anchor {
+    transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
 /**
  * Text, lists, quotes and rules
  */
 
 .nsh-doc p {
   margin: 0 0 var(--nsh-space-4);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-family: var(--mtrl-sys-typescale-body-large-font);
+  font-size: var(--mtrl-sys-typescale-body-large-font-size);
+  letter-spacing: var(--mtrl-sys-typescale-body-large-letter-spacing);
+  line-height: 1.7;
 }
 
 .nsh-doc ul,
 .nsh-doc ol {
   margin: 0 0 var(--nsh-space-4);
   padding-inline-start: var(--nsh-space-6);
+  color: var(--mtrl-sys-color-on-surface-variant);
 }
 
 .nsh-doc ul {
@@ -96,17 +159,18 @@
 }
 
 .nsh-doc li {
-  margin-block: var(--nsh-space-1);
+  margin-block: 0 var(--nsh-space-3);
 }
 
 .nsh-doc li > ul,
 .nsh-doc li > ol {
-  margin-block: var(--nsh-space-1);
+  margin-block: var(--nsh-space-1) 0;
 }
 
 .nsh-doc a {
   color: var(--mtrl-sys-color-primary);
   text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
 
@@ -138,6 +202,7 @@
 .nsh-doc img {
   max-inline-size: 100%;
   block-size: auto;
+  margin-block: var(--nsh-space-4);
   border-radius: var(--mtrl-sys-shape-corner-medium);
 }
 
@@ -156,18 +221,20 @@
 
 .nsh-doc :not(pre) > code {
   padding: 2px 6px;
-  border-radius: var(--mtrl-sys-shape-corner-extra-small);
+  border-radius: var(--mtrl-sys-shape-corner-small);
   background-color: var(--mtrl-sys-color-surface-container-high);
   color: var(--mtrl-sys-color-on-surface);
   font-family: var(--nsh-mono);
   font-size: 0.875em;
 }
 
+/* The block sits on the surface container the way md3.io's does: the wrapper
+   paints it, so a code group's tabs and its blocks share one surface. */
 .nsh-doc div[class*='language-'] {
   position: relative;
   margin-block: var(--nsh-space-4);
-  border: 1px solid var(--mtrl-sys-color-outline-variant);
   border-radius: var(--mtrl-sys-shape-corner-medium);
+  background-color: var(--mtrl-sys-color-surface-container);
   overflow: hidden;
 }
 
@@ -175,15 +242,16 @@
    first line. */
 .nsh-doc div[class*='language-'] pre {
   margin: 0;
-  padding: calc(var(--nsh-space-4) + var(--nsh-space-2)) var(--nsh-space-4) var(--nsh-space-4);
+  padding: calc(var(--nsh-space-5) + var(--nsh-space-4)) var(--nsh-space-4) var(--nsh-space-4);
   overflow-x: auto;
   background-color: transparent;
-  font-size: 13px;
+  font-size: var(--mtrl-sys-typescale-body-medium-font-size);
   line-height: 1.6;
 }
 
 .nsh-doc div[class*='language-'] code {
   padding: 0;
+  border-radius: 0;
   background: none;
   color: inherit;
   font-family: var(--nsh-mono);
@@ -198,18 +266,10 @@
   font-weight: var(--shiki-light-font-weight, inherit);
 }
 
-.nsh-doc div[class*='language-'] pre.shiki {
-  background-color: var(--shiki-light-bg) !important;
-}
-
 html[data-theme-mode='dark'] .nsh-doc .shiki span {
   color: var(--shiki-dark, inherit);
   text-decoration: var(--shiki-dark-text-decoration, inherit);
   font-weight: var(--shiki-dark-font-weight, inherit);
-}
-
-html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
-  background-color: var(--shiki-dark-bg) !important;
 }
 
 .nsh-doc div[class*='language-'] .lang {
@@ -225,27 +285,58 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
 }
 
 /* The copy button is VitePress core's: it adds `.copied` for two seconds and
-   leaves the label to the theme. `title` and `data-copied` carry the text. */
+   leaves the icon and the label to the theme. The resting state is the copy
+   glyph alone (a keyboard and touch stop, not a hover-only one); `title` and
+   `data-copied` carry the text, and the copied state shows the label in place
+   of the glyph. */
 .nsh-doc div[class*='language-'] > button.copy {
   position: absolute;
   inset-block-start: var(--nsh-space-2);
   inset-inline-end: var(--nsh-space-2);
-  padding: 2px var(--nsh-space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--nsh-space-1);
+  block-size: 32px;
+  min-inline-size: 32px;
+  padding-inline: var(--nsh-space-2);
   border-radius: var(--mtrl-sys-shape-corner-full);
-  background-color: var(--mtrl-sys-color-surface-container-high);
   color: var(--mtrl-sys-color-on-surface-variant);
   font-family: var(--mtrl-sys-typescale-label-small-font);
   font-size: var(--mtrl-sys-typescale-label-small-font-size);
   letter-spacing: var(--mtrl-sys-typescale-label-small-letter-spacing);
+  cursor: pointer;
 }
 
-.nsh-doc div[class*='language-']:hover > button.copy {
-  background-color: var(--mtrl-sys-color-surface-container-highest);
+.nsh-doc div[class*='language-'] > button.copy:hover {
+  background-color: var(--mtrl-sys-color-surface-container-high);
   color: var(--mtrl-sys-color-on-surface);
 }
 
-.nsh-doc div[class*='language-'] > button.copy::before {
-  content: attr(title);
+.nsh-doc div[class*='language-'] > button.copy:focus-visible {
+  outline: 2px solid var(--mtrl-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* The Material content_copy glyph, masked so it takes the button's colour. */
+.nsh-doc div[class*='language-'] > button.copy::after {
+  content: '';
+  inline-size: 16px;
+  block-size: 16px;
+  background-color: currentColor;
+  mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z'/%3E%3C/svg%3E");
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.nsh-doc div[class*='language-'] > button.copy.copied {
+  padding-inline: var(--nsh-space-3);
+  background-color: var(--mtrl-sys-color-surface-container-high);
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.nsh-doc div[class*='language-'] > button.copy.copied::after {
+  display: none;
 }
 
 .nsh-doc div[class*='language-'] > button.copy.copied::before {
@@ -258,8 +349,8 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
 
 .nsh-doc .vp-code-group {
   margin-block: var(--nsh-space-4);
-  border: 1px solid var(--mtrl-sys-color-outline-variant);
   border-radius: var(--mtrl-sys-shape-corner-medium);
+  background-color: var(--mtrl-sys-color-surface-container);
   overflow: hidden;
 }
 
@@ -267,7 +358,7 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
   display: flex;
   gap: var(--nsh-space-1);
   padding: var(--nsh-space-1) var(--nsh-space-2);
-  background-color: var(--mtrl-sys-color-surface-container);
+  background-color: var(--mtrl-sys-color-surface-container-high);
   overflow-x: auto;
 }
 
@@ -293,11 +384,16 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
   color: var(--mtrl-sys-color-on-secondary-container);
 }
 
+.nsh-doc .vp-code-group .tabs input:focus-visible + label {
+  outline: 2px solid var(--mtrl-sys-color-primary);
+  outline-offset: 2px;
+}
+
 .nsh-doc .vp-code-group .blocks > div[class*='language-'] {
   display: none;
   margin: 0;
-  border: 0;
   border-radius: 0;
+  background-color: transparent;
 }
 
 .nsh-doc .vp-code-group .blocks > div[class*='language-'].active {
@@ -313,11 +409,11 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
   inset-block: 0;
   inset-inline-start: 0;
   inline-size: 48px;
-  padding-block: calc(var(--nsh-space-4) + var(--nsh-space-2)) var(--nsh-space-4);
+  padding-block: calc(var(--nsh-space-5) + var(--nsh-space-4)) var(--nsh-space-4);
   border-inline-end: 1px solid var(--mtrl-sys-color-outline-variant);
   color: var(--mtrl-sys-color-on-surface-variant);
   font-family: var(--nsh-mono);
-  font-size: 13px;
+  font-size: var(--mtrl-sys-typescale-body-medium-font-size);
   line-height: 1.6;
   text-align: end;
   user-select: none;
@@ -328,7 +424,8 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
 }
 
 /**
- * Custom blocks
+ * Custom blocks: an M3 container pair per kind, the title in the container's
+ * on-* colour so the whole block reads as one tonal surface.
  */
 
 .nsh-doc .custom-block {
@@ -341,7 +438,11 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
 
 .nsh-doc .custom-block-title {
   margin: 0 0 var(--nsh-space-1);
-  font-weight: 600;
+  font-family: var(--mtrl-sys-typescale-title-small-font);
+  font-size: var(--mtrl-sys-typescale-title-small-font-size);
+  line-height: var(--mtrl-sys-typescale-title-small-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-title-small-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-title-small-font-weight);
 }
 
 .nsh-doc .custom-block p:last-child {
@@ -349,28 +450,63 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
 }
 
 .nsh-doc .custom-block.tip {
-  border-inline-start: 4px solid var(--mtrl-sys-color-primary);
+  background-color: var(--mtrl-sys-color-primary-container);
+  color: var(--mtrl-sys-color-on-primary-container);
 }
 
 .nsh-doc .custom-block.info {
-  border-inline-start: 4px solid var(--mtrl-sys-color-info);
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
 }
 
 .nsh-doc .custom-block.warning {
-  border-inline-start: 4px solid var(--mtrl-sys-color-warning);
+  background-color: var(--mtrl-sys-color-tertiary-container);
+  color: var(--mtrl-sys-color-on-tertiary-container);
 }
 
 .nsh-doc .custom-block.danger {
-  border-inline-start: 4px solid var(--mtrl-sys-color-error);
+  background-color: var(--mtrl-sys-color-error-container);
+  color: var(--mtrl-sys-color-on-error-container);
 }
 
 .nsh-doc .custom-block.details {
   background-color: var(--mtrl-sys-color-surface-container-low);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
 }
 
 .nsh-doc .custom-block summary {
-  font-weight: 600;
+  font-family: var(--mtrl-sys-typescale-title-small-font);
+  font-size: var(--mtrl-sys-typescale-title-small-font-size);
+  line-height: var(--mtrl-sys-typescale-title-small-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-title-small-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-title-small-font-weight);
   cursor: pointer;
+}
+
+.nsh-doc .custom-block summary:focus-visible {
+  border-radius: var(--mtrl-sys-shape-corner-extra-small);
+  outline: 2px solid var(--mtrl-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* Text and links inside a container take the container's on-* colour: primary
+   on primary-container is not a readable pair. */
+.nsh-doc .custom-block.tip p,
+.nsh-doc .custom-block.tip li,
+.nsh-doc .custom-block.info p,
+.nsh-doc .custom-block.info li,
+.nsh-doc .custom-block.warning p,
+.nsh-doc .custom-block.warning li,
+.nsh-doc .custom-block.danger p,
+.nsh-doc .custom-block.danger li {
+  color: inherit;
+}
+
+.nsh-doc .custom-block.tip a,
+.nsh-doc .custom-block.info a,
+.nsh-doc .custom-block.warning a,
+.nsh-doc .custom-block.danger a {
+  color: inherit;
 }
 
 /**
@@ -382,21 +518,24 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
   inline-size: 100%;
   margin-block: var(--nsh-space-4);
   border-collapse: collapse;
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+  background-color: var(--mtrl-sys-color-surface-container-low);
   overflow-x: auto;
   font-size: var(--mtrl-sys-typescale-body-medium-font-size);
 }
 
 .nsh-doc th,
 .nsh-doc td {
-  padding: var(--nsh-space-2) var(--nsh-space-3);
+  padding: var(--nsh-space-2) var(--nsh-space-4);
   border-block-end: 1px solid var(--mtrl-sys-color-outline-variant);
   text-align: start;
   vertical-align: top;
 }
 
 .nsh-doc th {
+  background-color: var(--mtrl-sys-color-surface-container-high);
   color: var(--mtrl-sys-color-on-surface);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .nsh-doc td {
@@ -425,13 +564,19 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
   font-size: var(--mtrl-sys-typescale-body-small-font-size);
 }
 
-.nsh-doc .catalog-spec code,
-.nsh-doc .catalog-page p code {
+.nsh-doc .catalog-spec code {
   margin-inline: var(--nsh-space-1);
 }
 
-.nsh-doc .catalog-example h3 {
+/* Each example is its own section of the page, ruled off from the one above. */
+.nsh-doc .catalog-example {
   margin-block-start: var(--nsh-space-6);
+  padding-block-start: var(--nsh-space-4);
+  border-block-start: 1px solid var(--mtrl-sys-color-outline-variant);
+}
+
+.nsh-doc .catalog-example h3 {
+  margin-block: 0 var(--nsh-space-2);
 }
 
 .nsh-doc .catalog-index section {
@@ -439,7 +584,7 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
 }
 
 .nsh-doc .catalog-index h2 {
-  margin-block-start: var(--nsh-space-6);
+  margin-block-start: 0;
   padding-block-start: 0;
   border-block-start: 0;
 }
@@ -457,13 +602,31 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
   margin: 0;
   padding: var(--nsh-space-3) var(--nsh-space-4);
   border: 1px solid var(--mtrl-sys-color-outline-variant);
-  border-radius: var(--mtrl-sys-shape-corner-medium);
+  border-radius: var(--mtrl-sys-shape-corner-large);
+  background-color: var(--mtrl-sys-color-surface-container-low);
+}
+
+.nsh-doc .catalog-index li a {
+  color: var(--mtrl-sys-color-on-surface);
+  text-decoration: none;
+  font-family: var(--mtrl-sys-typescale-title-medium-font);
+  font-size: var(--mtrl-sys-typescale-title-medium-font-size);
+  line-height: var(--mtrl-sys-typescale-title-medium-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-title-medium-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-title-medium-font-weight);
+}
+
+.nsh-doc .catalog-index li a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .nsh-doc .catalog-index li p {
   margin: var(--nsh-space-1) 0 0;
   color: var(--mtrl-sys-color-on-surface-variant);
   font-size: var(--mtrl-sys-typescale-body-small-font-size);
+  line-height: var(--mtrl-sys-typescale-body-small-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-body-small-letter-spacing);
 }
 
 /* The frame's ring is a shadow, not a border: under `box-sizing: border-box`
@@ -471,7 +634,7 @@ html[data-theme-mode='dark'] .nsh-doc div[class*='language-'] pre.shiki {
 .nsh-doc .nsh-playground {
   margin-block: var(--nsh-space-4);
   border-radius: var(--mtrl-sys-shape-corner-medium);
-  background-color: var(--mtrl-sys-color-surface);
+  background-color: var(--mtrl-sys-color-surface-container-low);
   box-shadow: 0 0 0 1px var(--mtrl-sys-color-outline-variant);
   overflow: hidden;
 }

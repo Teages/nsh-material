@@ -1,10 +1,18 @@
 /**
  * The data the chrome reads: the sidebar the current path selects, the links
- * it flattens to, the prev/next pair those links give, and whether a link is
- * the current page. VitePress keeps these helpers inside the default theme,
- * which this theme does not extend.
+ * it flattens to, the prev/next pair those links give, active section lookup,
+ * heading slug deduplication and shadow-DOM link interception for SPA routing.
+ * VitePress keeps these helpers inside the default theme, which this theme
+ * does not extend.
  */
 import type { DefaultTheme, Header } from 'vitepress'
+
+/** One top-level nav destination resolved from `themeConfig.nav`. */
+export interface NavLink {
+  text: string
+  link: string
+  activeMatch?: string
+}
 
 /** One page link as the sidebar declares it. */
 export interface SidebarLink {
@@ -55,6 +63,22 @@ export function isNavActive(currentPath: string, link: string, activeMatch?: str
   if (target === '/')
     return current === '/'
   return current === target || current.startsWith(`${target}/`)
+}
+
+/** Flattens `themeConfig.nav` to its direct link destinations. */
+export function navLinksOf(nav: DefaultTheme.NavItem[] | undefined): NavLink[] {
+  return (nav ?? []).flatMap((item) => {
+    if (!('link' in item) || typeof item.link !== 'string')
+      return []
+    return [
+      { text: item.text, link: item.link, activeMatch: item.activeMatch },
+    ]
+  })
+}
+
+/** The active top-level section entry for `currentPath`, or undefined on home/404. */
+export function activeNavItem(nav: NavLink[], currentPath: string): NavLink | undefined {
+  return nav.find(item => isNavActive(currentPath, item.link, item.activeMatch))
 }
 
 function applyBase(items: DefaultTheme.SidebarItem[], base?: string): DefaultTheme.SidebarItem[] {
@@ -192,4 +216,75 @@ export function outlineHeaders(headers: Header[], range: [number, number] | null
     return []
   const [highest, lowest] = range
   return headers.filter(header => header.level >= highest && header.level <= lowest)
+}
+
+/** Every heading slug a page's markdown header tree already owns. */
+export function collectHeaderSlugs(headers: Header[] | undefined, out = new Set<string>()): Set<string> {
+  if (!headers)
+    return out
+  for (const header of headers) {
+    if (header.slug)
+      out.add(header.slug)
+    if (header.children?.length)
+      collectHeaderSlugs(header.children, out)
+  }
+  return out
+}
+
+/** Normalizes an example or section identifier into a URL-safe heading slug. */
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+/**
+ * Reserves a unique heading id: returns `base` if unused, else `base_1`,
+ * `base_2`, … so generated catalog headings never collide with markdown ones.
+ */
+export function uniqueHeadingId(base: string, used: Set<string>): string {
+  let candidate = base
+  let suffix = 1
+  while (used.has(candidate)) {
+    candidate = `${base}_${suffix}`
+    suffix += 1
+  }
+  used.add(candidate)
+  return candidate
+}
+
+/**
+ * Intercepts unmodified primary-button clicks on same-origin `<a>` elements
+ * rendered inside a custom element's Shadow DOM (such as `m-navigation-rail`
+ * or `m-navigation-drawer`), handing them to VitePress's SPA router so client
+ * state (like an open flyout drawer) survives navigation while preserving
+ * native `href` behavior for middle-click, modifier-click and context menus.
+ */
+export function interceptShadowLink(event: MouseEvent, navigate: (href: string) => void): boolean {
+  if (
+    event.defaultPrevented
+    || event.button !== 0
+    || event.metaKey
+    || event.ctrlKey
+    || event.shiftKey
+    || event.altKey
+  ) {
+    return false
+  }
+  const anchor = event.composedPath().find(
+    (node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement,
+  )
+  if (!anchor)
+    return false
+  const rawHref = anchor.getAttribute('href')
+  if (!rawHref || anchor.target || anchor.hasAttribute('download'))
+    return false
+  const targetUrl = new URL(anchor.href, window.location.href)
+  if (targetUrl.origin !== window.location.origin)
+    return false
+  event.preventDefault()
+  navigate(rawHref)
+  return true
 }

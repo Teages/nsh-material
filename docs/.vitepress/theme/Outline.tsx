@@ -3,10 +3,10 @@
  * selects, with the one the reader is at marked. No material component draws a
  * table of contents, so this is a semantic nav styled from the tokens.
  *
- * The header list is the page data's. This site's catalog pages render their
- * headings inside a component slot, which the markdown header extraction does
- * not see, so when the page data carries none the headings are read from the
- * rendered page after mount instead.
+ * The list is the page data's headers merged with the headings the page
+ * renders: a catalog page puts its headings inside a component slot, which the
+ * markdown header extraction does not see, so both sources are read, ordered
+ * by the document and deduplicated by slug.
  */
 import type { DefaultTheme, Header } from 'vitepress'
 import { inBrowser, onContentUpdated, useData, useRoute } from 'vitepress'
@@ -17,6 +17,54 @@ import { outlineHeaders, outlineLabel, outlineRange } from './site'
 const ACTIVE_OFFSET = 96
 const HEADING_SELECTOR = '#main h1[id], #main h2[id], #main h3[id], #main h4[id], #main h5[id], #main h6[id]'
 
+/** One rendered heading as the page data declares a header. */
+function renderedHeader(element: HTMLElement): Header {
+  const clone = element.cloneNode(true) as HTMLElement
+  clone.querySelectorAll('.header-anchor').forEach(anchor => anchor.remove())
+  return {
+    level: Number(element.tagName[1]),
+    title: clone.textContent?.trim() ?? '',
+    slug: element.id,
+    link: `#${element.id}`,
+    children: [],
+  }
+}
+
+/**
+ * The page data's headers and the rendered ones as one list in document order:
+ * a rendered heading takes the place of the page-data entry with its slug, and
+ * a page-data entry the DOM does not carry keeps its place between the entries
+ * around it.
+ */
+function mergeHeaders(pageHeaders: Header[], renderedHeaders: Header[]): Header[] {
+  if (renderedHeaders.length === 0)
+    return pageHeaders
+  const rendered = new Set(renderedHeaders.map(header => header.slug))
+  const declared = new Map(pageHeaders.map((header, index) => [header.slug, index]))
+  const orphans = pageHeaders.filter(header => !rendered.has(header.slug))
+  const merged: Header[] = []
+  const seen = new Set<string>()
+  const take = (header: Header) => {
+    if (seen.has(header.slug) || header.title === '')
+      return
+    seen.add(header.slug)
+    merged.push(header)
+  }
+  for (const header of renderedHeaders) {
+    const position = declared.get(header.slug)
+    if (position !== undefined) {
+      while (orphans.length > 0 && (declared.get(orphans[0].slug) ?? Number.POSITIVE_INFINITY) < position) {
+        const orphan = orphans.shift()
+        if (orphan)
+          take(orphan)
+      }
+    }
+    take(header)
+  }
+  orphans.forEach(take)
+  return merged
+}
+
 export default defineComponent({
   name: 'NshOutline',
   setup() {
@@ -26,29 +74,22 @@ export default defineComponent({
     const range = computed(() => outlineRange(option.value))
     const pageHeaders = computed(() => outlineHeaders(page.value.headers, range.value))
     const renderedHeaders = ref<Header[]>([])
-    const headers = computed(() => pageHeaders.value.length > 0
-      ? pageHeaders.value
-      : renderedHeaders.value)
+    const headers = computed(() => {
+      const bounds = range.value
+      if (!bounds)
+        return []
+      const [highest, lowest] = bounds
+      return mergeHeaders(pageHeaders.value, renderedHeaders.value)
+        .filter(header => header.level >= highest && header.level <= lowest)
+    })
     const label = computed(() => outlineLabel(option.value))
     const active = ref('')
 
     const collect = () => {
-      if (!range.value || pageHeaders.value.length > 0)
+      if (!range.value)
         return
-      const [highest, lowest] = range.value
       renderedHeaders.value = Array.from(document.querySelectorAll<HTMLElement>(HEADING_SELECTOR))
-        .map((element) => {
-          const clone = element.cloneNode(true) as HTMLElement
-          clone.querySelectorAll('.header-anchor').forEach(anchor => anchor.remove())
-          return {
-            level: Number(element.tagName[1]),
-            title: clone.textContent?.trim() ?? '',
-            slug: element.id,
-            link: `#${element.id}`,
-            children: [],
-          }
-        })
-        .filter(header => header.level >= highest && header.level <= lowest)
+        .map(renderedHeader)
     }
 
     const update = () => {
@@ -61,25 +102,32 @@ export default defineComponent({
       active.value = current
     }
 
-    if (inBrowser) {
-      onMounted(() => {
+    // The content mounts after the route changes, so a navigation reaches this
+    // twice (the route watch, then `onContentUpdated`); one collection per tick
+    // is enough, and the one after the content mounts is the one that counts.
+    let queued = false
+    const refresh = () => {
+      if (queued)
+        return
+      queued = true
+      void nextTick(() => {
+        queued = false
         collect()
         update()
+      })
+    }
+
+    if (inBrowser) {
+      onMounted(() => {
+        refresh()
         window.addEventListener('scroll', update, { passive: true })
       })
       onBeforeUnmount(() => window.removeEventListener('scroll', update))
-      onContentUpdated(() => {
-        nextTick(() => {
-          collect()
-          update()
-        })
-      })
+      onContentUpdated(refresh)
       watch(() => route.path, () => {
         active.value = ''
-        nextTick(() => {
-          collect()
-          update()
-        })
+        renderedHeaders.value = []
+        refresh()
       })
     }
 

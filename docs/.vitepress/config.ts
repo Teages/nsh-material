@@ -47,7 +47,6 @@ export default defineConfig({
       { icon: 'github', link: 'https://github.com/Teages/nsh-md3e' },
     ],
     outline: [2, 3],
-    docFooter: { prev: 'label', next: 'label' },
   },
   vite: {
     // The material entries import their stylesheets from JS; an externalized

@@ -1,11 +1,12 @@
 /**
- * The home page: the frontmatter's hero and features. The hero's actions are
- * MButtons in the variant the action's theme names. A feature's details are a
- * paragraph, while MCard's subhead is a one-line header subtitle that would
- * cut them off, so a feature tile is a semantic card styled from the tokens.
+ * The home page: driven strictly by `docs/index.md` frontmatter. The hero uses
+ * a surface-container panel with display typography and Material `MButton`
+ * actions; the features grid uses Material `MCard` (filled variant, restyled
+ * via `::part()` to surface-container + extra-large corner radius) with the
+ * description in the default content slot so multi-line prose never clips.
  */
 import type { DefaultTheme } from 'vitepress'
-import { MButton } from 'material/vue'
+import { MButton, MCard } from 'material/vue'
 import { Content, useData, useRouter, withBase } from 'vitepress'
 import { computed, defineComponent } from 'vue'
 
@@ -21,12 +22,12 @@ interface Feature {
 }
 
 /** The M3 button emphasis an action's `theme` asks for. */
-function variantOf(actionTheme?: string): 'filled' | 'tonal' | 'text' {
+function variantOf(actionTheme?: string): 'filled' | 'tonal' | 'outlined' {
   if (actionTheme === 'brand')
     return 'filled'
   if (actionTheme === 'alt')
     return 'tonal'
-  return 'text'
+  return 'outlined'
 }
 
 export default defineComponent({
@@ -45,44 +46,52 @@ export default defineComponent({
 
     return () => (
       <main id="main" class="nsh-home">
-        <section class="nsh-hero">
-          {hero.value.name
-            ? <h1 class="nsh-hero__name mtrl-display-small">{hero.value.name}</h1>
-            : null}
-          {hero.value.text
-            ? <p class="nsh-hero__text mtrl-headline-small">{hero.value.text}</p>
-            : null}
-          {hero.value.tagline
-            ? <p class="nsh-hero__tagline mtrl-body-large">{hero.value.tagline}</p>
-            : null}
-          {actions.value.length > 0
-            ? (
-                <div class="nsh-hero__actions">
-                  {actions.value.map(action => (
-                    <MButton
-                      key={action.link}
-                      variant={variantOf(action.theme)}
-                      onClick={() => {
-                        router.go(withBase(action.link))
-                      }}
-                    >
-                      {action.text}
-                    </MButton>
-                  ))}
-                </div>
-              )
-            : null}
-        </section>
+        <header class="nsh-hero">
+          <div class="nsh-hero__content">
+            {hero.value.name
+              ? <h1 class="nsh-hero__name">{hero.value.name}</h1>
+              : null}
+            {hero.value.text
+              ? <p class="nsh-hero__text">{hero.value.text}</p>
+              : null}
+            {hero.value.tagline
+              ? <p class="nsh-hero__tagline mtrl-body-large">{hero.value.tagline}</p>
+              : null}
+            {actions.value.length > 0
+              ? (
+                  <div class="nsh-hero__actions">
+                    {actions.value.map(action => (
+                      <MButton
+                        key={action.link}
+                        variant={variantOf(action.theme)}
+                        size="m"
+                        onClick={() => {
+                          router.go(withBase(action.link))
+                        }}
+                      >
+                        {action.text}
+                      </MButton>
+                    ))}
+                  </div>
+                )
+              : null}
+          </div>
+        </header>
         {features.value.length > 0
           ? (
-              <section class="nsh-features">
+              <section class="nsh-features" aria-label="Highlights">
                 {features.value.map(feature => (
-                  <article class="nsh-feature" key={feature.title}>
-                    <h2 class="nsh-feature__title mtrl-title-large">{feature.title}</h2>
+                  <MCard
+                    key={feature.title}
+                    class="nsh-feature-card"
+                    variant="filled"
+                    fullWidth
+                    headline={feature.title}
+                  >
                     {feature.details
-                      ? <p class="nsh-feature__details mtrl-body-medium">{feature.details}</p>
+                      ? <p class="nsh-feature-card__details mtrl-body-medium">{feature.details}</p>
                       : null}
-                  </article>
+                  </MCard>
                 ))}
               </section>
             )

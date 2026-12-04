@@ -1,13 +1,15 @@
 /**
- * A documentation page: the section sidebar, the prose, the prev/next pair the
- * sidebar's flat links give and the site footer, with the outline beside them.
+ * A documentation page: optional page hero (for section index and plain doc
+ * pages; catalog entries render their own component hero inside `CatalogPage`),
+ * centered prose, prev/next navigation and footer, with the sticky outline
+ * beside them at >=1280px.
  */
 import type { DefaultTheme } from 'vitepress'
 import type { PropType } from 'vue'
 import { Content, useData, useRoute, withBase } from 'vitepress'
 import { computed, defineComponent } from 'vue'
+import { ArrowBackIcon, ArrowForwardIcon } from './icons'
 import Outline from './Outline'
-import Sidebar from './Sidebar'
 import { flatSidebarLinks, prevNextLinks } from './site'
 
 export default defineComponent({
@@ -19,25 +21,44 @@ export default defineComponent({
     },
   },
   setup(props) {
-    const { theme, frontmatter } = useData<DefaultTheme.Config>()
+    const { theme, frontmatter, params } = useData<DefaultTheme.Config>()
     const route = useRoute()
     const links = computed(() => flatSidebarLinks(props.items))
     const pair = computed(() => prevNextLinks(links.value, route.path, frontmatter.value, theme.value.docFooter))
-    const hasSidebar = computed(() => props.items.length > 0 && frontmatter.value.sidebar !== false)
     const hasAside = computed(() => theme.value.aside !== false && frontmatter.value.aside !== false)
+    // Catalog entry pages (`/[section]/[id]`) render their own component hero
+    // with title, lead and live playground inside `CatalogPage`.
+    const pageHero = computed(() => {
+      if (params.value?.id)
+        return null
+      const title = typeof frontmatter.value.title === 'string'
+        ? frontmatter.value.title
+        : ''
+      if (!title)
+        return null
+      const description = typeof frontmatter.value.description === 'string'
+        ? frontmatter.value.description
+        : ''
+      return { title, description }
+    })
     const prevLabel = computed(() => typeof theme.value.docFooter?.prev === 'string'
       ? theme.value.docFooter.prev
-      : 'Previous page')
+      : 'Previous')
     const nextLabel = computed(() => typeof theme.value.docFooter?.next === 'string'
       ? theme.value.docFooter.next
-      : 'Next page')
+      : 'Next')
 
     return () => (
-      <div class={['nsh-shell', !hasSidebar.value && 'nsh-shell--bare']}>
-        {hasSidebar.value
-          ? <Sidebar items={props.items} />
-          : null}
+      <div class="nsh-shell">
         <main id="main" class="nsh-main">
+          {pageHero.value && (
+            <header class="nsh-page-hero">
+              <h1 class="nsh-page-hero__title">{pageHero.value.title}</h1>
+              {pageHero.value.description && (
+                <p class="nsh-page-hero__lead mtrl-title-medium">{pageHero.value.description}</p>
+              )}
+            </header>
+          )}
           <article class="nsh-doc">
             <Content />
           </article>
@@ -48,11 +69,14 @@ export default defineComponent({
                     <a
                       class="nsh-prev-next__link nsh-prev-next__link--prev"
                       href={withBase(pair.value.prev.link)}
-                      rel={pair.value.prev.rel}
+                      rel={pair.value.prev.rel ?? 'prev'}
                       target={pair.value.prev.target}
                     >
-                      <span class="nsh-prev-next__label mtrl-label-small">{prevLabel.value}</span>
-                      <span class="nsh-prev-next__text mtrl-title-small">{pair.value.prev.text}</span>
+                      <span class="nsh-prev-next__label mtrl-label-small">
+                        <ArrowBackIcon />
+                        <span>{prevLabel.value}</span>
+                      </span>
+                      <span class="nsh-prev-next__text mtrl-title-medium">{pair.value.prev.text}</span>
                     </a>
                   )
                 : null}
@@ -61,11 +85,14 @@ export default defineComponent({
                     <a
                       class="nsh-prev-next__link nsh-prev-next__link--next"
                       href={withBase(pair.value.next.link)}
-                      rel={pair.value.next.rel}
+                      rel={pair.value.next.rel ?? 'next'}
                       target={pair.value.next.target}
                     >
-                      <span class="nsh-prev-next__label mtrl-label-small">{nextLabel.value}</span>
-                      <span class="nsh-prev-next__text mtrl-title-small">{pair.value.next.text}</span>
+                      <span class="nsh-prev-next__label mtrl-label-small">
+                        <span>{nextLabel.value}</span>
+                        <ArrowForwardIcon />
+                      </span>
+                      <span class="nsh-prev-next__text mtrl-title-medium">{pair.value.next.text}</span>
                     </a>
                   )
                 : null}
