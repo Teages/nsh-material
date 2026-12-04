@@ -1,8 +1,12 @@
 /**
  * The site layout: M3 window-size-class chrome (compact top app bar + bottom
- * navigation bar below 600px, fixed left navigation rail at >=600px with the
- * section drawer as a flyout from there, docked permanently at >=1600px) and
- * the page body — 404, home or documentation.
+ * navigation bar + modal navigation drawer below 600px, fixed left navigation
+ * rail at >=600px with the section drawer as a flyout from there, docked
+ * permanently at >=1600px) and the page body — 404, home or documentation.
+ *
+ * The two drawers are separate states: the modal one below 600px closes on any
+ * navigation, the flyout one from 600px stays open across routes while its
+ * items follow the section.
  *
  * The appearance lives in one place: VitePress's `isDark` is the only source,
  * and it is mirrored onto `<html data-theme-mode>` so the material theme's
@@ -15,6 +19,7 @@ import AppBar from './AppBar'
 import BottomBar from './BottomBar'
 import DocLayout from './DocLayout'
 import HomeLayout from './HomeLayout'
+import MobileNav from './MobileNav'
 import NotFound from './NotFound'
 import Rail from './Rail'
 import SectionDrawer from './SectionDrawer'
@@ -25,6 +30,7 @@ export default defineComponent({
   setup() {
     const { theme, page, frontmatter, isDark } = useData<DefaultTheme.Config>()
     const route = useRoute()
+    const mobileMenuOpen = ref(false)
     const drawerOpen = ref(false)
 
     const navItems = computed(() => navLinksOf(theme.value.nav))
@@ -61,21 +67,47 @@ export default defineComponent({
           drawerOpen.value = false
       }
 
+      // The modal drawer is hidden and unreachable from 600px; leaving it open
+      // across the breakpoint would keep the page behind it inert.
+      const compact = window.matchMedia('(max-width: 599.98px)')
+      const onCompactChange = (event: MediaQueryListEvent) => {
+        if (!event.matches)
+          mobileMenuOpen.value = false
+      }
+
       onMounted(() => {
         window.addEventListener('keydown', onKeyDown)
         document.addEventListener('pointerdown', onPointerDown)
+        compact.addEventListener('change', onCompactChange)
       })
 
       onBeforeUnmount(() => {
         window.removeEventListener('keydown', onKeyDown)
         document.removeEventListener('pointerdown', onPointerDown)
+        compact.removeEventListener('change', onCompactChange)
       })
     }
+
+    watch(() => route.path, () => {
+      mobileMenuOpen.value = false
+    })
 
     return () => (
       <div class={['nsh-app', hasSidebar.value && 'nsh-app--has-sidebar']}>
         <a class="nsh-skip-link mtrl-label-large" href="#main">{theme.value.skipToContentLabel ?? 'Skip to content'}</a>
-        <AppBar />
+        <AppBar
+          menuOpen={mobileMenuOpen.value}
+          onToggleMenu={() => {
+            mobileMenuOpen.value = !mobileMenuOpen.value
+          }}
+        />
+        <MobileNav
+          open={mobileMenuOpen.value}
+          items={sidebar.value}
+          onClose={() => {
+            mobileMenuOpen.value = false
+          }}
+        />
         <BottomBar />
         <Rail
           hasSidebar={hasSidebar.value}

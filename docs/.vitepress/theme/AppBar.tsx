@@ -1,8 +1,9 @@
 /**
- * The compact (<600px) top app bar: Material's `MAppBar` with the home link in
- * the default headline slot and the appearance toggle + social links trailing.
- * Navigation below 600px lives in the bottom navigation bar, so the bar carries
- * no menu button.
+ * The compact (<600px) top app bar: Material's `MAppBar` with the menu button
+ * opening the modal navigation drawer leading, the home link in the default
+ * headline slot, and the appearance toggle + social links trailing. The bottom
+ * bar beside it only reaches the section indexes, so the menu button is what
+ * takes a reader to another section's pages.
  *
  * `MIconButton` has no `href` prop, so external social links render as
  * token-styled semantic anchors sized to the same 40px touch target.
@@ -11,11 +12,15 @@ import type { DefaultTheme } from 'vitepress'
 import { MAppBar, MIconButton } from 'material/vue'
 import { useData, withBase } from 'vitepress'
 import { computed, defineComponent } from 'vue'
-import { GithubMark, MOON_ICON, SUN_ICON } from './icons'
+import { GithubMark, MENU_ICON, MENU_OPEN_ICON, MOON_ICON, SUN_ICON } from './icons'
 
 export default defineComponent({
   name: 'NshAppBar',
-  setup() {
+  props: {
+    menuOpen: { type: Boolean, default: false },
+  },
+  emits: ['toggleMenu'],
+  setup(props, { emit }) {
     const { theme, site, isDark } = useData<DefaultTheme.Config>()
     const title = computed(() => theme.value.siteTitle === false
       ? ''
@@ -25,6 +30,7 @@ export default defineComponent({
     const darkTitle = computed(() => isDark.value
       ? theme.value.lightModeSwitchTitle ?? 'Switch to light theme'
       : theme.value.darkModeSwitchTitle ?? 'Switch to dark theme')
+    const menuLabel = computed(() => theme.value.sidebarMenuLabel ?? 'Menu')
 
     return () => (
       <MAppBar
@@ -32,6 +38,17 @@ export default defineComponent({
         noScroll
         ariaLabel={theme.value.navMenuLabel ?? 'Site header'}
         v-slots={{
+          leading: () => (
+            <MIconButton
+              class="nsh-appbar__menu"
+              variant="standard"
+              icon={props.menuOpen ? MENU_OPEN_ICON : MENU_ICON}
+              ariaLabel={menuLabel.value}
+              ariaExpanded={props.menuOpen ? 'true' : 'false'}
+              ariaControls="nsh-mobile-menu"
+              onClick={() => emit('toggleMenu')}
+            />
+          ),
           default: () => title.value
             ? (
                 <a class="nsh-appbar__title mtrl-title-large" href={withBase('/')}>
