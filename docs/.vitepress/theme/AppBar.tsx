@@ -1,10 +1,10 @@
 /**
  * The compact (<600px) top app bar: Material's `MAppBar` with the menu button
- * opening the modal browse bottom sheet leading, the home link in the default
+ * opening the modal side navigation drawer leading, the home link in the default
  * headline slot, and the appearance toggle + social links trailing. The bottom
- * bar beside it reaches home and the section indexes (with active-section
- * re-tap also opening the browse sheet), while this button gives an explicit
- * entry on every page including Home and 404.
+ * bar beside it switches top-level sections (and re-tapping the active section
+ * also opens the side drawer), while this button gives an explicit entry on
+ * every page including Home and 404.
  *
  * `MIconButton` has no `href` prop, so external social links render as
  * token-styled semantic anchors sized to the same 40px touch target.

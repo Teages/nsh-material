@@ -40,6 +40,9 @@ export default defineComponent({
         <SectionNavList
           key={props.sectionKey}
           class="nsh-section-drawer__drawer"
+          open
+          dense
+          width="100%"
           headline={props.headline}
           ariaLabel={label.value}
           items={props.items}

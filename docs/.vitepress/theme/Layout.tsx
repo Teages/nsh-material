@@ -1,11 +1,12 @@
 /**
  * The site layout: M3 window-size-class chrome (compact top app bar + bottom
- * navigation bar + modal browse bottom sheet below 600px, fixed left navigation
- * rail at >=600px with the section drawer as a flyout from there, docked
- * permanently at >=1600px) and the page body — 404, home or documentation.
+ * navigation bar + modal side navigation drawer below 600px, fixed left
+ * navigation rail at >=600px with the section drawer as a flyout from there,
+ * docked permanently at >=1600px) and the page body — 404, home or
+ * documentation.
  *
- * The compact browse sheet and desktop flyout drawer are separate states: the
- * compact sheet closes on any navigation or when crossing >=600px, while the
+ * The compact modal drawer and desktop flyout drawer are separate states: the
+ * compact drawer closes on any navigation or when crossing >=600px, while the
  * desktop flyout stays open across routes as its items follow the section.
  *
  * The appearance lives in one place: VitePress's `isDark` is the only source,
@@ -76,8 +77,8 @@ export default defineComponent({
           drawerOpen.value = false
       }
 
-      // The compact sheet is hidden and unreachable from 600px; leaving it open
-      // across the breakpoint would keep the top-layer modal active over the page.
+      // The compact modal drawer is hidden and unreachable from 600px; leaving
+      // it open across the breakpoint would keep the top-layer modal active.
       const compact = window.matchMedia('(max-width: 599.98px)')
       const onCompactChange = (event: MediaQueryListEvent) => {
         if (!event.matches)
@@ -115,7 +116,7 @@ export default defineComponent({
         />
         <MobileNav
           open={mobileMenuOpen.value}
-          initialSection={mobileMenuSection.value}
+          section={mobileMenuSection.value}
           onClose={() => {
             mobileMenuOpen.value = false
           }}

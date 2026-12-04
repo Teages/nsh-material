@@ -1,42 +1,22 @@
 /**
- * Compact (<600px) catalog browse sheet — behavioral design summary:
+ * Compact (<600px) side navigation drawer: a modal `MNavigationDrawer` in the
+ * browser's top layer (`<dialog>` + `::backdrop` scrim) sharing the same
+ * `SectionNavList` flat rendering as the desktop `SectionDrawer`.
  *
- * 1. Trigger: AppBar leading menu `MIconButton` (`aria-controls="nsh-mobile-menu"`,
- *    `aria-expanded`) is the primary entry on every page (including Home/404);
- *    re-tapping the already-active section in `BottomBar` also opens this sheet
- *    directly to that section in the thumb zone, while inactive `BottomBar`
- *    destinations keep normal SPA navigation.
- * 2. Form: Modal `MBottomSheet` (`modal`, native top-layer `<dialog>`) instead
- *    of a modal `MNavigationDrawer`. M3 Navigation Drawer guidelines warn
- *    against pairing a drawer with a bottom `NavigationBar`, and M3 Bottom
- *    Sheets recommend a modal bottom sheet for long mobile menus. Opens at the
- *    50% M3 peek height and expands to full screen via drag handle / flick.
- * 3. Hierarchy: Pinned header (`<h2>` + close `MIconButton`) and `MTabs`
- *    (`Foundations` / `Styles` / `Components`) switch sections in-place without
- *    navigating away; each section shows `<Section> overview` plus collapsible
- *    accordion groups (`MNavigationDrawerItem` nested groups with count badge)
- *    instead of a 49-item flat wall. Current section opens first with only the
- *    active page's group expanded (small sections <=8 items expand all).
- * 4. Motion & gestures: Uses `MBottomSheet`'s built-in M3 spring motion,
- *    pointer drag-handle resize/dismiss with velocity flicks, and single-pointer
- *    + Space/Enter height cycling on the drag handle; `material` and `theme.css`
- *    disable transitions under `prefers-reduced-motion: reduce`.
- * 5. Layering: Top-layer `<dialog>` + 32% `--mtrl-sys-color-scrim` `::backdrop`
- *    covers and inerts both `AppBar` and `BottomBar` while open (no dual
- *    competing bottom section switchers).
- * 6. Accessibility: Native modal `<dialog>` (`aria-label`), `<h2>` title,
- *    explicit close `MIconButton` for full-height state, `MBottomSheet`'s
- *    shadow-aware `Tab`/`Shift+Tab` trap + focus restoration to trigger, and
- *    `inert` on the host while closed (workaround: `material@3.16.18`'s
- *    `MBottomSheet` toggles `aria-hidden` when hidden without setting `inert`).
- * 7. Desktop consistency: Shares `SectionNavList` (`MNavigationDrawer` +
- *    `normalizePath` active rule + `interceptShadowLink`) with `SectionDrawer`.
+ * The drawer follows the active bottom-bar section derived from `route.path`
+ * (`activeNavItem` + `sidebarFor` in `site.ts`): when a section is active it
+ * lists that section's groups and pages with the section title as headline and
+ * `aria-label`; when no section is active (Home `/` or 404) it falls back to
+ * the three top-level section links so choosing one activates that section.
+ *
+ * Opened from the AppBar menu button or by re-tapping the already-active
+ * section in `BottomBar`; closes on Escape, scrim click, SPA navigation, or
+ * crossing >=600px, restoring focus to the triggering control and keeping the
+ * closed host `inert`.
  */
 import type { DefaultTheme } from 'vitepress'
-import { MBottomSheet, MIconButton, MTab, MTabs } from 'material/vue'
-import { inBrowser, useData, useRoute } from 'vitepress'
-import { computed, defineComponent, nextTick, ref, watch } from 'vue'
-import { CLOSE_ICON } from './icons'
+import { useData, useRoute } from 'vitepress'
+import { computed, defineComponent } from 'vue'
 import SectionNavList from './SectionNavList'
 import { activeNavItem, navLinksOf, normalizePath, sidebarFor } from './site'
 
@@ -44,7 +24,7 @@ export default defineComponent({
   name: 'NshMobileNav',
   props: {
     open: { type: Boolean, default: false },
-    initialSection: { type: String, default: '' },
+    section: { type: String, default: '' },
   },
   emits: ['close'],
   setup(props, { emit }) {
@@ -52,67 +32,32 @@ export default defineComponent({
     const route = useRoute()
 
     const navItems = computed(() => navLinksOf(theme.value.nav))
-    const menuLabel = computed(() => theme.value.sidebarMenuLabel ?? 'Browse documentation')
-    const sectionsLabel = computed(() => theme.value.navMenuLabel ?? 'Catalog sections')
+    const fallbackLabel = computed(() => theme.value.sidebarMenuLabel ?? 'Browse documentation')
 
-    const resolveSection = (preferred?: string): string => {
-      const items = navItems.value
-      if (preferred) {
-        const match = items.find(item => normalizePath(item.link) === normalizePath(preferred))
-        if (match)
-          return normalizePath(match.link)
+    const activeSection = computed(() => {
+      const fromRoute = activeNavItem(navItems.value, route.path)
+      if (fromRoute)
+        return fromRoute
+      if (props.section) {
+        const target = normalizePath(props.section)
+        return navItems.value.find(item => normalizePath(item.link) === target)
       }
-      const current = activeNavItem(items, route.path)
-      if (current)
-        return normalizePath(current.link)
-      return items[0]
-        ? normalizePath(items[0].link)
-        : ''
-    }
+      return undefined
+    })
 
-    const selectedSectionLink = ref(resolveSection(props.initialSection))
-    const scrollContainer = ref<HTMLElement | null>(null)
-
-    const selectedNav = computed(() => (
-      navItems.value.find(item => normalizePath(item.link) === selectedSectionLink.value)
-      ?? navItems.value[0]
+    const sectionItems = computed<DefaultTheme.SidebarItem[]>(() => (
+      activeSection.value
+        ? sidebarFor(theme.value.sidebar, activeSection.value.link)
+        : []
     ))
 
-    const selectedSidebar = computed<DefaultTheme.SidebarItem[]>(() => {
-      if (!selectedNav.value)
-        return []
-      return sidebarFor(theme.value.sidebar, selectedNav.value.link)
-    })
+    const sectionKey = computed(() => (
+      activeSection.value
+        ? normalizePath(activeSection.value.link)
+        : '__sections__'
+    ))
 
-    const overviewLink = computed(() => selectedNav.value
-      ? { text: `${selectedNav.value.text} overview`, link: selectedNav.value.link }
-      : null)
-
-    const scrollActiveIntoView = () => {
-      if (!inBrowser)
-        return
-      nextTick(() => {
-        requestAnimationFrame(() => {
-          const drawer = scrollContainer.value?.querySelector('m-navigation-drawer')
-          const active = drawer?.shadowRoot?.querySelector<HTMLElement>('[aria-current="page"]')
-          active?.scrollIntoView({ block: 'nearest' })
-        })
-      })
-    }
-
-    watch(() => props.open, (isOpen) => {
-      if (isOpen) {
-        selectedSectionLink.value = resolveSection(props.initialSection)
-        scrollActiveIntoView()
-      }
-    })
-
-    watch(() => props.initialSection, (next) => {
-      if (props.open && next) {
-        selectedSectionLink.value = resolveSection(next)
-        scrollActiveIntoView()
-      }
-    })
+    const headline = computed(() => activeSection.value?.text ?? fallbackLabel.value)
 
     const requestClose = () => {
       if (props.open)
@@ -120,67 +65,22 @@ export default defineComponent({
     }
 
     return () => (
-      <MBottomSheet
+      <SectionNavList
         id="nsh-mobile-menu"
-        class="nsh-mobile-sheet"
+        key={sectionKey.value}
         open={props.open}
         modal
-        ariaLabel={menuLabel.value}
-        inert={!props.open || undefined}
-        onClose={() => {
-          requestClose()
-          return true
-        }}
-      >
-        <div class="nsh-mobile-sheet__body">
-          <div class="nsh-mobile-sheet__top">
-            <div class="nsh-mobile-sheet__header">
-              <h2 class="nsh-mobile-sheet__title mtrl-title-medium">
-                {menuLabel.value}
-              </h2>
-              <MIconButton
-                class="nsh-mobile-sheet__close"
-                variant="standard"
-                icon={CLOSE_ICON}
-                ariaLabel="Close navigation"
-                onClick={requestClose}
-              />
-            </div>
-            {navItems.value.length > 0 && (
-              <MTabs
-                class="nsh-mobile-sheet__tabs"
-                variant="primary"
-                value={selectedSectionLink.value}
-                ariaLabel={sectionsLabel.value}
-                onChange={(event) => {
-                  if (event.detail.value)
-                    selectedSectionLink.value = event.detail.value
-                  return true
-                }}
-              >
-                {navItems.value.map(item => (
-                  <MTab
-                    key={item.link}
-                    value={normalizePath(item.link)}
-                    label={item.text}
-                  />
-                ))}
-              </MTabs>
-            )}
-          </div>
-          <div ref={scrollContainer} class="nsh-mobile-sheet__scroll">
-            <SectionNavList
-              key={selectedSectionLink.value}
-              class="nsh-mobile-sheet__drawer"
-              items={selectedSidebar.value}
-              overviewLink={overviewLink.value}
-              collapsibleGroups
-              ariaLabel={selectedNav.value?.text ?? menuLabel.value}
-              onNavigate={requestClose}
-            />
-          </div>
-        </div>
-      </MBottomSheet>
+        position="start"
+        dense={sectionItems.value.length > 0}
+        headline={headline.value}
+        ariaLabel={headline.value}
+        items={sectionItems.value}
+        sectionLinks={sectionItems.value.length > 0
+          ? []
+          : navItems.value}
+        onNavigate={requestClose}
+        onClose={requestClose}
+      />
     )
   },
 })

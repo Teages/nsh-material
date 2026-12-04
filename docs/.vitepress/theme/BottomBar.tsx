@@ -6,8 +6,8 @@
  *
  * Shadow-DOM anchor clicks are handed to VitePress's router so navigation stays
  * SPA while preserving native `href` semantics. Re-tapping the already-active
- * section emits `openSection` to open the compact browse sheet directly to that
- * section in the thumb zone, while inactive destinations navigate normally.
+ * section emits `openSection` to open the compact side drawer for that section
+ * in the thumb zone, while inactive destinations navigate normally.
  */
 import type { DefaultTheme } from 'vitepress'
 import { MNavigationBar, MNavigationBarItem } from 'material/vue'
