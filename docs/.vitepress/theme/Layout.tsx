@@ -1,12 +1,12 @@
 /**
  * The site layout: M3 window-size-class chrome (compact top app bar + bottom
- * navigation bar + modal navigation drawer below 600px, fixed left navigation
+ * navigation bar + modal browse bottom sheet below 600px, fixed left navigation
  * rail at >=600px with the section drawer as a flyout from there, docked
  * permanently at >=1600px) and the page body — 404, home or documentation.
  *
- * The two drawers are separate states: the modal one below 600px closes on any
- * navigation, the flyout one from 600px stays open across routes while its
- * items follow the section.
+ * The compact browse sheet and desktop flyout drawer are separate states: the
+ * compact sheet closes on any navigation or when crossing >=600px, while the
+ * desktop flyout stays open across routes as its items follow the section.
  *
  * The appearance lives in one place: VitePress's `isDark` is the only source,
  * and it is mirrored onto `<html data-theme-mode>` so the material theme's
@@ -23,7 +23,7 @@ import MobileNav from './MobileNav'
 import NotFound from './NotFound'
 import Rail from './Rail'
 import SectionDrawer from './SectionDrawer'
-import { activeNavItem, navLinksOf, sidebarFor } from './site'
+import { activeNavItem, navLinksOf, normalizePath, sidebarFor } from './site'
 
 export default defineComponent({
   name: 'NshLayout',
@@ -31,6 +31,7 @@ export default defineComponent({
     const { theme, page, frontmatter, isDark } = useData<DefaultTheme.Config>()
     const route = useRoute()
     const mobileMenuOpen = ref(false)
+    const mobileMenuSection = ref('')
     const drawerOpen = ref(false)
 
     const navItems = computed(() => navLinksOf(theme.value.nav))
@@ -43,6 +44,14 @@ export default defineComponent({
       && sidebar.value.length > 0
       && frontmatter.value.sidebar !== false
     ))
+
+    const openMobileMenu = (sectionLink?: string) => {
+      mobileMenuSection.value = sectionLink
+        ?? (activeSection.value
+          ? normalizePath(activeSection.value.link)
+          : '')
+      mobileMenuOpen.value = true
+    }
 
     if (inBrowser) {
       watch(isDark, (dark) => {
@@ -67,8 +76,8 @@ export default defineComponent({
           drawerOpen.value = false
       }
 
-      // The modal drawer is hidden and unreachable from 600px; leaving it open
-      // across the breakpoint would keep the page behind it inert.
+      // The compact sheet is hidden and unreachable from 600px; leaving it open
+      // across the breakpoint would keep the top-layer modal active over the page.
       const compact = window.matchMedia('(max-width: 599.98px)')
       const onCompactChange = (event: MediaQueryListEvent) => {
         if (!event.matches)
@@ -98,17 +107,24 @@ export default defineComponent({
         <AppBar
           menuOpen={mobileMenuOpen.value}
           onToggleMenu={() => {
-            mobileMenuOpen.value = !mobileMenuOpen.value
+            if (mobileMenuOpen.value)
+              mobileMenuOpen.value = false
+            else
+              openMobileMenu()
           }}
         />
         <MobileNav
           open={mobileMenuOpen.value}
-          items={sidebar.value}
+          initialSection={mobileMenuSection.value}
           onClose={() => {
             mobileMenuOpen.value = false
           }}
         />
-        <BottomBar />
+        <BottomBar
+          onOpenSection={(section: string) => {
+            openMobileMenu(section)
+          }}
+        />
         <Rail
           hasSidebar={hasSidebar.value}
           drawerOpen={drawerOpen.value}

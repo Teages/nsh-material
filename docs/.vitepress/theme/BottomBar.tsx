@@ -1,10 +1,13 @@
 /**
  * The compact (<600px) navigation bar: a fixed `MNavigationBar` along the
- * bottom of the window holding home and the three catalog sections, md3.io's
- * pattern in place of a modal drawer. The active destination is the section the
- * route belongs to, home on `/`, and none on a path no destination claims.
+ * bottom of the window holding home and the three catalog sections. The active
+ * destination is the section the route belongs to, home on `/`, and none on a
+ * path no destination claims.
+ *
  * Shadow-DOM anchor clicks are handed to VitePress's router so navigation stays
- * SPA while preserving native `href` semantics.
+ * SPA while preserving native `href` semantics. Re-tapping the already-active
+ * section emits `openSection` to open the compact browse sheet directly to that
+ * section in the thumb zone, while inactive destinations navigate normally.
  */
 import type { DefaultTheme } from 'vitepress'
 import { MNavigationBar, MNavigationBarItem } from 'material/vue'
@@ -23,7 +26,8 @@ const HOME_LABEL = 'Home'
 
 export default defineComponent({
   name: 'NshBottomBar',
-  setup() {
+  emits: ['openSection'],
+  setup(_props, { emit }) {
     const { theme } = useData<DefaultTheme.Config>()
     const route = useRoute()
     const router = useRouter()
@@ -42,6 +46,11 @@ export default defineComponent({
 
     const onClick = (event: MouseEvent) => {
       interceptShadowLink(event, (href) => {
+        const target = normalizePath(href)
+        if (target !== homeValue.value && target === activeValue.value) {
+          emit('openSection', target)
+          return
+        }
         router.go(href)
       })
     }

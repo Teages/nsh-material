@@ -1,9 +1,9 @@
 /**
  * The site's chrome: M3 window-size-class navigation (compact MAppBar + fixed
- * MNavigationBar + modal MNavigationDrawer <600px, fixed 80px MNavigationRail
- * >=600px, flyout MNavigationDrawer from there that docks at >=1600px), doc
- * shell, component hero, outline container, prev/next pager, footer, home page
- * and 404 page.
+ * MNavigationBar + modal MBottomSheet browse menu <600px, fixed 80px
+ * MNavigationRail >=600px, flyout MNavigationDrawer from there that docks at
+ * >=1600px), doc shell, component hero, outline container, prev/next pager,
+ * footer, home page and 404 page.
  *
  * Every colour, type scale and corner radius comes from `--mtrl-sys-*` tokens;
  * only layout lengths and the `--nsh-space-*` grid live here. Dark mode flows
@@ -182,7 +182,7 @@ body {
 /**
  * Compact (<600px) bottom navigation bar (`MNavigationBar`): four destinations
  * along the window's bottom edge, the M3 compact navigation bar's 80px height
- * above the bottom safe area. The menu button's modal drawer covers it from the
+ * above the bottom safe area. The modal browse bottom sheet covers it from the
  * top layer, so no stacking rule is needed here.
  */
 
@@ -208,6 +208,80 @@ body {
 .nsh-bottombar::part(label) {
   overflow: visible;
   text-overflow: clip;
+}
+
+/**
+ * Compact (<600px) browse sheet (`MBottomSheet` modal): pins the title row and
+ * section `MTabs` above the scrollable `MNavigationDrawer` list so switching
+ * sections or dismissing works in both 50% peek and 100% expanded states.
+ */
+
+.nsh-mobile-sheet::part(content) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.nsh-mobile-sheet__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.nsh-mobile-sheet__top {
+  flex: none;
+  background-color: var(--mtrl-sys-color-surface-container-low);
+}
+
+.nsh-mobile-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nsh-space-2);
+  padding-inline: var(--nsh-space-5) var(--nsh-space-2);
+  padding-block-end: var(--nsh-space-1);
+}
+
+.nsh-mobile-sheet__title {
+  margin: 0;
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.nsh-mobile-sheet__tabs {
+  display: block;
+}
+
+/* `MTabs` defaults to scrollable mode (52px inline inset) with no attribute to
+ * select fixed equal-width tabs; flatten the 3-section strip via shadow parts. */
+.nsh-mobile-sheet__tabs::part(scroll) {
+  padding-inline: 0;
+}
+
+.nsh-mobile-sheet__tabs::part(tab) {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.nsh-mobile-sheet__scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: var(--nsh-space-2) calc(var(--nsh-space-5) + env(safe-area-inset-bottom, 0px));
+}
+
+.nsh-mobile-sheet__drawer::part(drawer),
+.nsh-mobile-sheet__drawer::part(sheet) {
+  block-size: auto;
+  overflow: visible;
+  border: 0;
+  background-color: transparent;
+}
+
+.nsh-mobile-sheet__drawer::part(sheet) {
+  padding-block: 0;
 }
 
 /**
