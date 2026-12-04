@@ -5,9 +5,10 @@
  *
  * The drawer follows the active bottom-bar section derived from `route.path`
  * (`activeNavItem` + `sidebarFor` in `site.ts`): when a section is active it
- * lists that section's groups and pages with the section title as headline and
- * `aria-label`; when no section is active (Home `/` or 404) it falls back to
- * the three top-level section links so choosing one activates that section.
+ * lists that section's groups and pages directly (no top headline; the section
+ * name is passed as `aria-label` on the modal `<dialog>`); when no section is
+ * active (Home `/` or 404) it falls back to the three top-level section links
+ * so choosing one activates that section.
  *
  * Opened from the AppBar menu button or by re-tapping the already-active
  * section in `BottomBar`; closes on Escape, scrim click, SPA navigation, or
@@ -57,7 +58,7 @@ export default defineComponent({
         : '__sections__'
     ))
 
-    const headline = computed(() => activeSection.value?.text ?? fallbackLabel.value)
+    const drawerLabel = computed(() => activeSection.value?.text ?? fallbackLabel.value)
 
     const requestClose = () => {
       if (props.open)
@@ -72,8 +73,7 @@ export default defineComponent({
         modal
         position="start"
         dense={sectionItems.value.length > 0}
-        headline={headline.value}
-        ariaLabel={headline.value}
+        ariaLabel={drawerLabel.value}
         items={sectionItems.value}
         sectionLinks={sectionItems.value.length > 0
           ? []

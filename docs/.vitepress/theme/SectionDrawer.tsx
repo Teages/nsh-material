@@ -43,8 +43,7 @@ export default defineComponent({
           open
           dense
           width="100%"
-          headline={props.headline}
-          ariaLabel={label.value}
+          ariaLabel={props.headline || label.value}
           items={props.items}
         />
       </aside>

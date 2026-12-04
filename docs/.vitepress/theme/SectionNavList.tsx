@@ -56,6 +56,7 @@ export default defineComponent({
     return () => (
       <MNavigationDrawer
         id={props.id}
+        class={['nsh-nav-list', props.items.length > 0 && 'nsh-nav-list--grouped']}
         open={props.open}
         modal={props.modal || undefined}
         position={props.modal ? props.position : undefined}

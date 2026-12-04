@@ -211,6 +211,41 @@ body {
 }
 
 /**
+ * Shared drawer list typography (`SectionNavList`, used by both the compact
+ * modal drawer and the desktop flyout): no top headline, compact non-interactive
+ * `label-medium` group titles (`::part(section-label)`), indented `body-medium`
+ * items at 36px dense height with tightened active pills.
+ */
+
+.nsh-nav-list--grouped::part(sheet) {
+  padding-block: var(--nsh-space-1) calc(var(--nsh-space-5) + env(safe-area-inset-bottom, 0px));
+}
+
+.nsh-nav-list--grouped::part(section-label) {
+  padding: var(--nsh-space-4) var(--nsh-space-4) var(--nsh-space-1) var(--nsh-space-4);
+  font-family: var(--mtrl-sys-typescale-label-medium-font);
+  font-size: var(--mtrl-sys-typescale-label-medium-font-size);
+  line-height: var(--mtrl-sys-typescale-label-medium-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-label-medium-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-label-medium-font-weight);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  user-select: none;
+}
+
+.nsh-nav-list--grouped::part(item) {
+  inline-size: calc(100% - var(--nsh-space-5) - var(--nsh-space-3));
+  min-block-size: 36px;
+  block-size: 36px;
+  margin-inline: var(--nsh-space-5) var(--nsh-space-3);
+  padding-inline: var(--nsh-space-3) var(--nsh-space-4);
+  font-family: var(--mtrl-sys-typescale-body-medium-font);
+  font-size: var(--mtrl-sys-typescale-body-medium-font-size);
+  line-height: var(--mtrl-sys-typescale-body-medium-line-height);
+  letter-spacing: var(--mtrl-sys-typescale-body-medium-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-body-medium-font-weight);
+}
+
+/**
  * Navigation rail (>=600px) & flyout section drawer (from there)
  */
 
@@ -761,7 +796,7 @@ body {
   }
 
   .nsh-section-drawer__drawer::part(sheet) {
-    padding-block: var(--nsh-space-2) var(--nsh-space-4);
+    padding-block: var(--nsh-space-1) var(--nsh-space-4);
   }
 
   .nsh-app-body {
