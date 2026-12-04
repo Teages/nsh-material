@@ -1,8 +1,9 @@
 /**
  * The primary navigation rail (shown at >=600px): fixed 80px rail built on
  * Material's `MNavigationRail` (with `::part()` overrides matching md3.io's
- * centered 80px layout), topped by the site mark and drawer toggle, listing
- * the three catalog sections, and footed by appearance toggle + GitHub link.
+ * centered 80px layout), topped by the site mark and the section drawer
+ * toggle, listing the three catalog sections, and footed by appearance toggle
+ * + GitHub link.
  *
  * `MNavigationRail` has no bottom footer slot, so the outer `<aside>` holds
  * the rail above a `margin-block-start: auto` action stack. `MIconButton` has
@@ -33,10 +34,9 @@ export default defineComponent({
   name: 'NshRail',
   props: {
     hasSidebar: { type: Boolean, default: false },
-    mobileMenuOpen: { type: Boolean, default: false },
     drawerOpen: { type: Boolean, default: false },
   },
-  emits: ['toggleMobileMenu', 'toggleDrawer'],
+  emits: ['toggleDrawer'],
   setup(props, { emit }) {
     const { theme, site, isDark } = useData<DefaultTheme.Config>()
     const route = useRoute()
@@ -87,18 +87,9 @@ export default defineComponent({
                 >
                   <BrandMark />
                 </a>
-                <MIconButton
-                  class="nsh-rail__menu nsh-rail__menu--medium"
-                  variant="standard"
-                  icon={MENU_ICON}
-                  ariaLabel={theme.value.mobileMenuLabel ?? 'Menu'}
-                  ariaExpanded={props.mobileMenuOpen ? 'true' : 'false'}
-                  ariaControls="nsh-mobile-menu"
-                  onClick={() => emit('toggleMobileMenu')}
-                />
                 {props.hasSidebar && (
                   <MIconButton
-                    class="nsh-rail__menu nsh-rail__menu--drawer"
+                    class="nsh-rail__menu"
                     variant="standard"
                     icon={props.drawerOpen ? MENU_OPEN_ICON : MENU_ICON}
                     ariaLabel={props.drawerOpen

@@ -1,7 +1,8 @@
 /**
- * The compact (<600px) top app bar: uses Material's `MAppBar` with a leading
- * menu `MIconButton` (opening the modal drawer), the home link in the default
- * headline slot, and trailing appearance toggle + social links.
+ * The compact (<600px) top app bar: Material's `MAppBar` with the home link in
+ * the default headline slot and the appearance toggle + social links trailing.
+ * Navigation below 600px lives in the bottom navigation bar, so the bar carries
+ * no menu button.
  *
  * `MIconButton` has no `href` prop, so external social links render as
  * token-styled semantic anchors sized to the same 40px touch target.
@@ -10,15 +11,11 @@ import type { DefaultTheme } from 'vitepress'
 import { MAppBar, MIconButton } from 'material/vue'
 import { useData, withBase } from 'vitepress'
 import { computed, defineComponent } from 'vue'
-import { GithubMark, MENU_ICON, MOON_ICON, SUN_ICON } from './icons'
+import { GithubMark, MOON_ICON, SUN_ICON } from './icons'
 
 export default defineComponent({
   name: 'NshAppBar',
-  props: {
-    menuOpen: { type: Boolean, default: false },
-  },
-  emits: ['toggleMenu'],
-  setup(props, { emit }) {
+  setup() {
     const { theme, site, isDark } = useData<DefaultTheme.Config>()
     const title = computed(() => theme.value.siteTitle === false
       ? ''
@@ -35,17 +32,6 @@ export default defineComponent({
         noScroll
         ariaLabel={theme.value.navMenuLabel ?? 'Site header'}
         v-slots={{
-          leading: () => (
-            <MIconButton
-              class="nsh-appbar__menu"
-              variant="standard"
-              icon={MENU_ICON}
-              ariaLabel={theme.value.mobileMenuLabel ?? 'Menu'}
-              ariaExpanded={props.menuOpen ? 'true' : 'false'}
-              ariaControls="nsh-mobile-menu"
-              onClick={() => emit('toggleMenu')}
-            />
-          ),
           default: () => title.value
             ? (
                 <a class="nsh-appbar__title mtrl-title-large" href={withBase('/')}>

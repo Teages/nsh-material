@@ -1,8 +1,8 @@
 /**
- * The site's chrome: M3 window-size-class navigation (compact MAppBar + modal
- * drawer <600px, fixed 80px MNavigationRail >=600px, flyout MNavigationDrawer
- * >=840px that docks at >=1600px), doc shell, component hero, outline container,
- * prev/next pager, footer, home page and 404 page.
+ * The site's chrome: M3 window-size-class navigation (compact MAppBar +
+ * fixed MNavigationBar <600px, fixed 80px MNavigationRail >=600px, flyout
+ * MNavigationDrawer from there that docks at >=1600px), doc shell, component
+ * hero, outline container, prev/next pager, footer, home page and 404 page.
  *
  * Every colour, type scale and corner radius comes from `--mtrl-sys-*` tokens;
  * only layout lengths and the `--nsh-space-*` grid live here. Dark mode flows
@@ -21,6 +21,7 @@
   --nsh-space-7: 48px;
   --nsh-space-8: 64px;
   --nsh-topbar-height: 64px;
+  --nsh-bottombar-height: 80px;
   --nsh-rail-width: 80px;
   --nsh-drawer-width: 260px;
   --nsh-aside-width: 208px;
@@ -62,6 +63,7 @@ body {
   flex-direction: column;
   min-inline-size: 0;
   padding-block-start: var(--nsh-topbar-height);
+  padding-block-end: calc(var(--nsh-bottombar-height) + env(safe-area-inset-bottom, 0px));
 }
 
 /* The first Tab stop: out of the way until the keyboard reaches it. */
@@ -136,14 +138,6 @@ body {
   background-color: transparent;
 }
 
-.nsh-appbar::part(leading) {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--nsh-space-1);
-  margin-inline-end: var(--nsh-space-2);
-}
-
 .nsh-appbar::part(headline) {
   flex: 1 1 auto;
   min-inline-size: 0;
@@ -177,7 +171,37 @@ body {
 }
 
 /**
- * Navigation rail (>=600px) & flyout section drawer (>=840px)
+ * Compact (<600px) bottom navigation bar (`MNavigationBar`): four destinations
+ * along the window's bottom edge, the M3 compact navigation bar's 80px height
+ * above the bottom safe area.
+ */
+
+.nsh-bottombar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 1001;
+}
+
+.nsh-bottombar::part(navigation-bar) {
+  background-color: var(--mtrl-sys-color-surface);
+}
+
+.nsh-bottombar::part(content) {
+  block-size: var(--nsh-bottombar-height);
+  padding-block: var(--nsh-space-4) var(--nsh-space-3);
+}
+
+.nsh-bottombar::part(indicator) {
+  inset-block-start: var(--nsh-space-4);
+}
+
+.nsh-bottombar::part(label) {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/**
+ * Navigation rail (>=600px) & flyout section drawer (from there)
  */
 
 .nsh-rail,
@@ -211,10 +235,6 @@ body {
     var(--mtrl-sys-color-on-primary-container) calc(var(--mtrl-sys-state-hover-state-layer-opacity) * 100%),
     transparent
   );
-}
-
-.nsh-rail__menu--drawer {
-  display: none;
 }
 
 .nsh-rail__bottom {
@@ -605,16 +625,20 @@ body {
 }
 
 /**
- * Medium window class (>=600px): hide app bar, show fixed 80px rail.
+ * Medium window class (>=600px): hide app bar and bottom bar, show the fixed
+ * 80px rail with the section drawer as a flyout beside it.
  */
 
 @media (min-width: 600px) {
   :root {
     --nsh-topbar-height: 0px;
+    --nsh-bottombar-height: 0px;
   }
 
-  .nsh-appbar {
+  .nsh-appbar,
+  .nsh-bottombar {
     display: none;
+    visibility: hidden;
   }
 
   .nsh-rail {
@@ -691,6 +715,44 @@ body {
     text-align: center;
   }
 
+  .nsh-section-drawer {
+    position: fixed;
+    inset: 0 auto 0 var(--nsh-rail-width);
+    z-index: 1000;
+    display: block;
+    inline-size: var(--nsh-drawer-width);
+    padding-block: var(--nsh-space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 0 var(--mtrl-sys-shape-corner-large) var(--mtrl-sys-shape-corner-large) 0;
+    border-inline-end: 1px solid var(--mtrl-sys-color-outline-variant);
+    background-color: var(--mtrl-sys-color-surface-container-low);
+    visibility: hidden;
+    transform: translateX(-100%);
+  }
+
+  .nsh-section-drawer[data-open] {
+    visibility: visible;
+    transform: none;
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--mtrl-sys-color-shadow) 30%, transparent),
+      0 2px 6px 2px color-mix(in srgb, var(--mtrl-sys-color-shadow) 15%, transparent);
+  }
+
+  /* Inherit visibility so the open inner MNavigationDrawer stays inert when the flyout is closed. */
+  .nsh-section-drawer__drawer::part(drawer),
+  .nsh-section-drawer__drawer::part(sheet) {
+    visibility: inherit;
+    block-size: auto;
+    overflow: visible;
+    border: 0;
+    background-color: transparent;
+  }
+
+  .nsh-section-drawer__drawer::part(sheet) {
+    padding-block: var(--nsh-space-2) var(--nsh-space-4);
+  }
+
   .nsh-app-body {
     margin-inline-start: var(--nsh-rail-width);
   }
@@ -735,57 +797,11 @@ body {
 }
 
 /**
- * Expanded window class (>=840px): flyout section drawer beside the rail,
- * 2-column component hero (text left + live playground right), wider padding.
+ * Expanded window class (>=840px): 2-column component hero (text left + live
+ * playground right), wider padding.
  */
 
 @media (min-width: 840px) {
-  .nsh-rail__menu--medium {
-    display: none;
-  }
-
-  .nsh-rail__menu--drawer {
-    display: inline-flex;
-  }
-
-  .nsh-section-drawer {
-    position: fixed;
-    inset: 0 auto 0 var(--nsh-rail-width);
-    z-index: 1000;
-    display: block;
-    inline-size: var(--nsh-drawer-width);
-    padding-block: var(--nsh-space-2);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: 0 var(--mtrl-sys-shape-corner-large) var(--mtrl-sys-shape-corner-large) 0;
-    border-inline-end: 1px solid var(--mtrl-sys-color-outline-variant);
-    background-color: var(--mtrl-sys-color-surface-container-low);
-    visibility: hidden;
-    transform: translateX(-100%);
-  }
-
-  .nsh-section-drawer[data-open] {
-    visibility: visible;
-    transform: none;
-    box-shadow:
-      0 1px 2px color-mix(in srgb, var(--mtrl-sys-color-shadow) 30%, transparent),
-      0 2px 6px 2px color-mix(in srgb, var(--mtrl-sys-color-shadow) 15%, transparent);
-  }
-
-  /* Inherit visibility so the open inner MNavigationDrawer stays inert when the flyout is closed. */
-  .nsh-section-drawer__drawer::part(drawer),
-  .nsh-section-drawer__drawer::part(sheet) {
-    visibility: inherit;
-    block-size: auto;
-    overflow: visible;
-    border: 0;
-    background-color: transparent;
-  }
-
-  .nsh-section-drawer__drawer::part(sheet) {
-    padding-block: var(--nsh-space-2) var(--nsh-space-4);
-  }
-
   .nsh-shell {
     padding-inline: var(--nsh-space-6);
   }
@@ -852,7 +868,7 @@ body {
  */
 
 @media (min-width: 1600px) {
-  .nsh-rail__menu--drawer {
+  .nsh-rail__menu {
     display: none;
   }
 

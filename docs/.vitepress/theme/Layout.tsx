@@ -1,8 +1,8 @@
 /**
- * The site layout: M3 window-size-class chrome (compact top app bar + modal
- * drawer below 600px, fixed left navigation rail at >=600px, flyout section
- * drawer at >=840px that docks permanently at >=1600px) and the page body —
- * 404, home or documentation.
+ * The site layout: M3 window-size-class chrome (compact top app bar + bottom
+ * navigation bar below 600px, fixed left navigation rail at >=600px with the
+ * section drawer as a flyout from there, docked permanently at >=1600px) and
+ * the page body — 404, home or documentation.
  *
  * The appearance lives in one place: VitePress's `isDark` is the only source,
  * and it is mirrored onto `<html data-theme-mode>` so the material theme's
@@ -12,9 +12,9 @@ import type { DefaultTheme } from 'vitepress'
 import { inBrowser, useData, useRoute } from 'vitepress'
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppBar from './AppBar'
+import BottomBar from './BottomBar'
 import DocLayout from './DocLayout'
 import HomeLayout from './HomeLayout'
-import MobileNav from './MobileNav'
 import NotFound from './NotFound'
 import Rail from './Rail'
 import SectionDrawer from './SectionDrawer'
@@ -25,7 +25,6 @@ export default defineComponent({
   setup() {
     const { theme, page, frontmatter, isDark } = useData<DefaultTheme.Config>()
     const route = useRoute()
-    const mobileMenuOpen = ref(false)
     const drawerOpen = ref(false)
 
     const navItems = computed(() => navLinksOf(theme.value.nav))
@@ -73,35 +72,14 @@ export default defineComponent({
       })
     }
 
-    // Close only the modal mobile drawer on navigation; the >=840 flyout
-    // section drawer stays open across route changes while updating its items.
-    watch(() => route.path, () => {
-      mobileMenuOpen.value = false
-    })
-
     return () => (
       <div class={['nsh-app', hasSidebar.value && 'nsh-app--has-sidebar']}>
         <a class="nsh-skip-link mtrl-label-large" href="#main">{theme.value.skipToContentLabel ?? 'Skip to content'}</a>
-        <AppBar
-          menuOpen={mobileMenuOpen.value}
-          onToggleMenu={() => {
-            mobileMenuOpen.value = !mobileMenuOpen.value
-          }}
-        />
-        <MobileNav
-          open={mobileMenuOpen.value}
-          items={sidebar.value}
-          onClose={() => {
-            mobileMenuOpen.value = false
-          }}
-        />
+        <AppBar />
+        <BottomBar />
         <Rail
           hasSidebar={hasSidebar.value}
-          mobileMenuOpen={mobileMenuOpen.value}
           drawerOpen={drawerOpen.value}
-          onToggleMobileMenu={() => {
-            mobileMenuOpen.value = !mobileMenuOpen.value
-          }}
           onToggleDrawer={() => {
             drawerOpen.value = !drawerOpen.value
           }}

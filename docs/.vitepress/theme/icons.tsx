@@ -25,6 +25,15 @@ export const MOON_ICON = svgString(
   'M480-120q-150 0-255-105T120-480q0-150 105-255t255-105q14 0 27.5 1t26.5 3q-41 29-65.5 75.5T444-660q0 90 63 153t153 63q55 0 101-24.5t75-65.5q2 13 3 26.5t1 27.5q0 150-105 255T480-120Z',
 )
 
+// Material Symbols `home`: the compact navigation bar's first destination.
+export const HOME_ICON = svgString(
+  'M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Z',
+)
+
+export const HOME_SELECTED_ICON = svgString(
+  'M160-120v-480l320-240 320 240v480H520v-240h-80v240H160Z',
+)
+
 const SECTION_ICONS: Record<string, { icon: string, selectedIcon: string }> = {
   // Material Symbols `layers`: structural foundations and layout primitives.
   '/foundations': {
