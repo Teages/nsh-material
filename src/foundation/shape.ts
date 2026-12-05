@@ -263,7 +263,8 @@ function dedupeRing(points: readonly ExpandedPoint[]): ExpandedPoint[] {
 /**
  * Expands a construction to a closed ring of vertices with per-vertex
  * rounding radii, about its own center (custom shapes center on (0.5, 0.5)
- * per androidx; grid constructors on (0, 0)).
+ * per androidx; grid constructors on (0, 0)). Polygon and star factories
+ * start on the positive x-axis, as in RoundedPolygon.kt and Shapes.kt.
  */
 function expandShape(shape: MaterialShape): { points: ExpandedPoint[], center: Vertex } {
   switch (shape.kind) {
@@ -271,7 +272,7 @@ function expandShape(shape: MaterialShape): { points: ExpandedPoint[], center: V
       const n = shape.numVertices
       const points: ExpandedPoint[] = []
       for (let i = 0; i < n; i++) {
-        const a = ((-90 + (i * 360) / n) * Math.PI) / 180
+        const a = (((i * 360) / n) * Math.PI) / 180
         points.push({
           x: Math.cos(a),
           y: Math.sin(a),
@@ -286,10 +287,10 @@ function expandShape(shape: MaterialShape): { points: ExpandedPoint[], center: V
     case 'rectangle': {
       const { width, height } = shape
       const corners: Vertex[] = [
-        [-width / 2, -height / 2],
-        [width / 2, -height / 2],
         [width / 2, height / 2],
         [-width / 2, height / 2],
+        [-width / 2, -height / 2],
+        [width / 2, -height / 2],
       ]
       const points = corners.map((c, i) => ({
         x: c[0],
@@ -306,7 +307,7 @@ function expandShape(shape: MaterialShape): { points: ExpandedPoint[], center: V
       const rounding = cornerRounding(shape.rounding)
       const points: ExpandedPoint[] = []
       for (let i = 0; i < n; i++) {
-        const a = ((-90 + (i * 360) / n) * Math.PI) / 180
+        const a = (((i * 360) / n) * Math.PI) / 180
         const radius = i % 2 === 0
           ? 1
           : shape.innerRadius
@@ -320,8 +321,8 @@ function expandShape(shape: MaterialShape): { points: ExpandedPoint[], center: V
     case 'circle': {
       // The factory's output is a circular silhouette (official KDoc —
       // the kind doc): a dense 1° unit-circle outline; ray-sampling
-      // reads back the all-ones radius table within ~4e-5 (transforms
-      // apply first — e.g. the Oval's scaleY/rotate).
+      // reads back the all-ones radius table within ~4e-5. Oval uses this
+      // same outline with a scale and rotation.
       const dense = 360
       const points: ExpandedPoint[] = []
       for (let i = 0; i < dense; i++) {
@@ -361,39 +362,36 @@ function resolveRef(name: string, depth = 0): MaterialShapeDef {
 }
 
 /**
- * Applies the def's transform about the shape's center (field order:
- * scaleY first, then rotateDeg — androidx's chained Matrix order).
+ * Transforms the finished cubics about the construction center, as
+ * RoundedPolygon.transformed does. Scaling the vertices before rounding
+ * would recompute the corner cuts in scaled space.
  */
 function applyTransform(
-  points: readonly ExpandedPoint[],
+  cubics: readonly CubicCurve[],
   center: Vertex,
   transform: ShapeTransform | null | undefined,
-): readonly ExpandedPoint[] {
-  let out = points
-  if (transform?.scaleY !== undefined) {
-    out = out.map(p => ({
-      x: p.x,
-      y: center[1] + (p.y - center[1]) * transform.scaleY!,
-      rounding: p.rounding,
-      smoothing: p.smoothing,
-    }))
+): readonly CubicCurve[] {
+  if (!transform)
+    return cubics
+
+  const scaleY = transform.scaleY ?? 1
+  const angle = ((transform.rotateDeg ?? 0) * Math.PI) / 180
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  const point = (p: Vertex): Vertex => {
+    const dx = p[0] - center[0]
+    const dy = (p[1] - center[1]) * scaleY
+    return [
+      center[0] + dx * cos - dy * sin,
+      center[1] + dx * sin + dy * cos,
+    ]
   }
-  if (transform?.rotateDeg !== undefined) {
-    const a = (transform.rotateDeg * Math.PI) / 180
-    const cos = Math.cos(a)
-    const sin = Math.sin(a)
-    out = out.map((p) => {
-      const dx = p.x - center[0]
-      const dy = p.y - center[1]
-      return {
-        x: center[0] + dx * cos - dy * sin,
-        y: center[1] + dx * sin + dy * cos,
-        rounding: p.rounding,
-        smoothing: p.smoothing,
-      }
-    })
-  }
-  return out
+  return cubics.map(curve => ({
+    p0: point(curve.p0),
+    c0: point(curve.c0),
+    c1: point(curve.c1),
+    p1: point(curve.p1),
+  }))
 }
 
 // ── androidx.graphics.shapes corner cubics (smoothing authority) ──────
@@ -778,9 +776,8 @@ export function buildShapeCubics(def: MaterialShapeDef): {
     ? resolveRef(def.shape.name)
     : def
   const { points, center } = expandShape(resolved.shape)
-  const transformed = applyTransform(points, center, resolved.transform)
   return {
-    cubics: assembleShapeCubics(transformed),
+    cubics: applyTransform(assembleShapeCubics(points), center, resolved.transform),
     center,
   }
 }

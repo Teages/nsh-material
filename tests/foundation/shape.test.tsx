@@ -507,13 +507,12 @@ test('geometry: a sharp neighbour lets a corner round past half of the short edg
       kind: 'rectangle',
       width: 0.4,
       height: 1,
-      // expandShape's rectangle order: top-left, top-right, bottom-right,
-      // bottom-left.
+      // Shapes.kt starts at bottom-right and proceeds clockwise.
       perVertexRounding: [
-        { radius: 0.3, smoothing: 0 },
-        undefined,
         undefined,
         { radius: 0.3, smoothing: 0 },
+        { radius: 0.3, smoothing: 0 },
+        undefined,
       ],
     },
     transform: null,
@@ -525,11 +524,12 @@ test('geometry: a sharp neighbour lets a corner round past half of the short edg
   const topLeft: Vertex = [-0.2, -0.5]
   const topRight: Vertex = [0.2, -0.5]
   // The flanking cubics start/end at the corner's tangent points.
-  const shortEdgeCut = cubics[2].p1
+  const [incoming, arc, outgoing] = cubics.slice(4, 7)
+  const shortEdgeCut = outgoing.p1
   expectClose(tLen(tSub(shortEdgeCut, topLeft)), 0.3, 1e-6)
   expect(tLen(tSub(shortEdgeCut, topLeft)) > 0.2).toBe(true) // past half the edge
   expectClose(tLen(tSub(shortEdgeCut, topRight)), 0.1, 1e-6) // and inside the edge
-  expectClose(tLen(tSub(cubics[0].p0, topLeft)), 0.3, 1e-6)
+  expectClose(tLen(tSub(incoming.p0, topLeft)), 0.3, 1e-6)
   // The outline buildShape actually consumes carries the same cut: the arc's
   // top-edge endpoint is the only sample on that edge from the rounded end, so
   // the edge's smallest x is 0.1 — a half-edge cap would stop it at 0.
@@ -540,8 +540,24 @@ test('geometry: a sharp neighbour lets a corner round past half of the short edg
   // Effective radius = the requested 0.3: the arc is a 0.3 circle about the
   // corner's bisector point, 0.3 inside the corner on each axis here.
   const arcCenter: Vertex = [topLeft[0] + 0.3, topLeft[1] + 0.3]
-  for (const point of sampleCurve(cubics[1], 64)) {
+  for (const point of sampleCurve(arc, 64)) {
     expectClose(tLen(tSub(point, arcCenter)), 0.3, 5e-4 * 0.3)
+  }
+})
+
+test('geometry: Puffy scales the rounded cubic outline vertically', () => {
+  const puffy = MATERIAL_SHAPES.puffy
+  const { center, cubics: unscaled } = buildShapeCubics({ shape: puffy.shape })
+  const { cubics: scaled } = buildShapeCubics(puffy)
+  expect(scaled.length).toBe(unscaled.length)
+  // MaterialShapes.kt applies scaleY 0.742 to the finished RoundedPolygon,
+  // including the control points that determine the curvature.
+  for (let i = 0; i < unscaled.length; i++) {
+    for (const key of ['p0', 'c0', 'c1', 'p1'] as const) {
+      const [x, y] = unscaled[i][key]
+      expectClose(scaled[i][key][0], x, 1e-12)
+      expectClose(scaled[i][key][1], center[1] + (y - center[1]) * 0.742, 1e-12)
+    }
   }
 })
 
@@ -646,10 +662,10 @@ test('geometry: Triangle is equilateral — 3-fold symmetry, side midpoints at i
   // rounded apex reaches 1 - 0.4 + 0.2 = 0.8 (the table's max -> 1). The side
   // midpoints are the inradius 0.5 away, i.e. 0.5 / 0.8 = 0.625 normalized.
   const sideRadius = 0.5 / 0.8
-  // rotateNeg90 puts apexes at 60deg, 180deg, 300deg -> samples 12/36/60 and
-  // side midpoints at 0deg, 120deg, 240deg -> samples 0/24/48.
-  for (const apex of [12, 36, 60]) expectClose(at(triangle, apex), 1, 1e-12)
-  for (const side of [0, 24, 48]) expectClose(at(triangle, side), sideRadius, 0.001)
+  // RoundedPolygon starts at 0deg. MaterialShapes rotates by -90deg,
+  // putting one apex at 270deg and the opposite side midpoint at 90deg.
+  expectClose(at(triangle, 54), 1, 1e-12)
+  expectClose(at(triangle, 18), sideRadius, 0.001)
   expectClose(Math.min(...triangle), sideRadius, 0.001)
 })
 

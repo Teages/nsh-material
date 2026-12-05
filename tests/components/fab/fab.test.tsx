@@ -242,27 +242,16 @@ test('animated fab: the draw points fill the canvas, centered — not corner-clu
   expect(Math.abs(Math.max(...cxs) - (CANVAS - 0.5)) < 0.05).toBe(true)
   expect(Math.abs(Math.min(...cys) - 0.5) < 0.05).toBe(true)
   expect(Math.abs(Math.max(...cys) - (CANVAS - 0.5)) < 0.05).toBe(true)
-  // The cookie's own symmetry (construction-true, not an assumption):
-  // after its −90° construction rotation the 9-tooth star mirrors about
-  // the HORIZONTAL axis only (teeth at 20°/60°/…/340°, a valley on the
-  // +x ray — so the x extremes are deliberately asymmetric), and any
-  // translate offset would break the mirror. Grid index i sits at i·5°,
-  // so the mirror of i is (VERTEX_COUNT − i) % VERTEX_COUNT: same x,
-  // negated y. Tolerance 0.05pt: the corner cubics are flattened per
-  // corner, so mirrored arc polylines differ by the
-  // chord sagitta (~0.02pt) — two orders below the 0.5pt inset a real
-  // offset would shift it by.
+  // MaterialShapes.kt rotates the star's first tooth from 0° to −90°.
+  // The vertical line through that tooth is a mirror axis, so reflecting
+  // angle θ across it gives 180° − θ. In canvas space the reflected point
+  // has the same y and x reflected about the canvas midpoint.
   const cookie = animatedFabPoints('cookie', CANVAS)
   for (let i = 0; i < VERTEX_COUNT; i++) {
-    const m = cookie[(VERTEX_COUNT - i) % VERTEX_COUNT]
-    expect(Math.abs(m[0] - cookie[i][0]) < 0.05).toBe(true)
-    // Canvas space: the mirror maps y → CANVAS − y (measured dy is
-    // exact); 0.05pt tolerates the flattened-corner discretization —
-    // two orders below the 0.5pt inset a real offset would shift by.
-    expect(Math.abs(m[1] - (CANVAS - cookie[i][1])) < 0.05).toBe(true)
+    const mirrored = cookie[(VERTEX_COUNT * 1.5 - i) % VERTEX_COUNT]
+    expect(Math.abs(mirrored[0] - (CANVAS - cookie[i][0])) < 1e-9).toBe(true)
+    expect(Math.abs(mirrored[1] - cookie[i][1]) < 1e-9).toBe(true)
   }
-  const kys = cookie.map(p => p[1])
-  expect(Math.abs((Math.min(...kys) + Math.max(...kys)) / 2 - CANVAS / 2) < 0.5).toBe(true)
 })
 
 test('elevation rows: every applied color set rests at L3, hovers at L4 and stays L3 in focus/pressed', () => {

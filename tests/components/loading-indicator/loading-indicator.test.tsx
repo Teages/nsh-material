@@ -227,7 +227,7 @@ function fingerprint(table: Shape): string {
   return hash.toString(16).padStart(8, '0')
 }
 
-test('indicator regression: the 7 cycle tables are untouched by the 35-shape library', () => {
+test('indicator regression: the 7 cycle tables match their recorded fingerprints', () => {
   const ordered = [
     'softBurst',
     'cookie9Sided',
@@ -240,7 +240,7 @@ test('indicator regression: the 7 cycle tables are untouched by the 35-shape lib
   expect(LOADING_INDICATOR_SHAPES.length).toBe(7)
   const recorded = [
     '2608b21f',
-    '75232bee',
+    '94f72b42',
     '9cb31f88',
     'd2d54e9b',
     'd1ca92cb',
