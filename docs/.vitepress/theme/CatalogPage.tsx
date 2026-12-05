@@ -26,9 +26,6 @@ export default defineComponent({
       const playgroundId = hasInteractivePlayground
         ? uniqueHeadingId('playground', usedIds)
         : undefined
-      const examplesId = entry.examples.length > 0 && playground
-        ? uniqueHeadingId('examples', usedIds)
-        : undefined
       const exampleIds = entry.examples.length > 0 && playground
         ? entry.examples.map(example => uniqueHeadingId(`example-${slugify(example.id) || 'item'}`, usedIds))
         : []
@@ -63,7 +60,6 @@ export default defineComponent({
           </div>
           {entry.examples.length > 0 && playground && (
             <section class="catalog-examples">
-              <h2 id={examplesId}>Examples</h2>
               {entry.examples.map((example, index) => (
                 <div class="catalog-example" key={example.id}>
                   <h3 id={exampleIds[index]}>{example.title}</h3>
