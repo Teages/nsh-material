@@ -13,7 +13,7 @@ export const entry = {
   description:
 'The Material shape library adds 35 shapes to the corner radius scale for emphasis and decoration.',
   spec: 'styles/shape/overview-principles',
-  note: 'All 35 androidx MaterialShapes constructions render: 28 smoothing-0 shapes use the byte-pinned tangent-arc expansion, and the 7 smoothed shapes use the official RoundedPolygon.kt corner-cubic parametrization.',
+  note: 'All 35 androidx MaterialShapes constructions render through the official RoundedPolygon.kt corner-cubic expansion: 28 smoothing-0 shapes come out as circular arcs, and the 7 smoothed shapes add two flanking curves per corner.',
   knobs: ['shape'],
   examples: [
     {

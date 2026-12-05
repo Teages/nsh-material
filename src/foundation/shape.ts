@@ -16,11 +16,13 @@
  * The full androidx MaterialShapes library (35 public vals) is vendored in
  * the same data module: `shapes` keeps the 7 indicator constructions
  * (pinned by loading-indicator.test.tsx) and `libraryShapes` carries the
- * other 28. All 35 resolve today: 28 use corner smoothing 0 and keep the
- * byte-pinned tangent-arc
- * expansion, while 7 use smoothing != 0 and are expanded with the official
+ * other 28. All 35 resolve today through ONE expansion engine: the official
  * androidx.graphics.shapes corner-cubic parametrization transcribed below
- * from RoundedPolygon.kt (the authority: androidx.graphics.shapes). The
+ * from RoundedPolygon.kt (the authority: androidx.graphics.shapes). It covers
+ * both corner kinds — smoothing 0 becomes a circular arc inside the cubic
+ * parametrization, smoothing != 0 adds the two flanking curves — and shares
+ * each side's length between its two corners (`cutAdjusts`), which is why
+ * `buildShapeCubics` / `buildShapeOutline` no longer branch on smoothing. The
  * radius-table representation reads every outline as a radial function r(θ)
  * about the construction center (the farthest boundary crossing per ray —
  * exact for the star-shaped indicator set, the radial silhouette for the
@@ -28,11 +30,7 @@
  * Boom's dense spikes). `buildShape` expands a construction (doRepeat
  * rotation/mirroring → vertices → corners → closed outline) and samples it
  * onto the shared `VERTEX_COUNT` (72 @ 5°) grid, normalized to max radius 1
- * (Option A of the geometry record). Two documented engineering notes:
- * - Corner arcs: smoothing 0 keeps the tangent circular-arc path
- *   (first-order geometry, byte-pinned by tests/foundation/shape.test.tsx); smoothing
- *   != 0 uses the official three-cubic parametrization (flanking curves +
- *   inner circular arc, RoundedPolygon.kt RoundedCorner).
+ * (Option A of the geometry record). One documented engineering note:
  * - Normalization: max-radius-1 about the construction center instead of
  *   androidx's bounds-centering `.normalized()` (geometry-record divergence).
  * The sequence itself lives in ../loading-indicator/shapes.ts (the 7-shape
@@ -150,7 +148,7 @@ export type Shape = readonly number[]
  */
 export type Vertex = readonly [x: number, y: number]
 
-// ── Expansion: construction → vertices → tangent-arc outline → grid ────
+// ── Expansion: construction → vertices → corner-cubic outline → grid ────
 
 /**
  * One expanded outline vertex: position + its full androidx
@@ -172,11 +170,6 @@ function cornerRounding(rounding: CornerRounding | undefined): {
   if (rounding === undefined)
     return { rounding: 0, smoothing: 0 }
   return { rounding: rounding.radius, smoothing: rounding.smoothing ?? 0 }
-}
-
-/** True when any corner requests the androidx three-cubic smoothing path. */
-function needsSmoothingCubics(points: readonly ExpandedPoint[]): boolean {
-  return points.some(p => p.smoothing !== 0)
 }
 
 const CUSTOM_CENTER: Vertex = [0.5, 0.5]
@@ -247,7 +240,7 @@ function doRepeat(points: readonly ProfilePoint[], reps: number, mirroring: bool
 /**
  * Drops consecutive coincident points (including across the wrap) —
  * doRepeat's mirrored sections reproduce the seam corner exactly (Pill's
- * caps), and a zero-length edge would poison the corner-arc math.
+ * caps), and a zero-length edge would leave a corner without side vectors.
  */
 function dedupeRing(points: readonly ExpandedPoint[]): ExpandedPoint[] {
   const out: ExpandedPoint[] = []
@@ -399,72 +392,6 @@ function applyTransform(
         smoothing: p.smoothing,
       }
     })
-  }
-  return out
-}
-
-/**
- * Tangent-arc corner rounding (smoothing 0): each rounded vertex is
- * replaced by a circular arc tangent to both adjacent edges — the arc
- * center sits on the angle bisector at r/sin(α/2), tangent points at
- * t = r/tan(α/2) along the edges, `t` capped at half the shorter edge
- * ([reconstruction — verify]; Pill's radius-1.000 caps need it).
- * This is the byte-pinned smoothing-0 path (tests/foundation/shape.test.tsx hash). A
- * shape with any smoothing != 0 instead uses the official androidx cubic
- * path below (assembleShapeCubics). Returns the closed outline point list
- * (arcs ~7.5° steps).
- */
-function cornerArcOutline(points: readonly ExpandedPoint[]): readonly Vertex[] {
-  const n = points.length
-  const out: Vertex[] = []
-  for (let i = 0; i < n; i++) {
-    const prev = points[(i - 1 + n) % n]
-    const v = points[i]
-    const next = points[(i + 1) % n]
-    if (v.rounding > 0) {
-      const eax = prev.x - v.x
-      const eay = prev.y - v.y
-      const ebx = next.x - v.x
-      const eby = next.y - v.y
-      const la = Math.hypot(eax, eay)
-      const lb = Math.hypot(ebx, eby)
-      if (la > 1e-9 && lb > 1e-9) {
-        const uax = eax / la
-        const uay = eay / la
-        const ubx = ebx / lb
-        const uby = eby / lb
-        const alpha = Math.acos(Math.min(1, Math.max(-1, uax * ubx + uay * uby)))
-        if (alpha > 1e-4 && Math.PI - alpha > 1e-4) {
-          let t = v.rounding / Math.tan(alpha / 2)
-          const cap = Math.min(la, lb) / 2
-          if (t > cap)
-            t = cap
-          const rEff = t * Math.tan(alpha / 2)
-          const p1x = v.x + uax * t
-          const p1y = v.y + uay * t
-          const p2x = v.x + ubx * t
-          const p2y = v.y + uby * t
-          const bx = uax + ubx
-          const by = uay + uby
-          const bl = Math.hypot(bx, by)
-          if (bl > 1e-9) {
-            const cd = rEff / Math.sin(alpha / 2)
-            const cx = v.x + (bx / bl) * cd
-            const cy = v.y + (by / bl) * cd
-            const a1 = Math.atan2(p1y - cy, p1x - cx)
-            let sweep = Math.atan2(p2y - cy, p2x - cx) - a1
-            sweep = (((sweep + Math.PI) % TWO_PI) + TWO_PI) % TWO_PI - Math.PI
-            const steps = Math.max(2, Math.ceil(Math.abs(sweep) / (Math.PI / 24)))
-            for (let s = 0; s <= steps; s++) {
-              const ang = a1 + (sweep * s) / steps
-              out.push([cx + rEff * Math.cos(ang), cy + rEff * Math.sin(ang)])
-            }
-            continue
-          }
-        }
-      }
-    }
-    out.push([v.x, v.y])
   }
   return out
 }
@@ -859,24 +786,20 @@ export function buildShapeCubics(def: MaterialShapeDef): {
 }
 
 /**
- * The outline actually consumed by buildShape: the byte-pinned tangent
- * arcs when every corner is smoothing 0, otherwise the flattened official
- * cubics. Exported so geometry tests can compare against independently
- * evaluated cubic points.
+ * The outline actually consumed by buildShape: the official androidx corner
+ * cubics (the one expansion engine) flattened at `CUBIC_SAMPLES`. Exported
+ * so geometry tests can compare against independently evaluated cubic
+ * points.
  */
 export function buildShapeOutline(def: MaterialShapeDef): {
   outline: readonly Vertex[]
   center: Vertex
 } {
-  const resolved = def.shape.kind === 'ref'
-    ? resolveRef(def.shape.name)
-    : def
-  const { points, center } = expandShape(resolved.shape)
-  const transformed = applyTransform(points, center, resolved.transform)
-  const outline = needsSmoothingCubics(transformed)
-    ? sampleCubics(assembleShapeCubics(transformed))
-    : cornerArcOutline(transformed)
-  return { outline, center }
+  const { cubics, center } = buildShapeCubics(def)
+  return {
+    outline: sampleCubics(cubics),
+    center,
+  }
 }
 
 /**
@@ -926,11 +849,11 @@ function sampleOutlineRadii(
 /**
  * Expands one Material shape construction into a radius table on the
  * shared `vertexCount` grid (default 72): doRepeat expansion → corners →
- * closed outline → grid sampling → normalize max radius 1. Corners use the
- * byte-pinned tangent-arc path when every corner is smoothing 0, and the
- * official androidx three-cubic smoothing path otherwise (buildShapeOutline).
- * Pure data-in/data-out; allocation-light, called once per shape per record
- * (see src/foundation/shape-data.ts for the constructions and their verbatim
+ * closed outline → grid sampling → normalize max radius 1. Corners always
+ * take the official androidx corner-cubic parametrization, with smoothing 0
+ * as its circular arc (buildShapeOutline). Pure data-in/data-out;
+ * allocation-light, called once per shape per record (see
+ * src/foundation/shape-data.ts for the constructions and their verbatim
  * citations).
  */
 export function buildShape(def: MaterialShapeDef, vertexCount: number = VERTEX_COUNT): Shape {

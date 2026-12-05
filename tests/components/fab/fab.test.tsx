@@ -248,8 +248,8 @@ test('animated fab: the draw points fill the canvas, centered — not corner-clu
   // +x ray — so the x extremes are deliberately asymmetric), and any
   // translate offset would break the mirror. Grid index i sits at i·5°,
   // so the mirror of i is (VERTEX_COUNT − i) % VERTEX_COUNT: same x,
-  // negated y. Tolerance 0.05pt: the tangent-arc corners are
-  // discretized per corner, so mirrored arc polylines differ by the
+  // negated y. Tolerance 0.05pt: the corner cubics are flattened per
+  // corner, so mirrored arc polylines differ by the
   // chord sagitta (~0.02pt) — two orders below the 0.5pt inset a real
   // offset would shift it by.
   const cookie = animatedFabPoints('cookie', CANVAS)
@@ -257,7 +257,7 @@ test('animated fab: the draw points fill the canvas, centered — not corner-clu
     const m = cookie[(VERTEX_COUNT - i) % VERTEX_COUNT]
     expect(Math.abs(m[0] - cookie[i][0]) < 0.05).toBe(true)
     // Canvas space: the mirror maps y → CANVAS − y (measured dy is
-    // exact); 0.05pt tolerates the per-corner arc discretization —
+    // exact); 0.05pt tolerates the flattened-corner discretization —
     // two orders below the 0.5pt inset a real offset would shift by.
     expect(Math.abs(m[1] - (CANVAS - cookie[i][1])) < 0.05).toBe(true)
   }

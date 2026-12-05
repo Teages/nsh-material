@@ -239,12 +239,12 @@ test('indicator regression: the 7 cycle tables are untouched by the 35-shape lib
   ]
   expect(LOADING_INDICATOR_SHAPES.length).toBe(7)
   const recorded = [
-    '399de60b',
-    '11ef92d0',
-    'c49cb7a3',
-    'a4f8a63b',
-    '8ddedf2b',
-    '0858a88b',
+    '2608b21f',
+    '75232bee',
+    '9cb31f88',
+    'd2d54e9b',
+    'd1ca92cb',
+    '0454100b',
     'f6dd93ab',
   ]
   for (let i = 0; i < ordered.length; i++) {

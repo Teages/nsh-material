@@ -16,9 +16,10 @@
  *
  * Three properties of this data shape that the resolver depends on:
  * - `rounding.smoothing` is explicit on every corner. 28 of the 35 shapes use
- *   0 (the tangent-arc path, byte-pinned by tests/foundation/shape.test.tsx);
- *   the other 7 (Slanted, Fan, Arrow, Diamond, Gem, Ghostish, SoftBoom) use a
- *   non-zero smoothing and expand through the RoundedPolygon cubics above.
+ *   0 (a circular-arc corner); the other 7 (Slanted, Fan, Arrow, Diamond,
+ *   Gem, Ghostish, SoftBoom) add the two flanking curves. Both kinds expand
+ *   through the RoundedPolygon.kt corner cubics above: one engine, no
+ *   branch on smoothing.
  * - `gridPhaseDeg` rotates a construction relative to the shared 72-vertex
  *   sampling grid (clockwise, applied before sampling) to tune morph-feature
  *   alignment. It is an engineering field: 0 is verbatim, and a non-zero value

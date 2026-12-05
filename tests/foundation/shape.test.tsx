@@ -125,15 +125,13 @@ function mirrorError(table: Shape, mirrorIndex: (i: number) => number): number {
 /** Number of disjoint angular clusters of samples above `threshold`. */
 function clusterCount(table: Shape, threshold: number): number {
   let clusters = 0
-  let inside = false
-  for (let i = 0; i < table.length * 2; i++) {
-    const high = at(table, i) > threshold
-    if (high && !inside)
+  for (let i = 0; i < table.length; i++) {
+    // A cluster starts where the previous ring sample (`at` wraps) is at or
+    // below the threshold, so a cluster that spans index 71 -> 0 counts once.
+    if (at(table, i) > threshold && !(at(table, i - 1) > threshold))
       clusters += 1
-    inside = high
   }
-  // The doubled pass merges a cluster that wraps index 71 -> 0.
-  return Math.min(clusters, table.length) / 2
+  return clusters
 }
 
 function bbox(table: Shape): { xMin: number, xMax: number, yMin: number, yMax: number } {
@@ -498,6 +496,55 @@ test('smoothing math: smoothing 0 stays on the tangent circular arc', () => {
   }
 })
 
+test('geometry: a sharp neighbour lets a corner round past half of the short edge', () => {
+  // RoundedPolygon.kt shares each side between its two corners (cutAdjusts).
+  // On this 0.4 x 1.0 rectangle only the two LEFT corners are rounded, so the
+  // far end of each 0.4 short edge is sharp: the 0.3 corner may spend its full
+  // expected cut on the short edge — three quarters of it — instead of
+  // stopping at half the edge (0.2), which is what a per-corner cap would do.
+  const def: MaterialShapeDef = {
+    shape: {
+      kind: 'rectangle',
+      width: 0.4,
+      height: 1,
+      // expandShape's rectangle order: top-left, top-right, bottom-right,
+      // bottom-left.
+      perVertexRounding: [
+        { radius: 0.3, smoothing: 0 },
+        undefined,
+        undefined,
+        { radius: 0.3, smoothing: 0 },
+      ],
+    },
+    transform: null,
+    gridPhaseDeg: 0,
+  }
+  const cubics = buildShapeCubics(def).cubics
+  // Three cubics per rounded corner, one zero-length line per sharp corner.
+  expect(cubics.length).toBe(8)
+  const topLeft: Vertex = [-0.2, -0.5]
+  const topRight: Vertex = [0.2, -0.5]
+  // The flanking cubics start/end at the corner's tangent points.
+  const shortEdgeCut = cubics[2].p1
+  expectClose(tLen(tSub(shortEdgeCut, topLeft)), 0.3, 1e-6)
+  expect(tLen(tSub(shortEdgeCut, topLeft)) > 0.2).toBe(true) // past half the edge
+  expectClose(tLen(tSub(shortEdgeCut, topRight)), 0.1, 1e-6) // and inside the edge
+  expectClose(tLen(tSub(cubics[0].p0, topLeft)), 0.3, 1e-6)
+  // The outline buildShape actually consumes carries the same cut: the arc's
+  // top-edge endpoint is the only sample on that edge from the rounded end, so
+  // the edge's smallest x is 0.1 — a half-edge cap would stop it at 0.
+  const outline = buildShapeOutline(def).outline
+  const topEdge = outline.filter(([, y]) => Math.abs(y + 0.5) < 1e-9)
+  expect(topEdge.length > 0).toBe(true)
+  expectClose(Math.min(...topEdge.map(([x]) => x)), 0.1, 1e-6)
+  // Effective radius = the requested 0.3: the arc is a 0.3 circle about the
+  // corner's bisector point, 0.3 inside the corner on each axis here.
+  const arcCenter: Vertex = [topLeft[0] + 0.3, topLeft[1] + 0.3]
+  for (const point of sampleCurve(cubics[1], 64)) {
+    expectClose(tLen(tSub(point, arcCenter)), 0.3, 5e-4 * 0.3)
+  }
+})
+
 test('smoothing math: increasing smoothing moves the corner farther from the vertex', () => {
   const vertex: Vertex = [SQUARE_PROFILE[0].x, SQUARE_PROFILE[0].y]
   const maxDistance = (smoothing: number): number => {
@@ -637,9 +684,11 @@ test('geometry: Heart, ClamShell and Bun bounding boxes / symmetry match their c
   // (-90deg = sample 54): the construction puts the tip at 0.446 from the
   // center and the notch at 0.232 (ratio 1.92; sampled 1.86).
   expect(at(heart, 18)).toBeGreaterThan(1.5 * at(heart, 54))
-  // The lobes reach further above the center than the tip reaches below it.
+  // The lobes above the center and the tip below it reach equally far: the
+  // shared-side cut pass gives the two radius-1 lobe corners the same reach
+  // as the tip (sampled 0.766 up vs 0.768 down, 0.3% apart).
   const heartBox = bbox(heart)
-  expect(-heartBox.yMin).toBeGreaterThan(heartBox.yMax)
+  expect(Math.abs(heartBox.yMax + heartBox.yMin)).toBeLessThan(0.02 * heartBox.yMax)
   // Left/right symmetry.
   expectClose(heartBox.xMax, -heartBox.xMin, 1e-09)
 
@@ -660,7 +709,9 @@ test('geometry: Heart, ClamShell and Bun bounding boxes / symmetry match their c
   expect(mirrorError(bun, i => 36 - i)).toBeLessThan(1e-9)
   // The radius-1 corner at (0.968, 1.000) lands on the 45deg diagonal, so the
   // second thing a bun is not: sample 9 (45deg) is the farthest point while
-  // sample 0 (0deg) is a valley.
+  // sample 0 (0deg) is a valley — the sharp seam vertex sits 0.296 from the
+  // center and the rounding reaches 0.591 on the diagonals (sampled 0.502).
   expectClose(at(bun, 9), 1, 1e-12)
-  expect(at(bun, 0)).toBeLessThan(0.5)
+  expect(at(bun, 0)).toBeLessThan(0.55)
+  expect(at(bun, 0) < at(bun, 1) && at(bun, 0) < at(bun, 71)).toBe(true)
 })
