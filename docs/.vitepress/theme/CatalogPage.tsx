@@ -42,7 +42,6 @@ export default defineComponent({
                   Spec: <a href={`https://m3.material.io/${entry.spec}`} target="_blank" rel="noreferrer">m3.material.io/{entry.spec}</a>
                 </p>
               )}
-              {entry.note && <div class="tip custom-block">{entry.note}</div>}
             </div>
             {hasInteractivePlayground && (
               <section class="catalog-hero__stage">
@@ -55,6 +54,7 @@ export default defineComponent({
               This entry has no playground yet: run <code>pnpm play:build</code> once it has one.
             </div>
           )}
+          {entry.note && <div class="tip custom-block">{entry.note}</div>}
           <div class="catalog-prose">
             {slots.default?.()}
           </div>
