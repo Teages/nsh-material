@@ -242,6 +242,7 @@ function PlaygroundBody(props: {
         subtitle={example()?.title}
         examples={props.entry.examples}
         menu={props.launch.menu}
+        bare={props.launch.bare}
         view={() => props.view()}
         onView={next => props.view.set(next)}
         knobs={props.knobs}

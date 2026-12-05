@@ -7,6 +7,7 @@ import { useData, withBase } from 'vitepress'
 //
 //   <NshPlayground app="buttons" />                 the knob view
 //   <NshPlayground app="buttons" view="size" />     one example
+//   <NshPlayground app="buttons" bare />            the subject alone, no bar
 import { defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 /** What a frame shows before the playground reports its height, and the least it takes. */
@@ -22,6 +23,8 @@ export default defineComponent({
     view: { type: String, default: undefined },
     /** The frame's height in pixels; without it the frame is sized to what the playground measures. */
     height: { type: Number, default: undefined },
+    /** A preview: the playground without its bar and controls (`bare=1`). */
+    bare: { type: Boolean, default: false },
   },
   setup(props) {
     const { isDark } = useData() as VitePressData & { isDark: { value: boolean } }
@@ -31,6 +34,8 @@ export default defineComponent({
     if (props.view)
       query.set('view', props.view)
     query.set('menu', 'hidden')
+    if (props.bare)
+      query.set('bare', '1')
     if (props.height === undefined)
       query.set('stageHeight', 'auto')
 
@@ -60,7 +65,7 @@ export default defineComponent({
     }, '*'))
     return () => (
       <div class="nsh-playground" style={{ height: `${props.height ?? measured.value ?? FIRST_HEIGHT}px` }}>
-        {src.value && <iframe ref={frame} src={src.value} title={`${props.app} playground`} loading="lazy" />}
+        {src.value && <iframe ref={frame} src={src.value} title={`${props.app} ${props.bare ? 'preview' : 'playground'}`} loading="lazy" />}
       </div>
     )
   },

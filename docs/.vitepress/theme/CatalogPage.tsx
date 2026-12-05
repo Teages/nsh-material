@@ -1,7 +1,8 @@
 // One registry entry's page: an md3.io-style component hero (title, lead, spec
-// link and tip beside the interactive playground at >=840px), the entry's prose
-// (`page.md`), and each example on its own. Every generated h2/h3 carries a
-// stable, collision-free id so the outline and hash anchors cover them.
+// link and tip beside a bare preview of the subject at >=840px), the entry's
+// prose (`page.md`), then the interactive playground and each example on its
+// own. Every generated h3 carries a stable, collision-free id so the outline
+// and hash anchors cover them.
 import type { SetupContext } from 'vue'
 import { useData } from 'vitepress'
 import { defineComponent } from 'vue'
@@ -45,8 +46,7 @@ export default defineComponent({
             </div>
             {hasInteractivePlayground && (
               <section class="catalog-hero__stage">
-                <h2 id={playgroundId} class="catalog-hero__stage-title mtrl-label-large">Playground</h2>
-                <NshPlayground app={entry.id} />
+                <NshPlayground app={entry.id} bare />
               </section>
             )}
           </header>
@@ -60,6 +60,12 @@ export default defineComponent({
           </div>
           {entry.examples.length > 0 && playground && (
             <section class="catalog-examples">
+              {hasInteractivePlayground && (
+                <div class="catalog-example">
+                  <h3 id={playgroundId}>Playground</h3>
+                  <NshPlayground app={entry.id} />
+                </div>
+              )}
               {entry.examples.map((example, index) => (
                 <div class="catalog-example" key={example.id}>
                   <h3 id={exampleIds[index]}>{example.title}</h3>

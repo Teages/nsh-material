@@ -13,6 +13,9 @@
  * Sizing: natively the panel is capped at the window's 55% and scrolls;
  * embedded, the whole area is measured and reported through `onHeight`.
  *
+ * Bare (`bare=1`) is a preview: no bar and no panel, the subject alone, the
+ * area still measured so an embedding page can size its frame.
+ *
  * Test ids: the bar `bar`, `reload`, `expand`, `view-menu` and its items
  * `view-<id>` (`view-props` for the knob view), the area `controls`, the panel
  * `panel`; a knob's control is `knob-<name>` and each option of a choice
@@ -264,6 +267,8 @@ export function ControlArea(props: {
   examples: readonly CatalogExample[]
   /** Whether the bar offers its view menu. */
   menu: boolean
+  /** Whether the area is its measured extent alone: no bar, no panel (`bare=1`). */
+  bare: boolean
   view: () => string
   onView: (view: string) => void
   knobs: KnobStore
@@ -277,6 +282,17 @@ export function ControlArea(props: {
   const unfolded = signal(false)
   // The knob the open example sweeps is not listed: the row shows its values.
   const swept = () => props.examples.find(example => example.id === props.view())?.knob
+  // Bare (`bare=1`): the stage alone. The wrapper stays, measured as nothing, so
+  // the page still sizes the frame to the stage.
+  if (props.bare) {
+    return (
+      <View
+        class="shrink-0 flex-col"
+        testID="controls"
+        onLayout={event => props.onHeight(Math.ceil(event.bounds.size.height))}
+      />
+    )
+  }
   return (
     <View class="shrink-0 flex-col" testID="controls" onLayout={event => props.onHeight(Math.ceil(event.bounds.size.height))}>
       <TopAppBar

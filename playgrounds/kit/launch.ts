@@ -7,6 +7,7 @@
  * `stageHeight=auto` has the stage hug its content, its height reported to the
  * embedding page; natively it fills the window instead. `menu=hidden` leaves
  * out the bar's view menu: a page that embeds every view of its own navigates.
+ * `bare=1` leaves out the bar and its panel too: a preview of the subject alone.
  */
 
 import type { CatalogExample } from '../registry/model'
@@ -35,6 +36,8 @@ export interface Launch {
   auto: boolean
   /** Whether the bar offers its view menu (`menu=hidden` leaves it out). */
   menu: boolean
+  /** Whether the bar and its panel are left out (`bare=1`): the subject alone. */
+  bare: boolean
   knobs: Record<string, KnobValue>
   stage: Record<string, KnobValue>
 }
@@ -79,6 +82,7 @@ export function readLaunch(
     scheme,
     auto: params.stageHeight === 'auto',
     menu: params.menu !== 'hidden',
+    bare: params.bare === '1' || params.bare === 'true',
     knobs: knobValues(spec.knobs, params),
     stage: knobValues(STAGE_KNOBS, params),
   }

@@ -95,6 +95,30 @@ test('the bar offers no view menu where the page embeds every view (`menu=hidden
   shows(app, 'id:expand')
 })
 
+test('bare leaves the bar and its panel out, the subject and the height report stay (`bare=1`)', async () => {
+  const app = await open(APP, {
+    clock: {},
+    width: 700,
+    height: 120,
+    host: {
+      params: { bare: '1', stageHeight: 'auto' },
+      handlers: POSTS,
+    },
+  })
+  for (const id of [
+    'id:bar',
+    'id:panel',
+    'id:reload',
+    'id:expand',
+    'id:view-menu',
+  ])
+    expect(app.shows(id)).toBe(false)
+  shows(app, 'id:subject')
+  const stage = bounds(app, 'id:stage').height
+  expect(stage).toBeGreaterThan(0)
+  expect(heights(app).at(-1)).toBe(stage)
+})
+
 test('expand unfolds the panel: the subject\'s knobs, then the stage\'s under "Stage"', async () => {
   const app = await open(APP, { clock: {} })
   await app.press('id:expand')

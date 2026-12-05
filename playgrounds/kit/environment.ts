@@ -33,6 +33,7 @@ export const RESERVED_PARAMS: readonly string[] = [
   'scheme',
   'stageHeight',
   'menu',
+  'bare',
   ...Object.keys(STAGE_KNOBS),
 ]
 

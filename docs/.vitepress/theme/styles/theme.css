@@ -386,27 +386,18 @@ body {
 .catalog-hero__stage {
   display: flex;
   flex-direction: column;
-  gap: var(--nsh-space-3);
   min-inline-size: 0;
-  padding: var(--nsh-space-4);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
   border-radius: var(--mtrl-sys-shape-corner-extra-large);
-  background-color: var(--mtrl-sys-color-surface-container);
-}
-
-.nsh-doc .catalog-hero__stage .catalog-hero__stage-title {
-  margin: 0;
-  padding: 0 var(--nsh-space-1);
-  border: 0;
-  color: var(--mtrl-sys-color-on-surface-variant);
-  font-family: var(--mtrl-sys-typescale-label-large-font);
-  font-size: var(--mtrl-sys-typescale-label-large-font-size);
-  line-height: var(--mtrl-sys-typescale-label-large-line-height);
-  letter-spacing: var(--mtrl-sys-typescale-label-large-letter-spacing);
-  font-weight: var(--mtrl-sys-typescale-label-large-font-weight);
+  background-color: var(--mtrl-sys-color-surface);
+  overflow: hidden;
 }
 
 .nsh-doc .catalog-hero__stage .nsh-playground {
-  margin: 0;
+  margin: auto 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
 }
 
 /**
@@ -844,7 +835,7 @@ body {
 
 /**
  * Expanded window class (>=840px): 2-column component hero (text left + live
- * playground right), wider padding.
+ * preview right), wider padding.
  */
 
 @media (min-width: 840px) {
