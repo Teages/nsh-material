@@ -51,7 +51,7 @@ export default defineComponent({
     const src = ref<string>()
     onMounted(() => {
       window.addEventListener('message', onMessage)
-      query.set('theme', theme())
+      query.set('scheme', theme())
       src.value = `${withBase('/play/index.html')}?${query}`
     })
     onBeforeUnmount(() => window.removeEventListener('message', onMessage))
