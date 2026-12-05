@@ -644,4 +644,11 @@ html[data-theme-mode='dark'] .nsh-doc .shiki span {
   inline-size: 100%;
   block-size: 100%;
   border: 0;
+  /* The frame's document paints the playground surface (`md.sys.color.surface()`),
+     so the frame itself only needs a colour until that document paints: the
+     browser's opaque white base would otherwise flash there in dark mode, and
+     show in the fractional strip a non-integer width leaves at the right edge.
+     A frame shows this background once its document declares a colour scheme,
+     which docs/.vitepress/player.html does from the `scheme` it was opened in. */
+  background-color: var(--mtrl-sys-color-surface);
 }

@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>nsh-material playground</title>
+<script>
+  // The appearance this frame was opened in (`?scheme=`), declared on the root
+  // before the first paint. A document that declares no colour scheme gets the
+  // browser's opaque white base: it flashes white in dark mode while the runtime
+  // boots, and shows in the fractional strip a non-integer frame leaves at its
+  // right edge. The message handler below re-declares it when the embedding page
+  // switches appearance.
+  (() => {
+    const scheme = new URLSearchParams(location.search).get("scheme");
+    if (scheme === "dark" || scheme === "light") document.documentElement.style.colorScheme = scheme;
+  })();
+</script>
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
   #app { position: fixed; inset: 0; }
@@ -49,6 +61,7 @@
       const t = event.data?.theme;
       if ((t === "dark" || t === "light") && window.player) {
         // The page set the appearance: the playground follows the platform again.
+        document.documentElement.style.colorScheme = t;
         player.hostEvent("playground.scheme", { dark: t === "dark" });
         player.setDark(t === "dark");
       }
