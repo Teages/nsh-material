@@ -12,7 +12,7 @@
 import type { CatalogExample } from '../registry/model'
 import type { Knobs, KnobValue } from './spec'
 
-import { STAGE_KNOBS } from './environment'
+import { RESERVED_PARAMS, STAGE_KNOBS } from './environment'
 import { coerce } from './params'
 
 /** The knob view's id: the `view` parameter, the view menu's first item, the registry's reserved word. */
@@ -39,11 +39,32 @@ export interface Launch {
   stage: Record<string, KnobValue>
 }
 
-/** The state the app opens with: the parameters that are valid, every other knob at its initial value. */
+/**
+ * Refuses a parameter no knob and no launch option names: a renamed knob would
+ * otherwise fall back to its initial value, silently, in a test that still
+ * passes.
+ */
+function checkParams(spec: { knobs: Knobs }, params: Record<string, unknown>): void {
+  const known = [
+    ...RESERVED_PARAMS,
+    ...Object.keys(spec.knobs),
+  ]
+  for (const name of Object.keys(params)) {
+    if (!known.includes(name))
+      throw new Error(`unknown launch parameter \`${name}\`: the playground takes \`${known.join('`, `')}\``)
+  }
+}
+
+/**
+ * The state the app opens with: the parameters that are valid, every other knob
+ * at its initial value. A parameter that names no knob and no launch option is
+ * refused, so a renamed one fails instead of falling back.
+ */
 export function readLaunch(
   spec: { knobs: Knobs, examples: readonly CatalogExample[] },
   params: Record<string, unknown>,
 ): Launch {
+  checkParams(spec, params)
   const asked = typeof params.view === 'string'
     ? params.view
     : undefined

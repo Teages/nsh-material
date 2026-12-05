@@ -1,4 +1,6 @@
 import antfu from '@antfu/eslint-config'
+import nshMd3e from './eslint-rules/index.mjs'
+import nshMd3ePlaygrounds from './eslint-rules/playgrounds.mjs'
 
 export default antfu({
   ignores: [
@@ -9,10 +11,16 @@ export default antfu({
   gitignore: { recursive: true },
   typescript: true,
 }, {
+  // The rule specs run on Node's built-in runner (`node --test`), not on
+  // vitest: `test(...)` from `node:test` is the one form that runs.
+  files: ['eslint-rules/**/*.test.mjs'],
+  rules: {
+    'test/consistent-test-it': 'off',
+    'test/no-import-node-test': 'off',
+  },
+}, {
   // Specs keep the suite's existing voice: `test(...)` and the titles already
-  // documented in AGENTS.md and the ownership audit. The test lint presets'
-  // `it`/lowercase preferences would rewrite ~900 call sites and every
-  // reported test name for no behavioural gain.
+  // documented in the suite.
   files: [
     'tests/**/*.test.{ts,tsx}',
     'playgrounds/**/*.test.{ts,tsx}',
@@ -29,16 +37,11 @@ export default antfu({
     'style/jsx-one-expression-per-line': 'off',
   },
 }, {
-  // The token tree and its resolvers are the ONLY place a colour may live.
-  // A hex literal in a renderer (or in a definition that should read a role)
-  // drops that row out of the theme silently, and the headless suite no longer
-  // probes rendered colours to catch it (AGENTS.md: never test the wiring).
-  //
-  // NOTE: the scope is EVERY file under components/, not `index.tsx` + the
-  // token tables it used to be. A family is split by layer (CONVENTIONS.md
-  // "Repo layout"), so the renderers now live in `<layer>.tsx` and the
-  // resolvers in `data.ts`/`layout.ts`/`styles.ts` — a file-name scope would
-  // let exactly the code this rule guards leave the guard.
+  // Component style & engine-footgun guards:
+  // - colours and spring stiffness come from the token tree, not literals;
+  // - focus rings live in `focusVisibleStyle` (keyboard cue only);
+  // - `flexBasis: 0` on a padded node cannot shrink in Taffy;
+  // - layout properties in `transitionProperty` invalidate the whole value.
   files: ['src/components/**/*.{ts,tsx}'],
   rules: {
     'no-restricted-syntax': [
@@ -47,10 +50,6 @@ export default antfu({
         selector: 'Literal[value=/^#[0-9a-fA-F]{3,8}$/]',
         message: 'Hard-coded colour: read it from the token tree (md.sys.color.* / md.comp.* / colorRef) instead.',
       },
-      // The focus ring is the KEYBOARD cue (src/CONVENTIONS.md: "The ring is
-      // the KEYBOARD cue"). `focusStyle` is the focus on ANY keyboard focus and
-      // `hoverStyle`/`activeStyle` are no focus at all, so a ring there shows
-      // after a mouse click (the menu-row bug this rule keeps out).
       {
         selector: 'JSXAttribute[name.name=/^(hoverStyle|focusStyle|activeStyle|focusWithinStyle|disabledStyle)$/] Property[key.name=\'outlineWidth\']',
         message: 'A focus ring belongs in `focusVisibleStyle` (the keyboard\'s cue), never in another state style.',
@@ -63,15 +62,69 @@ export default antfu({
         selector: 'JSXAttribute[name.name=/^(hoverStyle|focusStyle|activeStyle|focusWithinStyle|disabledStyle)$/] SpreadElement > CallExpression[callee.name=/[Ff]ocus(Indicator|Cue|Ring)$/]',
         message: 'A focus ring belongs in `focusVisibleStyle` (the keyboard\'s cue), never in another state style.',
       },
-      // `transitionProperty` holds CSS names the engine maps to its transition
-      // groups (colour, opacity, transform, shadow, shape, clip-path). A layout
-      // property is not one of them, and naming it makes the WHOLE value an
-      // invalid style — the colour/shape half it was bundled with goes dead too
-      // (the text-field underline's and the standard button-group's did).
+      {
+        selector: 'JSXAttribute[name.name=\'style\'] CallExpression[callee.name=/(?:[Ff]ocus(?:Indicator|Cue|Ring)|Ring)(?:Style)?$/]',
+        message: 'A focus ring belongs in `focusVisibleStyle` (the keyboard\'s cue), never in the resting style.',
+      },
+      {
+        selector: 'JSXAttribute[name.name=\'class\'] Literal[value=/focus:(outline|ring)-/]',
+        message: 'A focus ring belongs in `focusVisibleStyle` (the keyboard\'s cue), never in a `focus:` utility.',
+      },
+      {
+        selector: 'ObjectExpression:has(> Property[key.name=\'flexBasis\'][value.value=0]):has(> Property[key.name=/^(?:padding|padding(?:Top|Right|Bottom|Left|Start|End|Horizontal|Vertical)|border(?:Top|Right|Bottom|Left|Start|End)Width)$/])',
+        message: '`flexBasis: 0` on a PADDED node cannot shrink (Taffy floors the basis at the content): put the grow weight on a padding-free shell.',
+      },
+      {
+        selector: 'Property[key.name=\'stiffness\'][value.type=\'Literal\']',
+        message: 'A spring\'s stiffness comes from the token tree (`md.sys.motion.spring.*`), never a literal.',
+      },
       {
         selector: 'Property[key.name=\'transitionProperty\'] Literal[value=/(^|,\\s*)(min-|max-)?(width|height|top|right|bottom|left|margin|padding|flex|gap)(\\s*,|$)/]',
         message: '`transitionProperty` has no layout group: name only the mapped CSS properties (color/background-color/border-color, opacity, transform, box-shadow, border-radius, border-width, clip-path) — a layout name invalidates the whole value.',
       },
     ],
+  },
+}, {
+  // The baseline colour table is the one place in `foundation/` a hex literal
+  // lives.
+  files: ['src/foundation/**/*.{ts,tsx}'],
+  ignores: ['src/foundation/theme/tokens/color.ts'],
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: 'Literal[value=/^#[0-9a-fA-F]{3,8}$/]',
+        message: 'Hard-coded colour: read it from the token tree (md.sys.color.* / md.comp.* / colorRef) instead.',
+      },
+    ],
+  },
+}, {
+  files: ['src/**/*.{ts,tsx}'],
+  rules: {
+    'no-console': 'error',
+  },
+}, {
+  // Path-scoped repository boundary and nsh/MD3E correctness rules.
+  name: 'nsh-md3e/rules',
+  plugins: { 'nsh-md3e': nshMd3e },
+  rules: {
+    'nsh-md3e/family-graph': 'error',
+    'nsh-md3e/foundation-independent': 'error',
+    'nsh-md3e/import-allowlist': 'error',
+    'nsh-md3e/layout-animation-guard': 'error',
+    'nsh-md3e/manual-clock': 'error',
+    'nsh-md3e/no-prop-destructuring': 'error',
+    'nsh-md3e/no-src-import': 'error',
+    'nsh-md3e/no-theme-token-import': 'error',
+  },
+}, {
+  // Playground contract rules.
+  name: 'nsh-md3e-playgrounds/rules',
+  plugins: { 'nsh-md3e-playgrounds': nshMd3ePlaygrounds },
+  rules: {
+    'nsh-md3e-playgrounds/entry-type-imports': 'error',
+    'nsh-md3e-playgrounds/no-sibling-entry-imports': 'error',
+    'nsh-md3e-playgrounds/render-scope': 'error',
+    'nsh-md3e-playgrounds/render-test-id': 'error',
   },
 })

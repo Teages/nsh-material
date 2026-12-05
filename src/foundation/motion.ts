@@ -80,10 +80,10 @@ export const SPRING_SLOW_EFFECTS: SpringPreset = springConfig('slowEffects')
 /**
  * The nsh spring config for a token in the READING theme scope. Components
  * call this inside their animation setup / event handlers (with the theme
- * bound in their body) instead of spreading a static preset, so an app's
- * `MaterialThemeProvider overrides.sys.motion.spring.<speed>.<kind>` changes
- * the actual animation. The static `SPRING_*` constants remain the baseline
- * for code outside any scope.
+ * bound in their body) instead of spreading a static preset, so a patched
+ * `md.sys.motion.spring.<speed>.<kind>` row (an `extendSys` layer the app
+ * provides) changes the actual animation. The static `SPRING_*` constants
+ * remain the baseline for code outside any scope.
  */
 export function springPresetFrom(
   md: BaseTheme,

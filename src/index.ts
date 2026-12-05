@@ -41,7 +41,7 @@ export * from './components/fab-menu' // FabMenu + FabMenuItem/FabMenuProps, FAB
 export * from './components/floating-toolbar' // FloatingToolbar + FloatingToolbarItem/FloatingToolbarProps
 
 export * from './components/list' // List, ListItem, LIST_TOKENS
-export * from './components/loading-indicator' // LoadingIndicator, ContainedLoadingIndicator + props types, LOADING_INDICATOR_TOKENS
+export * from './components/loading-indicator' // LoadingIndicator, ContainedLoadingIndicator + props types, LOADING_INDICATOR_TOKENS, LOADING_INDICATOR_SHAPES
 export * from './components/menu' // Menu, MenuItem, MENU_TOKENS
 export * from './components/navigation-bar' // NavigationBar, NAVIGATION_BAR_TOKENS
 
@@ -78,7 +78,7 @@ export * from './components/top-app-bar' // TopAppBar, TOP_APP_BAR_TOKENS
 // Foundation — style, motion, shape, icon, transitions
 export * from './foundation/icon' // Icon, IconProps, IconName, IconSvg, IconSource, isIconSvg
 export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, the reduced-motion policy (springTo/timingTo/noTransitionWhenReduced/layoutAnimationAllowed), PageTransition, directional/enter-exit/container/skeleton motion data
-export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), LOADING_INDICATOR_SHAPES, buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
+export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
 export * from './foundation/style' // withAlpha/blend/shadowWithColor/elevationShadow/stateLayerBackground/springTransition/hitSlopForTarget — style math over token values
 // Foundation — theme: building themes (the shipped baseline, merge tools, scheme generation)
 export * from './foundation/theme/baseline' // materialRef, lightSys, darkSys, the medium/high contrast sys layers, BASELINE_COLOR — the shipped baseline layers

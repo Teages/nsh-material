@@ -1,11 +1,6 @@
 # MD3 Expressive for nsh
 
-A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It is an **nshm** (NSH module) named **`nsh-material`**: this repository is the module, installed from a git tag. It ships:
-
-- **`src/`** — the library, exported as **`nsh-material`** by the root `nsh.json`: 43 component families (buttons, selection, containers, inputs, navigation, lists, overlays), one folder each under `src/components/` with its token tree and tests, plus the shared `src/foundation/` layer (procedural stroke icons, runtime color-scheme generation, MD3 Expressive motion presets). Import everything from the specifier, which resolves to the barrel `src/index.ts`.
-- **`src/foundation/theme/tokens/`** — the library's own design data: the baseline M3 color scheme (purple seed, 34 roles × light/dark), the system shape/type/elevation/motion tables and the spacing scale.
-- **Playgrounds and the docs site** — one playground per catalog entry under `playgrounds/` (58 entries: Foundations / Styles / Components, the m3.material.io information architecture): each puts the component behind **knobs**, so a person, a test or an agent observes any combination of its props without writing code, plus one **example** per knob worth seeing side by side (the subject once per value). Every state is an address. The docs site (`docs/`, VitePress) embeds them and is the catalog. `playgrounds/nsh.json` consumes the module through `{"nsh-material": {"path": ".."}}` and `playgrounds/nsh.lock`; `playgrounds/README.md` is the contract.
-- **An example app** (`examples/todo/`: one `App.tsx` beside its `nsh.json` + `nsh.lock`) — the smallest complete consumer: a to-do screen built from the library, consumed by path like the playgrounds are.
+A Material Design 3 **Expressive** component library and theme for [nsh](https://github.com/nsh) TSX apps — native, no React, no npm. It is an **nshm** (NSH module) named **`nsh-material`**: this repository is the module, installed from a git tag.
 
 The library owns its tokens: every color, corner, text style and spacing length is design data inside `src/` and is read through the reactive `md.*` token tree, which follows the nearest `MaterialThemeProvider` — the app provides the theme (the shipped `materialRef` + `lightSys`/`darkSys`, or its own layers) and chooses the appearance, and no value can drift between an app, its fixtures and the library.
 
@@ -29,10 +24,7 @@ with the app). Import everything from the specifier:
 import { Button, Card, Icon, SPRING_FAST_SPATIAL } from 'nsh-material'
 ```
 
-Requires the nsh CLI 0.8 line; this repository vendors nsh v0.8.0 as the
-`nsh-development` skill's submodule. The playgrounds in `playgrounds/` consume
-the module the same way — one `nsh.json`'s `{"path": ".."}` plus the committed
-`nsh.lock` — so they exercise exactly what an app that installs a tag gets.
+Requires the nsh CLI 0.8 line.
 
 ### What it brings into your app
 
@@ -104,7 +96,7 @@ function App() {
 mount(App)
 ```
 
-Run it with `nsh dev` (see [Commands](#commands)).
+Run it with `nsh dev`.
 
 ---
 
@@ -114,7 +106,7 @@ The library is self-contained: values live in `src/foundation/theme/tokens/` (sy
 
 | Data | File | Reached as |
 |---|---|---|
-| Color roles (34 × light/dark) | `tokens/color.ts` | `md.sys.color.*` |
+| Color roles (35 × light/dark) | `tokens/color.ts` | `md.sys.color.*` |
 | Typescale (size/line-height/weight/tracking) | `tokens/sys.ts` | `md.sys.type.*` |
 | Shape corners | `tokens/sys.ts` | `md.sys.shape.corner.*` |
 | Elevation, motion, state, a11y | `tokens/sys.ts`, `src/foundation/motion.ts` | `elevationStyle()`, `spring()`/`duration()`, `STATE_LAYER_OPACITY`, `hitSlopForTarget()` |
@@ -138,7 +130,7 @@ color: md.sys.color.onSurface()
 </View>
 ```
 
-### Color roles (34)
+### Color roles (35)
 
 `md.sys.color.<role>` — the camelCase role name, in the data's order:
 
@@ -150,7 +142,7 @@ color: md.sys.color.onSurface()
 | Error | `error`, `onError`, `errorContainer`, `onErrorContainer` |
 | Surface | `surface`, `onSurface`, `onSurfaceVariant`, `surfaceVariant`, `surfaceContainerLowest`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`, `surfaceContainerHighest`, `surfaceDim`, `surfaceBright` |
 | Inverse | `inverseSurface`, `inverseOnSurface`, `inversePrimary` |
-| Outline, scrim & tint | `outline`, `outlineVariant`, `scrim`, `surfaceTint` |
+| Outline, scrim & tint | `outline`, `outlineVariant`, `scrim`, `surfaceTint`, `shadow` |
 
 The shipped values are the **baseline M3 scheme seeded from purple** (`#6750a4`): `materialRef` (the reference layer) plus `lightSys` / `darkSys` (the system layer for each appearance), plus the spec's Medium and High contrast levels as `lightMediumContrastSys` / `lightHighContrastSys` / `darkMediumContrastSys` / `darkHighContrastSys`. A theme is always **provided** — every component reads the nearest `MaterialThemeProvider` and throws outside one — and the app picks the appearance and contrast itself:
 
@@ -241,12 +233,6 @@ Fifteen roles — `displayLarge/Medium/Small`, `headlineLarge/Medium/Small`, `ti
 ### Spacing scale (`spacing()`)
 
 The official `md.sys.measurement.space*` scale (8dp base) ships as 14 lengths — `space0/25/50/75/100/125/200/300/400/500/600/700/800/900` = 0/2/4/6/8/10/16/24/32/40/48/56/64/72 pt. The name is the system token id minus its prefix (`space100` = `md.sys.measurement.space100`). They are **constants**: `spacing("space200")` returns 16 for a `style` (`padding`, `gap`, `width`, …), and the ordered `SPACING_TOKENS` table carries the same rows with the full system token id.
-
-### Re-seeding the scheme
-
-- **Static tokens:** edit `src/foundation/theme/tokens/color.ts` (update **both the `light` and `dark` sets** so dark mode stays consistent), or leave the baseline and generate a scheme at runtime with `createColorScheme` + `MaterialThemeProvider` — all 34 roles are produced together, so the appearances stay in step.
-- **Shape, type, spacing:** edit `src/foundation/theme/tokens/sys.ts` / `spacing.ts`. Components read these tokens, so one edit re-shapes or re-types every component.
-- **One value, one place.** A value lives in the foundation token module or in its family's `tokens.ts`, and every other reader goes through the `md.*` tree. The pinned Material references (the `.agents/skills/material-design/references/` pages and the AndroidX source under `.agents/skills/material-implementation/source/androidx-material3/`) are its source; each data module's header lists the reference paths it follows (paths only — re-read the upstream file when aligning, no transcription is duplicated here).
 
 ## Components
 
@@ -413,26 +399,6 @@ For a bare value: `const x = createAnimatedValue(0); x.spring(1, SPRING_FAST_SPA
 
 `check`, `close`, `add`, `remove`, `more-horiz`, `more-vert`, `arrow-back`, `arrow-forward`, `search`, `settings`, `home`, `favorite`, `star`, `share`, `delete`, `edit`, `menu`, `person`, `mail`, `phone`, `event`, `camera`, `image`, `play`, `pause`, `refresh`, `download`, `lock`, `bell`, `info`, `warning`, `check-circle`, `cancel`, `expand-more`, `expand-less`, `dark-mode`, `light-mode`, `palette`, `animation`
 
-**Adding an icon** (documented extension pattern in `src/foundation/icon.tsx`):
-
-1. Add the name to the `IconName` union in `src/foundation/icon.tsx`.
-2. Add a drawing function to the `ICONS` record. The context arrives pre-configured (color, lineWidth 2, round caps/joins, transform already scaled to 24×24 grid coordinates):
-
-<!-- eslint-skip -->
-
-```ts
-"my-icon": (cx) => {
-  cx.beginPath();
-  cx.moveTo(5, 19);
-  cx.lineTo(12, 5);
-  cx.lineTo(19, 19);
-  cx.closePath();
-  cx.stroke();
-},
-```
-
-Keep 2–3 grid units of padding from the edges, reuse the 4/8/12/16/20 coordinate lattice, and prefer the shared `dot()` helper for filled accents.
-
 `color` defaults to the reactive `md.sys.color.onSurface` role; pass `md.sys.color.onSurfaceVariant()` etc. to match a component's state.
 
 ## Accessibility
@@ -462,7 +428,7 @@ Touch targets: interactive roots are at least 40 pt (`Checkbox`, `Radio`, `Switc
 
 Keyboard: overlay close paths (`Dialog`, `BottomSheet`, `Menu`, `FabMenu`, `SearchView`) call `Keyboard.dismiss()`, so a software keyboard never lingers over the revealed content. (`Tooltip`, `RichTooltip` and `Snackbar` involve no keyboard handling.)
 
-Reduced motion: the components follow the platform flag (`reduceMotion()` from `nsh` — iOS Reduce Motion / Android Remove animations) per the MD3 guidance ("subtle fades instead of intense sliding or scaling", no parallax or shape morphing). **Spatial** motion — panel slides, knob/check travel, scale/rotate, layout animations and border-radius/shape transitions — lands at its end at once; short **opacity fades and color transitions** keep playing, and **essential indicators** (indeterminate progress, loading loops) keep running because they carry meaning. `createMotion` entrances/exits already land themselves through nsh. The policy primitives live in `src/foundation/motion.ts` (`springTo`/`timingTo`, `noTransitionWhenReduced`, `layoutAnimationAllowed`); tests exercise it with `open(fixture, { clock: {}, reducedMotion: true })`.
+Reduced motion: the components follow the platform flag (`reduceMotion()` from `nsh` — iOS Reduce Motion / Android Remove animations) per the MD3 guidance ("subtle fades instead of intense sliding or scaling", no parallax or shape morphing). **Spatial** motion — panel slides, knob/check travel, scale/rotate, layout animations and border-radius/shape transitions — lands at its end at once; short **opacity fades and color transitions** keep playing, and **essential indicators** (indeterminate progress, loading loops) keep running because they carry meaning. `createMotion` entrances/exits already land themselves through nsh.
 
 **Known gap:** roles and states are set, but the library has not been verified with actual screen readers on every host platform.
 
@@ -483,161 +449,11 @@ Honest list — things the library does not do:
 - **Caller-owned open state:** `Dialog`, `BottomSheet`, `Snackbar`, `Menu`, `FabMenu` and `SearchView` render from the `open` prop you control; there is no imperative `show()` API. `Tooltip` and `RichTooltip` manage their visibility internally in their default long-press modes (long-press/hover reveals, an auto-hide conceals); both take `trigger: "controlled"` + `open` when the caller should own it (`RichTooltip` also reports `onDismiss`).
 - **Animation cleanup is delegated to nsh's reactive disposal:** effects, timers and animated values (e.g. the loading button's spinner) are released when their component unmounts by the framework, not by the library; the test suite asserts press gating/recovery and a mount/unmount smoke, not resource-level leak detection.
 
-## Commands
-
-From the repo root (per `AGENTS.md`):
-
-```sh
-pnpm typecheck        # `nsh check` for the library's suite app, the playgrounds, the example and the screenshots job
-pnpm test             # the full suite: `nsh test tests`, then `nsh test playgrounds`
-pnpm test:library     # only the library's suite; `pnpm test:playgrounds` the playgrounds'
-nsh test <path>       # one test file or one playground's directory while iterating
-pnpm dev              # `nsh dev examples/todo/App.tsx`; a playground: `nsh dev playgrounds/<id>/App.tsx`
-pnpm docs:dev         # builds what the docs embed (`pnpm play:build`), then serves the site
-pnpm screenshots      # one native PNG per playground into artifacts/screenshots/ (on demand)
-nsh build             # bundle and compile to QuickJS bytecode
-nsh run               # run in a development host (--target for mobile/desktop/browser)
-```
-
-Releasing: bump the root `nsh.json` `version`, commit, then tag that commit
-`vX.Y.Z` (the tag must match the manifest) and push the tag. That is the
-release — `nsh add` and `nsh upgrade` resolve an nshm's versions from its tags;
-there is no npm publish step.
-
-### Playgrounds and the docs site
-
-`playgrounds/` holds one playground per catalog entry; `docs/` (VitePress) embeds
-them and is the catalog. `playgrounds/README.md` is the full contract; in short:
-
-- **A playground puts the component behind knobs.** One instance on the stage,
-  one knob per prop that changes what it renders or how it behaves; combine them
-  freely and watch the subject follow — in place, so transitions play, or mounted
-  again for a prop the component reads once.
-- **An example is one variable's range**: the subject once per value of one knob,
-  the others held, declared as data in the entry (`entry.ts`), never as demo code.
-- **Every state is an address.** `view`, `scheme`, the knobs' names and the
-  stage's are parameters: the docs page's embeds, the player page
-  (`/play/index.html?app=buttons&view=size&size=lg&scheme=dark`), a test's
-  `host.params` and the bar's own view menu all speak them.
-- **Nothing a caller would own goes in**: theme overrides, app-owned flows. What
-  the component reports — a press, a change, a dismissal — is shown in the event
-  strip under the stage and posted to the embedding page.
-- **The catalog's order is data**: `playgrounds/registry/` orders the 58 entries
-  (Foundations / Styles / Components, in the m3.material.io order) and the docs
-  site builds its pages and navigation from it; an entry's `page.md` is its
-  page's prose.
-
-Natively, `nsh dev playgrounds/<id>/App.tsx` opens one playground (the bar's view
-menu switches between the knob view and the examples); headlessly, steps on
-standard input drive it without a test file:
-
-```sh
-echo 'await app.press("id:expand"); await app.press("id:knob-size-lg"); console.log(app.texts())' \
-  | nsh test playgrounds/buttons/App.tsx
-```
-
-### Layout
-
-The repository root **is** the nshm: its `nsh.json` is the module manifest, its
-`exports` point into `src/`, and its git tags are
-the published versions. The playgrounds in `playgrounds/` consume the module
-through a path dependency and a committed lock. The root `package.json` is
-tooling only (ESLint, the TypeScript compiler, VitePress for the docs);
-the module and the playgrounds have none.
-
-```
-nsh.json                         the nshm manifest: name, version, "nsh", exports → src/index.ts
-package.json                     private tooling root (ESLint, TypeScript); no workspace
-tsconfig.json                    the editor project (extends tests/.nsh/tsconfig.json): src/ + tests/
-.gitattributes                   export-ignore: a git install carries the module, not the apps/tooling
-
-src/index.ts                     the only export — import from "nsh-material"
-src/foundation/token/            the token core: provider, md.* read chain, vocabulary, readers
-src/foundation/theme/            the shipped baseline (+ tokens/*.ts), extend tools, scheme generator
-src/foundation/                  style math, motion, shape(+shape-data.ts), icon, transitions
-src/components/<family>/         index.tsx (entry, re-exports ./tokens)
-                                 tokens.ts    the md.comp.* token tree and its values
-src/color/                       vendored material-color-utilities
-
-tests/nsh.json, tests/App.tsx    the suite's app: its manifest and the harness entry
-tests/tsconfig.json              the suite's project (includes ../src)
-tests/components/<family>/<family>*.test.tsx per-family suites (src/ has no tests)
-tests/foundation/<module>.test.tsx           foundation suites
-tests/library-*.test.tsx                     cross-family integration suites
-tests/fixtures/<name>.tsx     the screens the suites open (one per family/screen)
-tests/fixtures/nsh.json       the fixtures' manifest (beside the opened entries)
-
-examples/todo/                   the example app
-  App.tsx, nsh.json, nsh.lock    entry, manifest and the module's path dependency
-
-playgrounds/                    one playground per catalog entry (playgrounds/README.md)
-  nsh.json, nsh.lock             ONE manifest for the directory + {"nsh-material": {"path": ".."}} and its lock
-  App.tsx                        the manifest's entry: lists every playground
-  kit/                           the framework: knobs, examples, the bar and panel, the stage
-  registry/                      ordering only (sections → groups → entries) and the fixed inventory
-  <entry id>/                    entry.ts (metadata, knobs, examples — pure data), playground.tsx (the subject),
-                                 App.tsx, <entry id>.test.tsx, page.md (the docs page's prose), tsconfig.json
-
-docs/                           the catalog (VitePress): embeds every playground, one page per entry
-  .vitepress/play.mjs            builds the bundles and the shared runtime the site embeds (pnpm play:build)
-  .vitepress/player.html         the page an embed runs in; /play/index.html?app=<id>&view=… is any state's address
-  .vitepress/theme/*.tsx         the embed and the entry page (TSX, no Vue SFC)
-  [section]/[id].md, .paths.ts   the entry page's route, one per registry entry
-```
-
-That layout is a convention, not a check: keep the barrel one line per family,
-keep `tests/` mirroring `src/`, and keep the module contract exact — the root
-`nsh.json` exports only `"nsh-material": "src/index.ts"`, at the version the
-release tag carries. Nothing in `src/` does import-time work, so an app that imports one
-component tree-shakes the rest: nsh's bundler resolves the specifier to the
-source through `nsh.lock` and bundles only what the app reaches.
-
-### Test layout
-
-- `tests/components/<family>/` — per-family
-  suites (foundation suites sit in `tests/foundation/`); each opens the matching
-  `tests/fixtures/<name>.tsx` screen. Fixtures
-  belong to the library: they mount the components through its own entry
-  (`../../src/index`) and share one theme root, `tests/fixtures/test-theme.tsx`,
-  so no playground is needed to run the library's suite.
-- `tests/library-*.test.tsx` — cross-family integration suites split by area
-  (picker boundaries, snackbar queue timing, overlay stacking, slider gestures,
-  keyboard/Escape routing); each opens `tests/fixtures/library.tsx`, drives
-  controls via `fx-*` test IDs (`app.press("id:fx-button")`, `app.type(...)`)
-  and asserts the controlled state echoed into caption texts. Independent of
-  the playgrounds.
-- `playgrounds/<entry id>/<entry id>.test.tsx` — what each playground adds: the
-  wiring of its `render` (the subject takes its test id, an interaction reaches
-  the event strip, a knob reaches the subject where the tree shows it). The
-  component's own behaviour is the library's, asserted in the per-family suites
-  above; the catalog demos those suites once borrowed are gone with the catalog.
-- `playgrounds/kit/kit.test.tsx` — the framework's own contract (the bar and its
-  panel, the view menu, the stage, examples, the state and height an embedding
-  page is told), and `playgrounds/registry/registry.test.tsx` the catalog's
-  data invariants against the fixed inventory.
-
-Both suites run on **`nsh test`** (`nsh-testing`), nsh's own headless
-runner: one test file per engine, the files of a run `--jobs` at a time. Each
-test-owning directory is one run of its own — the library's files, the
-playgrounds' — so `open()` paths are relative to the test file
-(`./fixtures/…` from a library suite, `./App.tsx` from a playground's), and
-the two suites run, filter and fail independently:
-
-```sh
-pnpm test                      # both (the library's suite, then the playgrounds')
-pnpm test:library              # only the library's suite
-pnpm test:playgrounds          # only the playgrounds' suites
-nsh test <path>                # one test file, or one playground's directory, while iterating
-nsh test --filter NAME         # filter by test name
-```
-
 ## Notes
 
 * The shape constructions in `src/foundation/shape-data.ts` and the corner-cubic
   math in `src/foundation/shape.ts` are transcribed from the Apache-2.0
   `androidx.graphics.shapes` source; the vendored Material color utilities under
-  `src/color/` keep their own license (`src/color/LICENSE`). The Material
-  references themselves (design pages, AndroidX source) are installed skills, not
-  repo content.
+  `src/color/` keep their own license (`src/color/LICENSE`).
 * Versioning is additive: props and exports gain optional members, types widen,
   and a rename keeps the old name as a `@deprecated` alias.

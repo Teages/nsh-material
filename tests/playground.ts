@@ -1,8 +1,9 @@
 /**
  * What a library suite opens a family's playground with: the manual clock, the
  * combination as launch parameters (`view`, the knobs' names), the
- * `playground.event` posts captured, and the window and platform. The
- * addresses are `playgrounds/README.md`'s.
+ * `playground.event` posts captured, and the window and platform. An address
+ * is the playground's own: its directory id plus its declared knob names,
+ * never a test-only one.
  */
 
 import type { App } from 'nsh/test'

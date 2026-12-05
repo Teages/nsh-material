@@ -5,7 +5,7 @@
  *   key set is pinned by tests/components/loading-indicator/);
  * - `libraryShapes`: the other 28 public shapes in androidx declaration order.
  *
- * Reference:
+ * References:
  * - .agents/skills/material-implementation/source/androidx-material3/MaterialShapes.kt
  * - .agents/skills/material-implementation/source/androidx-graphics-shapes/RoundedPolygon.kt
  *   (the corner-cubic parametrization: RoundedCorner.getCubics /

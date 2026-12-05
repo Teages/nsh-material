@@ -66,6 +66,7 @@ export function TimeInputField(props: TimeInputFieldProps) {
         // `focusVisibleStyle` and follows `focused()`: nsh shows `focus-visible` for an
         // editing Input however it was focused (`focus_shows`: `edits || keyboard_moves_focus()`).
         ...(focused()
+          // eslint-disable-next-line no-restricted-syntax -- the box itself is no focus stop; the <Input> inside is, so it paints from `focused()`
           ? timeInputFocusIndicator(m.tokens)
           : {}),
       }}

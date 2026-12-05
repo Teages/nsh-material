@@ -2,7 +2,7 @@
  * MD3 BASELINE color scheme — the library's static color values: what
  * `md.sys.color.*` answers when no scope assigns the role.
  *
- * Reference:
+ * References:
  * - .agents/skills/material-design/references/styles/color/
  *   (the baseline role tables; the light/dark static baseline page)
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/ColorSchemeKeyTokens.kt

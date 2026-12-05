@@ -5,10 +5,10 @@
  * refocus once a Tab-stop change has landed (`rovingWebHandoff`).
  *
  * References:
- * - .agents/skills/nsh-development/source-code/website/docs/accessibility.md
+ * - nsh's website/docs/accessibility.md
  *   (keyboard focus: a view is a Tab stop when it takes presses or says
  *   `focusable`; `ViewRef.focus()` moves the keyboard focus)
- * - .agents/skills/nsh-development/source-code/crates/nsh-core/src/props.rs
+ * - nsh's crates/nsh-core/src/props.rs
  *   (`focus_stop`, `keymap`)
  * - .agents/skills/material-design/references/components/radio-button/
  *   accessibility.md ("Arrows: Moves focus and selects the previous or next

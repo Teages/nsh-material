@@ -6,7 +6,7 @@
  * References:
  * - .agents/skills/material-design/references/components/button-groups/accessibility.md
  * - .agents/skills/material-implementation/source/androidx-material3/ButtonGroup.kt
- * - .agents/skills/nsh-development/source-code/website/docs/accessibility.md
+ * - nsh's website/docs/accessibility.md
  */
 
 import type { ViewRef } from 'nsh'

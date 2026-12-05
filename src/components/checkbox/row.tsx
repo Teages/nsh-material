@@ -49,6 +49,7 @@ export function CheckboxRow(props: { model: CheckboxModel }) {
             // A projected frame, not a stop: it cannot carry
             // `focusVisibleStyle`, so the control's `focused` gate stands in.
             ...(m.focused() && !m.props.disabled
+              // eslint-disable-next-line no-restricted-syntax -- the projected circle is no focus stop, so the ring cannot live in `focusVisibleStyle`
               ? checkboxFocusIndicator(m.focusRing())
               : { outlineStyle: 'none' as const }),
           },

@@ -227,6 +227,12 @@ export function stateLayerBackground(
 }
 
 /**
+ * The interactive target size (theme/tokens/sys SYS_A11Y), re-exported so a
+ * component reads it here instead of the token data module.
+ */
+export const minTouchTarget: number = SYS_A11Y.minTouchTarget
+
+/**
  * The symmetric hitSlop that lifts a view's touch target to at least
  * minTouchTarget (theme/tokens/sys SYS_A11Y) — returns undefined when
  * the view already meets it. Exported for unit tests; components should
@@ -235,7 +241,7 @@ export function stateLayerBackground(
 export function hitSlopForTarget(
   width: number,
   height: number,
-  minTarget: number = SYS_A11Y.minTouchTarget,
+  minTarget: number = minTouchTarget,
 ): number | undefined {
   const m = Math.min(width, height)
   return m >= minTarget

@@ -34,6 +34,7 @@ export function segmentedButtonFocusRing(model: SegmentedButtonModel): JSX.Eleme
     return null
   return (
     <View
+      // eslint-disable-next-line no-restricted-syntax -- the measured ring shell is no focus stop, so it paints from the row's `onFocus` signal
       style={segmentRingStyle({
         frame,
         stroke: model.metrics().outlineWidth,

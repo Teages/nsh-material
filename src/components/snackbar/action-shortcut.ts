@@ -4,6 +4,10 @@
  * accessibility.md: appearing never moves focus; a shortcut moves it to an
  * actionable snackbar. Several pills can be open, so each records itself and
  * every binding focuses the latest record.
+ *
+ * References:
+ * - .agents/skills/material-design/references/components/snackbar/accessibility.md
+ * - .agents/skills/material-implementation/source/androidx-material3/{Snackbar.kt,SnackbarHost.kt}
  */
 
 let nextSeq = 0

@@ -46,6 +46,7 @@ export function NavigationBarStateLayer(props: {
         overflow: 'hidden',
         backgroundColor: m.overlayColor(),
         ...props.frame(),
+        // eslint-disable-next-line no-restricted-syntax -- the indicator overlay is no focus stop, so the ring rides the item's `focused` signal
         ...focusRingStyle(),
       }}
     >

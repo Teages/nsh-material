@@ -12,7 +12,7 @@
  * - .agents/skills/material-design/references/components/segmented-buttons/
  *   accessibility.md ("For keyboard navigation, Tab navigates to the button,
  *   and arrow keys navigate between the individual segments")
- * - .agents/skills/nsh-development/source-code/website/docs/accessibility.md
+ * - nsh's website/docs/accessibility.md
  *   (a pressable view is a Tab stop; `focusable` overrides)
  */
 

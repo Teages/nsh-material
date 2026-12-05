@@ -2,7 +2,7 @@
  * MD3 system tokens (`md.sys.*`) — every foundation except the color VALUES,
  * which live in ./color (35 roles x light/dark x contrast level).
  *
- * Reference:
+ * References:
  * - .agents/skills/material-design/references/styles/ (shape, typography,
  *   elevation, motion) and references/foundations/interaction/states/ under
  *   that skill

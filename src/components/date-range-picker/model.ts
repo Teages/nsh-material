@@ -23,7 +23,7 @@ import {
   parseISODate,
   todayISO,
 } from '../../foundation/calendar'
-import { SYS_A11Y } from '../../foundation/theme/tokens/sys'
+import { minTouchTarget } from '../../foundation/style'
 import {
   calendarFirstEnabled,
   calendarNearestEnabled,
@@ -47,8 +47,8 @@ export function createDateRangePickerModel(
    * and draws the container inside. The root width, the blank slots, the weekday cells and the
    * in-range band's pitch all read it.
    */
-  const cellWidth = () => Math.max(tokens.date.container.width(), SYS_A11Y.minTouchTarget)
-  const cellHeight = () => Math.max(tokens.date.container.height(), SYS_A11Y.minTouchTarget)
+  const cellWidth = () => Math.max(tokens.date.container.width(), minTouchTarget)
+  const cellHeight = () => Math.max(tokens.date.container.height(), minTouchTarget)
 
   // Shown month, anchored on the range (end, else start, else today) and clamped into [min, max];
   // navigating never touches the selection.

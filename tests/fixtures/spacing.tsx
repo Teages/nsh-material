@@ -1,8 +1,8 @@
 /**
  * Fixture for `tests/foundation/spacing.test.tsx` — the spacing scale as REAL
  * layout, measured through `onLayout` (the only headless observable of a
- * view's geometry: the engine exposes no frame read, see src/CONVENTIONS.md
- * engine ruling 3).
+ * view's geometry: the engine exposes no frame read, so a layout assertion
+ * belongs in the suite).
  *
  * `spacing()` answers from the library's own design data
  * (src/foundation/theme/tokens/spacing.ts): the numbers are CONSTANTS, so a length

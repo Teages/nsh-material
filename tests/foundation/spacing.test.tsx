@@ -12,9 +12,9 @@
  *    a token-sized view really measures that many points wide, and a padded
  *    view really adds 2 x the token around identical content. Both are
  *    measured through `onLayout` into a caption: the headless engine exposes
- *    no view-frame read (src/CONVENTIONS.md engine ruling 3), so the caption
- *    IS the geometry assertion. A second token measures differently, so the
- *    assertion discriminates.
+ *    no view-frame read, so a layout assertion belongs in the suite and the
+ *    caption IS the geometry assertion. A second token
+ *    measures differently, so the assertion discriminates.
  * 3. THE WHOLE SCALE — `spacing()` answers every official token with its dp
  *    value in a mounted app, and a token name switched AFTER mount re-lays
  *    the same view out at the other length.

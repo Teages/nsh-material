@@ -9,7 +9,7 @@
  * - .agents/skills/material-design/references/components/toolbars/
  *   accessibility.md §Keyboard navigation ("Tab or Arrows | Navigate between
  *   interactive elements", "Space or Enter | Activate the focused element")
- * - .agents/skills/nsh-development/source-code/website/docs/accessibility.md
+ * - nsh's website/docs/accessibility.md
  *   (keyboard focus: a pressable view is a Tab stop; `focusable` overrides)
  */
 

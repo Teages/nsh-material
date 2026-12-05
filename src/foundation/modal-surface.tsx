@@ -9,8 +9,10 @@
  * References:
  * - `.nsh/types/nsh/base.d.ts` — `DialogProps` (`6481-6526`, nsh 0.6.0)
  *   and its host props (`.nsh/types/nsh/types.d.ts` `DialogHostProps`, `1291`)
- * - `.agents/skills/nsh-development/source-code/website/docs/navigation.md:446-525`
- * - `.zcode/nsh-capability-matrix.md` — Modal layer / Keyboard focus
+ * - `nsh's website/docs/navigation.md:446-525`
+ * - `nsh's crates/nsh-platform-ios/src/navigation.rs` —
+ *   the `OverFullScreen` presentation and the missing `accessibilityViewIsModal`
+ *   behind the iOS VoiceOver gap
  *
  * What the wrapper deliberately does NOT do:
  * - no roles or labels of its own (the family's named card + hidden scrim

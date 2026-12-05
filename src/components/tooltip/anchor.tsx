@@ -44,6 +44,7 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
         m.props.style,
         // A neutral wrapper is not a stop, so the caller's `reveal` stands in for `focus-visible:`.
         m.props.reveal === true
+          // eslint-disable-next-line no-restricted-syntax -- the wrapper is no focus stop, so the caller's `reveal` signal is the gate
           ? tooltipFocusRing(md)
           : {},
       ]}

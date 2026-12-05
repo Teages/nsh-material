@@ -9,8 +9,8 @@
  * They live here once, so a family cannot drift from the shape the rest of the
  * library reads. The typescale pair is the important case: the five COLUMNS are
  * the source and the `type` aggregate is derived from exactly those columns
- * (src/CONVENTIONS.md, "Typescale rows are the canonical typography
- * contract"), so a column override and the aggregate can never disagree.
+ * (`typescaleColumns`/`textStyleFromColumns` below), so a column override and
+ * the aggregate can never disagree.
  *
  * A reference COPIES NOTHING and READS NOTHING at definition time: each helper
  * hands back the node it names (`md.sys.color.<role>`,
@@ -28,7 +28,7 @@
  * compile-time limit.
  *
  * INTERNAL: this is the reference layer under the component tables, not app
- * API — the barrel does not export it (src/CONVENTIONS.md, "Repo layout").
+ * API — `src/index.ts` does not export it.
  */
 
 import type { ComponentTokenNode, TypeColumnNodes } from './component-tokens'

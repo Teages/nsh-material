@@ -3,7 +3,7 @@
  * the last focus this sentinel instead, and the family's handler moves the focus back inside.
  *
  * References:
- * - .agents/skills/nsh-development/source-code/website/docs/accessibility.md (`focusable`, `ViewRef.focus()`)
+ * - nsh's website/docs/accessibility.md (`focusable`, `ViewRef.focus()`)
  * - .agents/skills/material-design/references/components/dialogs/accessibility.md ("Keyboard navigation")
  */
 

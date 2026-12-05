@@ -2,7 +2,7 @@
  * The press event's pointer: whether a press had one.
  *
  * References:
- * - .agents/skills/nsh-development/source-code/crates/nsh-js/src/host.rs (dispatch_event)
+ * - nsh's crates/nsh-js/src/host.rs (dispatch_event)
  */
 
 import type { PressEvent } from 'nsh'
