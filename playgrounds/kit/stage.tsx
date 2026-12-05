@@ -250,7 +250,8 @@ export function Stage(props: {
       onHeight={props.onHeight}
     />
   )
-  const surface = md.sys.color[stageSurface(props.stageKnobs.get('stageSurface'))]()
+  // An accessor, not a value: the stage follows the scheme and its surface knob as they change.
+  const surface = () => md.sys.color[stageSurface(props.stageKnobs.get('stageSurface'))]()
   return [
     <If when={declared !== undefined || !props.hug}>
       {() => (
@@ -261,7 +262,10 @@ export function Stage(props: {
             : 'shrink-0'}
           contentClass="items-center"
           contentStyle={{ flexGrow: 1, justifyContent: 'center' }}
-          style={{ height: declared, backgroundColor: surface }}
+          style={{
+            height: declared,
+            backgroundColor: surface(),
+          }}
         >
           {content}
         </Scroll>
@@ -272,7 +276,10 @@ export function Stage(props: {
         <View
           testID="stage"
           class="shrink-0"
-          style={{ minHeight: props.stage?.minHeight, backgroundColor: surface }}
+          style={{
+            minHeight: props.stage?.minHeight,
+            backgroundColor: surface(),
+          }}
         >
           {content}
         </View>

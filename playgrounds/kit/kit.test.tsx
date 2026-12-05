@@ -259,6 +259,24 @@ test('a knob control writes its knob and the state spells it', async () => {
   expect(state(app)).toContain('outline=true')
 })
 
+test('the stage surface follows a scheme switch and its own knob in place', async () => {
+  const app = await open(APP, {
+    clock: {},
+    host: { handlers: POSTS },
+  })
+  const light = app.viewStyle('id:stage')?.backgroundColor
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  await app.press('id:env-scheme-dark')
+  expect(state(app)).toContain('scheme=dark')
+  // The stage was built before the switch: it repaints instead of waiting for a reload.
+  const dark = app.viewStyle('id:stage')?.backgroundColor
+  expect(light !== undefined && dark !== undefined && light !== dark).toBe(true)
+  // The surface knob is read live too, not once at mount.
+  await app.press('id:env-stageSurface-primaryContainer')
+  expect(app.viewStyle('id:stage')?.backgroundColor).not.toBe(dark)
+})
+
 test('a live knob keeps the subject; a remounting knob starts it over', async () => {
   const app = await open(APP, {
     clock: {},
