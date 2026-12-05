@@ -1,19 +1,18 @@
 /**
  * Shape library — the playground: one of the 35 Material constructions drawn
- * from its vendored definition on a Canvas, with its name under it. `buildShape`
- * samples the construction once on the shared 72-ray grid, so the drawing and
- * every morph that starts from it use the same radius table.
+ * from its vendored cubic outline on a Canvas, with its name under it.
  */
 
 import type { JSX } from 'nsh'
-import type { Shape } from 'nsh-material'
+import type { CubicCurve, Vertex } from 'nsh-material'
 
 import { Canvas, Text, View } from 'nsh'
 import {
-  buildShape,
+  buildShapeCubics,
+  CUBIC_SAMPLES,
+  cubicPoint,
   MATERIAL_SHAPE_NAMES,
   MATERIAL_SHAPES,
-  toVertices,
   typeStyleFrom,
   useMaterialTheme,
 } from 'nsh-material'
@@ -59,17 +58,26 @@ const LABELS: Readonly<Record<string, string>> = {
   softBoom: 'Soft boom',
 }
 
-/**
- * Radius tables already built, by construction name. Building one is sampling
- * the whole outline, and the same shape is drawn again on every resize.
- */
-const BUILT = new Map<string, Shape>()
+const BUILT = new Map<string, {
+  cubics: readonly CubicCurve[]
+  center: Vertex
+  radius: number
+}>()
 
-function shapeOf(name: string): Shape {
+function shapeOf(name: string) {
   const cached = BUILT.get(name)
   if (cached !== undefined)
     return cached
-  const shape = buildShape(MATERIAL_SHAPES[name])
+  const { cubics, center } = buildShapeCubics(MATERIAL_SHAPES[name])
+  // Sample the curve only to estimate its fitting radius.
+  let radius = 0
+  for (const curve of cubics) {
+    for (let i = 0; i <= CUBIC_SAMPLES; i++) {
+      const [x, y] = cubicPoint(curve, i / CUBIC_SAMPLES)
+      radius = Math.max(radius, Math.hypot(x - center[0], y - center[1]))
+    }
+  }
+  const shape = { cubics, center, radius }
   BUILT.set(name, shape)
   return shape
 }
@@ -87,15 +95,18 @@ function Built(props: { shape: string, testID: string }): JSX.Element {
           backgroundColor: md.sys.color.surfaceContainerHigh(),
         }}
         draw={(cx, size) => {
-          const radius = Math.min(size.width, size.height) * 0.36
-          const points = toVertices(shapeOf(props.shape))
+          const { cubics, center, radius } = shapeOf(props.shape)
+          const scale = Math.min(size.width, size.height) * 0.36 / radius
+          const x = (value: number) => size.width / 2 + (value - center[0]) * scale
+          const y = (value: number) => size.height / 2 + (value - center[1]) * scale
           cx.beginPath()
-          points.forEach(([x, y], index) => {
-            if (index === 0)
-              cx.moveTo(size.width / 2 + x * radius, size.height / 2 + y * radius)
-            else
-              cx.lineTo(size.width / 2 + x * radius, size.height / 2 + y * radius)
-          })
+          const [startX, startY] = cubics[0].p0
+          cx.moveTo(x(startX), y(startY))
+          // The corner runs leave the straight edges between them implicit.
+          for (const { p0, c0, c1, p1 } of cubics) {
+            cx.lineTo(x(p0[0]), y(p0[1]))
+            cx.bezierCurveTo(x(c0[0]), y(c0[1]), x(c1[0]), y(c1[1]), x(p1[0]), y(p1[1]))
+          }
           cx.closePath()
           cx.fillStyle = md.sys.color.primary()
           cx.fill()
