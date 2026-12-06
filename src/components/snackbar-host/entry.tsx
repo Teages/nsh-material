@@ -62,6 +62,7 @@ export function SnackbarHostEntry(props: SnackbarHostEntryProps) {
         tokens={tokens}
         onLines={model.setLines}
         fillWidth={props.fillLane === true}
+        departing={props.departing}
         testID={props.testID}
       />
     </View>

@@ -35,6 +35,11 @@ export function SnackbarPillBody(props: {
   onLines?: (lines: number) => void
   /** Compact lane: the message grows to a full-width bar; wider lanes hug the text. */
   fillWidth?: boolean
+  /**
+   * A departing row's pill: the action and close keep drawing, out of the Tab order — the exit
+   * plays under the live pill, which owns the keyboard (their handlers no-op anyway).
+   */
+  departing?: boolean
   testID?: string
 }) {
   const newLine = props.actionOnNewLine === true && props.actionLabel != null
@@ -62,6 +67,9 @@ export function SnackbarPillBody(props: {
           colors={props.colors}
           tokens={props.tokens}
           nodeRef={props.actionRef}
+          focusable={props.departing === true
+            ? false
+            : undefined}
           testID={props.testID
             ? `${props.testID}-action`
             : undefined}
@@ -74,6 +82,9 @@ export function SnackbarPillBody(props: {
           onPress={() => props.onDismissPress?.()}
           colors={props.colors}
           tokens={props.tokens}
+          focusable={props.departing === true
+            ? false
+            : undefined}
           testID={props.testID
             ? `${props.testID}-dismiss`
             : undefined}

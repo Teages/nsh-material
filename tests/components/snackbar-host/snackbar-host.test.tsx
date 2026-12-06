@@ -6,7 +6,9 @@
  * queue (first-entry visibility, action auto-completion ordering, the
  * close affordance's report, parent-driven clears, timer→onDismiss→
  * removal), the custom-content slot (`children` replacing the default
- * body), the resolver's inverse-family colors INCLUDING the hub's
+ * body), the exiting overlay's PLACEMENT while consecutive entries overlap
+ * (tests/fixtures/snackbar-host-exits.tsx), the resolver's inverse-family
+ * colors INCLUDING the hub's
  * inverse-primary action state layers, theme-switch reactivity, token pins
  * and the platform press-feedback branches (android ripple vs ink).
  *
@@ -132,6 +134,65 @@ test('host: clearing the queue while visible produces no late report (smoke)', a
   // Poll window past the entry's full duration (1200 ms): flat counts.
   await app.wait(1600)
   expect(app.texts()).toContain('A:0 D:0 last:none')
+})
+
+/* ─── the exiting overlay's placement ─── */
+
+/** The burst fixture's entry ids, oldest first. */
+const BURST_IDS = [1, 2, 3, 4, 5, 6].map(n => `burst-${n}`)
+
+test('host: an exit leaves the lane\'s flow, so consecutive entries never lift the live pill', async () => {
+  const app = await open('../../fixtures/snackbar-host-exits.tsx', { clock: {} })
+
+  // The resting box, read from the burst's head start: one live row, alone.
+  let resting: { y: number, height: number } | null = null
+  // How many rows shared the screen at once: an exit really overlapped a live
+  // pill, so the samples below are of the state this contract is about.
+  let overlapped = 0
+
+  await app.waitUntil(() => {
+    const lane = app.layout('id:sx-host')
+    // No lane before the first entry and after the last exit.
+    if (lane != null) {
+      const mounted = BURST_IDS.filter(id => app.layout(`id:sx-host-item-${id}`) != null)
+      overlapped = Math.max(overlapped, mounted.length)
+      resting ??= { y: lane.y, height: lane.height }
+      // A departing row is an overlay, not a lane child: the lane keeps the
+      // resting row's box, so the live pill cannot ride up.
+      expect({ y: lane.y, height: lane.height }).toEqual(resting)
+    }
+    // The burst is over once only the last entry is left.
+    return app.shows(`id:sx-host-item-${BURST_IDS[BURST_IDS.length - 1]}`)
+      && BURST_IDS.every((id, i) => i === BURST_IDS.length - 1 || !app.shows(`id:sx-host-item-${id}`))
+  })
+
+  expect(overlapped).toBeGreaterThan(1)
+  expect(app.count('text:/^Burst [0-9]+$/')).toBe(1)
+  // Settled: still the same box it rested in before the burst.
+  expect(app.layout('id:sx-host')).toMatchObject(resting!)
+})
+
+/* ─── the exiting overlay's keyboard order ─── */
+
+test('host: Tab during an exit skips the departing pill and reaches the live action', async () => {
+  const app = await open('../../fixtures/snackbar-host-focus.tsx', { clock: {}, platform: 'web' })
+
+  // The focus sits on the caller's control immediately before the host.
+  await app.keyboard.press('tab')
+  // A is shown; the fixture replaces it with B on a timer (a step would quiesce
+  // past the exit), so waiting for B's row catches the two rows coexisting.
+  await app.press('id:sf-show')
+  await app.waitUntil(() => app.layout('id:sf-host-item-b') != null, { timeout: 8000 })
+  // The premise: B is live and A is still mounted, playing its exit.
+  expect(app.shows('id:sf-host-item-b')).toBe(true)
+  expect(app.shows('id:sf-host-item-a')).toBe(true)
+
+  // One Tab from the caller's control: the live row's action. A departing row's
+  // pills are not Tab stops (their handlers no-op while departing), and were
+  // told so to assistive technologies too.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  expect(app.texts()).toContain('report:action:b')
 })
 
 /* ─── resolver probes (evidence boundary — the RESOLVER, not the nodes) ─── */

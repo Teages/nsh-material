@@ -25,6 +25,8 @@ export function SnackbarDismissAction(props: {
   onPress: () => void
   colors: () => SnackbarColors
   tokens: ComponentTokenTree<SnackbarTokenContract>
+  /** Whether the close affordance is a stop of the Tab order: `false` for a departing row's pill. */
+  focusable?: boolean
   testID?: string
 }) {
   const md = useMaterialTheme()
@@ -52,6 +54,7 @@ export function SnackbarDismissAction(props: {
       role="button"
       accessibilityLabel="Dismiss"
       onPress={props.onPress}
+      focusable={props.focusable}
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
       onMouseEnter={() => hovered.set(true)}

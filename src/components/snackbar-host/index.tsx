@@ -17,7 +17,8 @@
  * in `onDismiss` (androidx's SnackbarHostState owns that removal itself). An
  * action press calls `onAction(id)` then `onDismiss(id)`, the id captured first
  * so a synchronous queue change cannot retarget them. A departed row plays its
- * exit in an EXITING OVERLAY before unmounting; a swipe latches first so its
+ * exit in an EXITING OVERLAY (out of the lane's flow, under the live rows, never
+ * taking a press) before unmounting; a swipe latches first so its
  * timer/press cannot double-report. No `role="alert"`: a labelled non-container
  * view is an iOS accessibility LEAF that would hide the controls.
  */
@@ -26,7 +27,7 @@ import type { SnackbarHostProps } from './types'
 
 import { View } from 'nsh'
 import { SnackbarHostEntry } from './entry'
-import { snackbarHostLaneStyle } from './layout'
+import { snackbarHostExitOverlayStyle, snackbarHostLaneStyle } from './layout'
 import { createSnackbarHostModel } from './model'
 
 export type { SnackbarEntry, SnackbarHostProps } from './types'
@@ -45,6 +46,28 @@ export function SnackbarHost(props: SnackbarHostProps) {
           props.style,
         ]}
       >
+        <View
+          style={snackbarHostExitOverlayStyle(model.fill())}
+          // The exit is decoration under the live pill: its rows are out of the Tab order (their
+          // pills' controls are `focusable={false}`) and out of the assistive-technology tree.
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Each of={model.exitingRows()} key={de => de.entry.id}>
+            {de => (
+              <SnackbarHostEntry
+                entry={de().entry}
+                swiped={de().swiped}
+                departing={true}
+                fillLane={model.fill()}
+                onExited={model.dropExited}
+                testID={props.testID
+                  ? `${props.testID}-item-${de().entry.id}`
+                  : undefined}
+              />
+            )}
+          </Each>
+        </View>
         <Each of={model.live()} key={entry => entry.id}>
           {entry => (
             <SnackbarHostEntry
@@ -56,20 +79,6 @@ export function SnackbarHost(props: SnackbarHostProps) {
               onAction={props.onAction}
               testID={props.testID
                 ? `${props.testID}-item-${entry().id}`
-                : undefined}
-            />
-          )}
-        </Each>
-        <Each of={model.exitingRows()} key={de => de.entry.id}>
-          {de => (
-            <SnackbarHostEntry
-              entry={de().entry}
-              swiped={de().swiped}
-              departing={true}
-              fillLane={model.fill()}
-              onExited={model.dropExited}
-              testID={props.testID
-                ? `${props.testID}-item-${de().entry.id}`
                 : undefined}
             />
           )}

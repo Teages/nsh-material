@@ -27,6 +27,8 @@ export function SnackbarAction(props: {
   colors: () => SnackbarColors
   tokens: ComponentTokenTree<SnackbarTokenContract>
   nodeRef?: (node: ViewRef) => void
+  /** Whether the button is a stop of the Tab order: `false` for a departing row's pill. */
+  focusable?: boolean
   testID?: string
 }) {
   const md = useMaterialTheme()
@@ -56,6 +58,7 @@ export function SnackbarAction(props: {
       role="button"
       accessibilityLabel={props.label}
       onPress={props.onPress}
+      focusable={props.focusable}
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
       onMouseEnter={() => hovered.set(true)}

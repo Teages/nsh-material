@@ -29,6 +29,28 @@ export function snackbarHostLaneStyle(fill: boolean): ViewStyle {
   }
 }
 
+/**
+ * The exiting rows' box: a DEPARTING row leaves the lane's flow and overlays the live pill's band,
+ * so an exit can never lift the row that replaces it (androidx's FadeInFadeOutWithScale draws both
+ * items in one Box). It inherits the lane's width, stack gap and fill rule and takes no press: the
+ * departing pill is drawn UNDER the live one and keeps no tap (`pointerEvents: none` here, its
+ * controls `focusable={false}`, and the container hidden from assistive technologies).
+ */
+export function snackbarHostExitOverlayStyle(fill: boolean): ViewStyle {
+  return {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'column',
+    rowGap: SNACKBAR_STACK_GAP,
+    alignItems: fill
+      ? 'stretch'
+      : 'flex-start',
+    pointerEvents: 'none',
+  }
+}
+
 /** A row's own box: the ContainerMaxWidth cap and the fill/hug width rule. */
 export function snackbarHostEntryBoxStyle(fill: boolean): ViewStyle {
   return {
