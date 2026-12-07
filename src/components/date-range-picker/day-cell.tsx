@@ -194,33 +194,46 @@ export function DayCell(props: {
           // on focus-visible.
           ...(ring() ?? {}),
         }}
-        // The circle, not the 48dp box, carries the state layer (androidx's 40dp state layer).
-        hoverStyle={{
-          backgroundColor: stateLayerBackground(
-            colors().container,
-            colors().layer,
-            tokens.date.hover.stateLayer.opacity(),
-          ),
-        }}
       >
-        {/* The 40dp circle carries the keyboard-only focus layer via
-            group-focus-visible/md-range-day. */}
-        <View
-          class="opacity-0 group-focus-visible/md-range-day:opacity-100"
-          style={{
-            pointerEvents: 'none',
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            bottom: 0,
-            left: 0,
-            backgroundColor: stateLayerBackground(
-              colors().container,
-              colors().layer,
-              tokens.date.focus.stateLayer.opacity(),
-            ),
-          }}
-        />
+        {/* The circle, not the 48dp box, carries the state layers (androidx's 40dp state
+            layer): focus wins over hover, so the hover layer steps aside while the
+            cell's focus shows. A disabled day paints neither. */}
+        <If when={enabled()}>
+          <View
+            class="opacity-0 group-hover/md-range-day:opacity-100 group-focus-visible/md-range-day:opacity-0"
+            style={{
+              pointerEvents: 'none',
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+              backgroundColor: stateLayerBackground(
+                colors().container,
+                colors().layer,
+                tokens.date.hover.stateLayer.opacity(),
+              ),
+            }}
+          />
+          {/* The keyboard-only focus layer sits above the hover one and reads
+              group-focus-visible/md-range-day. */}
+          <View
+            class="opacity-0 group-focus-visible/md-range-day:opacity-100"
+            style={{
+              pointerEvents: 'none',
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+              backgroundColor: stateLayerBackground(
+                colors().container,
+                colors().layer,
+                tokens.date.focus.stateLayer.opacity(),
+              ),
+            }}
+          />
+        </If>
         {ripple.ink(inkLayer())}
         <Text style={[
           tokens.date.labelText.type(),

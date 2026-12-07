@@ -4,6 +4,11 @@
  * focus stop and draws no ring: the slot owns the whole thumb drawing, its keyboard focus ring
  * included, which is why nothing here mirrors the default handle's ring.
  *
+ * NOTE: single mode's root is the Tab stop, so the anchor sits under `group/md-slider`,
+ * and the slot can gate a keyboard-only ring with `group-focus-visible/md-slider:`;
+ * range mode's root is not focusable and the anchor sits beside the thumb's a11y stop,
+ * so `state.focused` is the slot's only focus channel there.
+ *
  * References:
  * - .agents/skills/material-design/references/components/sliders/{specs,guidelines}.md
  * - .agents/skills/material-implementation/source/androidx-material3/Slider.kt

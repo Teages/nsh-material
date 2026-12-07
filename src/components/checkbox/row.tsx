@@ -12,7 +12,7 @@ import type { CheckboxModel } from './model'
 import { Text, View } from 'nsh'
 import { CheckboxBox } from './box'
 import { createCheckboxHoverFocus, createCheckboxRowPress } from './gesture'
-import { checkboxCircleFrame, checkboxFocusRing, checkboxRowFrame } from './layout'
+import { checkboxCircleFrame, checkboxFocusRingStyle, checkboxRowFrame } from './layout'
 
 /** The hub makes the label part of the target, so the row is ONE control. */
 export function CheckboxRow(props: { model: CheckboxModel }) {
@@ -25,7 +25,7 @@ export function CheckboxRow(props: { model: CheckboxModel }) {
    */
   const ring = () => (m.props.disabled
     ? null
-    : checkboxFocusRing(m.focusRing()))
+    : checkboxFocusRingStyle(m.focusRing()))
   return (
     <View
       role="checkbox"

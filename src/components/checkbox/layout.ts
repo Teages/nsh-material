@@ -26,7 +26,7 @@ const LABEL_GAP = 8
  * resting `outline-none` is the one switch: the inline width, colour and offset paint only while
  * a class says the outline is solid.
  */
-export function checkboxFocusRing(ring: CheckboxFocusRing | null): ViewStyle | null {
+export function checkboxFocusRingStyle(ring: CheckboxFocusRing | null): ViewStyle | null {
   if (ring === null || ring.thickness <= 0)
     return null
   return {
@@ -38,7 +38,7 @@ export function checkboxFocusRing(ring: CheckboxFocusRing | null): ViewStyle | n
 
 /** The ring as a self-switching outline: the host is the focus stop, so `focusVisibleStyle` opens it. */
 export function checkboxFocusIndicator(ring: CheckboxFocusRing | null): ViewStyle {
-  const outline = checkboxFocusRing(ring)
+  const outline = checkboxFocusRingStyle(ring)
   if (outline === null)
     return { outlineStyle: 'none', outlineWidth: 0 }
   return {

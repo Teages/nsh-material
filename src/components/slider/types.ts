@@ -31,7 +31,11 @@ export interface SliderState {
   fraction: number
   /** A drag is in flight (androidx isDragging). */
   dragged: boolean
-  /** Keyboard focus (drives the default bar's narrowing; androidx keeps isFocused internal). */
+  /**
+   * Whether the thumb has focus, from the keyboard or the pointer; nsh exposes no
+   * focus-visible flag to JS (drives the default bar's narrowing; androidx keeps
+   * isFocused internal).
+   */
   focused: boolean
   disabled: boolean
   orientation: SliderOrientation
