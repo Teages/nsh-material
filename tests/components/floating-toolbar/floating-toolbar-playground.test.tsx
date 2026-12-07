@@ -254,7 +254,7 @@ test('collapse: the restored run is the width the pill had before it, not the su
   }
 })
 
-test('platform branches: android (ripple) and web (state layer) press every action', async () => {
+test('platforms: android and web both press every action, the hover path only on web', async () => {
   for (const platform of ['android', 'web'] as Platform[]) {
     const app = await openFloating({ expanded: true }, { platform })
     for (const id of FEW)

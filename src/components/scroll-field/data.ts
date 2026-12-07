@@ -10,10 +10,7 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ScrollFieldTokenContract } from './tokens'
 
-import { platform } from 'nsh'
 import { blend, withAlpha } from '../../foundation/style'
-
-export const IS_ANDROID = platform.os === 'android'
 
 export function scrollFieldColors(tokens: ComponentTokenTree<ScrollFieldTokenContract>): {
   container: string

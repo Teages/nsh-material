@@ -16,7 +16,6 @@ import type { NavigationRailModel } from './model'
 import type { NavigationRailItem as NavigationRailDestination } from './types'
 
 import { View } from 'nsh'
-import { IS_ANDROID } from './constants'
 import { NavigationRailItemHorizontal } from './item-horizontal'
 import { createNavigationRailItemModel } from './item-model'
 import { NavigationRailItemVertical } from './item-vertical'
@@ -49,7 +48,9 @@ export function NavigationRailItem(props: {
       disabled={m.disabled()}
       focusable={props.model.roving.isStop(props.index())}
       testID={m.testID()}
-      onPress={m.press}
+      onPress={m.disabled()
+        ? undefined
+        : m.ripple.wrapOnPress(m.press)}
       onFocus={m.rovingItem.onFocus}
       onBlur={() => {
         const from = props.index()
@@ -79,7 +80,6 @@ export function NavigationRailItem(props: {
           m.ripple.touchProps.onPressUp()
       }}
       onLayout={m.ripple.touchProps.onLayout}
-      android={m.ripple.android(m.colors().pressed)}
       style={[
         navigationRailItemBox({
           horizontal: m.horizontal(),
@@ -101,9 +101,7 @@ export function NavigationRailItem(props: {
         backgroundColor: m.colors().focusBackground,
       }}
     >
-      {IS_ANDROID
-        ? null
-        : m.ripple.ink(m.colors().pressed)}
+      {m.ripple.ink(m.colors().pressed)}
       {m.horizontal()
         ? <NavigationRailItemHorizontal model={m} />
         : <NavigationRailItemVertical model={m} />}

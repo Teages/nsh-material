@@ -14,7 +14,7 @@ import type { FloatingToolbarIcon, FloatingToolbarItem } from '../toolbar/action
 import type { ToolbarItemInteraction, ToolbarTokenContract } from './tokens'
 import type { FloatingToolbarVariant } from './types'
 
-import { platform, signal, Text, View } from 'nsh'
+import { signal, Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -22,9 +22,6 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { floatingToolbarColors, floatingToolbarMorphTransition } from './data'
 import { floatingToolbarHoverLayer, floatingToolbarItemBox, ITEM_ICON_SIZE } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
-
-/** Android draws the native ripple; other platforms render the ink. */
-const IS_ANDROID = platform.os === 'android'
 
 /** An icon slot: a name becomes a sized, colored Icon; an element fades when disabled. */
 function renderIconSlot(
@@ -106,11 +103,9 @@ export function FloatingToolbarItemCell(props: {
           }
         : undefined}
       testID={props.testID()}
-      onPress={() => {
-        if (props.disabled())
-          return
-        props.onPress(props.item().id)
-      }}
+      onPress={props.disabled()
+        ? undefined
+        : ripple.wrapOnPress(() => props.onPress(props.item().id))}
       onTouchStart={(e) => {
         if (!props.disabled())
           ripple.touchProps.onTouchStart(e)
@@ -142,7 +137,6 @@ export function FloatingToolbarItemCell(props: {
         ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={ripple.android(colors().pressed)}
       style={[
         floatingToolbarItemBox({
           horizontal: props.horiz(),
@@ -165,9 +159,7 @@ export function FloatingToolbarItemCell(props: {
             />
           )
         : null}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(colors().pressed)}
+      {ripple.ink(colors().pressed)}
       {renderIconSlot(
         props.item().icon,
         ITEM_ICON_SIZE,

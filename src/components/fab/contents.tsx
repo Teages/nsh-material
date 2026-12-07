@@ -10,19 +10,14 @@
 
 import type { RippleApi } from '../../foundation/ripple'
 import type { FabModel } from './model'
-import { platform, Text } from 'nsh'
+import { Text } from 'nsh'
 import { renderIconSlot } from './icon-slot'
-
-/** Android gets its pressed feedback from the native ripple; other platforms render the ink. */
-const IS_ANDROID = platform.os === 'android'
 
 export function FabContents(props: { model: FabModel, ripple: RippleApi }) {
   return (
     <>
-      {/* The pressed ink (non-Android), clipped by the visual container. */}
-      {IS_ANDROID
-        ? null
-        : props.ripple.ink(props.model.pressedLayer())}
+      {/* The pressed ink, clipped by the visual container. */}
+      {props.ripple.ink(props.model.pressedLayer())}
       {renderIconSlot(props.model.props.icon, props.model.metrics().iconSize, props.model.iconColor())}
       {props.model.labelShown()
         ? (

@@ -12,15 +12,12 @@
 
 import type { TabsModel } from './model'
 import type { TabItem } from './types'
-import { computed, platform, signal, View } from 'nsh'
+import { computed, signal, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { renderTabContent } from './content'
 import { tabColors, tabsFocusIndicator } from './data'
 import { renderTabInlineIndicator } from './inline-indicator'
 import { tabsCellStyle } from './layout'
-
-/** Android gets its pressed feedback from the native ripple; other platforms render the ink. */
-const IS_ANDROID = platform.os === 'android'
 
 /** One tab cell: the press host (role tab) with the state layers + ink, the composition and the fallback. */
 export function TabCell(props: {
@@ -100,7 +97,7 @@ export function TabCell(props: {
       // Pressable → a Tab stop (the tablist is a pure container).
       onPress={disabled()
         ? undefined
-        : () => model.select(tab().id)}
+        : ripple.wrapOnPress(() => model.select(tab().id))}
       onMouseEnter={() => {
         if (!disabled())
           hovered.set(true)
@@ -136,7 +133,6 @@ export function TabCell(props: {
         model.reportLayout(tab().id, bounds)
         ripple.touchProps.onLayout({ bounds })
       }}
-      android={ripple.android(colors().pressed)}
       style={tabsCellStyle({
         scrollable: model.scrollable(),
         fixedWidth: model.fixedWidth(),
@@ -150,10 +146,8 @@ export function TabCell(props: {
       }}
       focusVisibleStyle={tabsFocusIndicator(model.variant(), model.tokens)}
     >
-      {/* The pressed ink (non-Android), clipped by this cell's frame. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(colors().pressed)}
+      {/* The pressed ink, clipped by this cell's frame. */}
+      {ripple.ink(colors().pressed)}
       {renderTabContent(model, tab, colors)}
       {renderTabInlineIndicator({
         model,

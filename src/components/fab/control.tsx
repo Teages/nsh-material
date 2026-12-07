@@ -60,7 +60,9 @@ export function FabControl(props: {
       accessible
       role="button"
       disabled={model.props.disabled}
-      onPress={model.props.disabled ? undefined : model.props.onPress}
+      onPress={model.props.disabled || model.props.onPress === undefined
+        ? undefined
+        : props.ripple.wrapOnPress(model.props.onPress)}
       accessibilityLabel={model.props.accessibilityLabel ?? model.props.label}
       accessibilityState={model.props.disabled
         ? { disabled: true }
@@ -68,7 +70,6 @@ export function FabControl(props: {
       hitSlop={hitSlopForTarget(model.metrics().height, model.metrics().height)}
       testID={model.props.testID}
       {...gesture}
-      android={props.ripple.android(model.pressedLayer())}
       class={model.props.class}
       style={[
         box(),

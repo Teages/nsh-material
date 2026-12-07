@@ -48,8 +48,8 @@ function renderIconSlot(spec: MenuIcon | undefined, size: number, color: string)
 
 export function MenuItem(props: MenuItemProps) {
   const md = useMaterialTheme()
-  // A native Android ripple also paints on focus. Menu ink starts on press.
-  const ripple = createRipple({ inkOnAndroid: true })
+  // Press feedback only: a focus change does not paint the ink.
+  const ripple = createRipple()
   const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS)
   const menus = useCompTokens<MenusTokenContract>(MENUS_TOKEN_NAME, MENUS_TOKENS)
   const listTokens = useCompTokens<ListTokenContract>('list', LIST_TOKENS)

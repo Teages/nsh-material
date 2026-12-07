@@ -137,7 +137,7 @@ export function createCheckboxModel(
     ? layerColor()
     : undefined
   const markColor = () => colors().mark
-  /** The host's pressed layer: the one value the native ripple and the ink both paint. */
+  /** The host's pressed layer: the color and opacity the ink paints. */
   const inkLayer = (): PressedLayer => ({
     color: colors().pressedLayer,
     opacity: colors().pressedLayerOpacity,

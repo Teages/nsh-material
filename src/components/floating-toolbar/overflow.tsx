@@ -14,7 +14,7 @@ import type { FloatingToolbarItem } from '../toolbar/action-model'
 import type { ToolbarTokenContract } from './tokens'
 import type { FloatingToolbarVariant } from './types'
 
-import { platform, signal, View } from 'nsh'
+import { signal, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -22,9 +22,6 @@ import { Menu, MenuItem } from '../menu'
 import { floatingToolbarColors } from './data'
 import { floatingToolbarHoverLayer, floatingToolbarOverflowAnchorBox, floatingToolbarOverflowCell, ITEM_CELL, ITEM_ICON_SIZE } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
-
-/** Android draws the native ripple; other platforms render the ink. */
-const IS_ANDROID = platform.os === 'android'
 
 /** The trailing overflow trigger: a 48dp MoreVert pill opening the actions that do not fit. */
 export function FloatingToolbarOverflowTrigger(props: {
@@ -62,7 +59,7 @@ export function FloatingToolbarOverflowTrigger(props: {
           expanded: open(),
         }}
         testID={`${props.testID}-button`}
-        onPress={() => open.set(!open())}
+        onPress={ripple.wrapOnPress(() => open.set(!open()))}
         onMouseEnter={() => hovered.set(true)}
         onMouseLeave={() => hovered.set(false)}
         onFocus={props.triggerOnFocus}
@@ -71,7 +68,6 @@ export function FloatingToolbarOverflowTrigger(props: {
         onPressDown={ripple.touchProps.onPressDown}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
-        android={ripple.android(colors().pressed)}
         style={floatingToolbarOverflowCell(colors().container)}
         focusStyle={{ backgroundColor: colors().focusBackground }}
       >
@@ -82,9 +78,7 @@ export function FloatingToolbarOverflowTrigger(props: {
               />
             )
           : null}
-        {IS_ANDROID
-          ? null
-          : ripple.ink(colors().pressed)}
+        {ripple.ink(colors().pressed)}
         <Icon name="more-vert" size={ITEM_ICON_SIZE} color={colors().content} />
       </View>
       <Menu

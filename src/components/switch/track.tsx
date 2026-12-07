@@ -1,6 +1,6 @@
 /**
- * The Switch's painted track: the 52×32 pill (border, fill, corner), the clipped non-Android ink and
- * the handle slot inside it.
+ * The Switch's painted track: the 52×32 pill (border, fill, corner), the clipped pressed ink and the
+ * handle slot inside it.
  *
  * References:
  * - .agents/skills/material-design/references/components/switch/{specs,guidelines,accessibility}.md
@@ -8,12 +8,9 @@
  */
 
 import type { SwitchModel } from './model'
-import { platform, View } from 'nsh'
+import { View } from 'nsh'
 import { SwitchHandle } from './handle'
 import { switchFaceFrame, switchInkFrame, switchTrackChrome } from './layout'
-
-/** Android's pressed feedback is the native ripple; other platforms render the ink. */
-const IS_ANDROID = platform.os === 'android'
 
 /** The track face, its ink and the handle. */
 export function SwitchTrack(props: { model: SwitchModel }) {
@@ -38,23 +35,19 @@ export function SwitchTrack(props: { model: SwitchModel }) {
         root — the 40dp hover/focus halo must extend past the track (androidx's
         unbounded thumb ripple), and nsh clips children only through the style's
         overflow switch (a border radius does not clip by itself). */}
-      {IS_ANDROID
-        ? null
-        : (
-            <View
-              testID={m.props.testID
-                ? `${m.props.testID}-ink`
-                : undefined}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={switchInkFrame({
-                outlineWidth: m.outlineWidth(),
-                radius: m.trackRadius(),
-              })}
-            >
-              {m.ripple.ink(m.inkLayer())}
-            </View>
-          )}
+      <View
+        testID={m.props.testID
+          ? `${m.props.testID}-ink`
+          : undefined}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={switchInkFrame({
+          outlineWidth: m.outlineWidth(),
+          radius: m.trackRadius(),
+        })}
+      >
+        {m.ripple.ink(m.inkLayer())}
+      </View>
       <SwitchHandle model={m} />
     </View>
   )

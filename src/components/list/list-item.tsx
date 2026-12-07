@@ -45,9 +45,9 @@ export function ListItem(props: ListItemProps) {
         ? undefined
         : m.rowRole()}
       disabled={m.props.disabled}
-      onPress={m.multiAction()
+      onPress={m.multiAction() || m.props.disabled || m.props.onPress === undefined
         ? undefined
-        : m.props.onPress}
+        : m.ripple.wrapOnPress(m.props.onPress)}
       onLongPress={m.multiAction()
         ? undefined
         : m.props.onLongPress}
@@ -109,9 +109,6 @@ export function ListItem(props: ListItemProps) {
       onLayout={m.multiAction()
         ? undefined
         : m.ripple.touchProps.onLayout}
-      android={m.props.onPress !== undefined && !m.multiAction()
-        ? m.ripple.android(m.colors().pressed)
-        : undefined}
       class={m.props.class}
       style={[
         {

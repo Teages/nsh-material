@@ -159,7 +159,7 @@ test('default menu: the panel announces a menu and the open pass focuses its fir
   await app.waitFor('id:subject-panel', { state: 'gone' })
 })
 
-test('platform branches: android (native ripple) and web (ink) press and open the menu', async () => {
+test('platforms: android and web both press and open the menu, the hover path only on web', async () => {
   for (const platform of ['android', 'web'] as const) {
     const app = await openSplitButton({ view: 'variant' }, { platform })
     for (const variant of VARIANTS)

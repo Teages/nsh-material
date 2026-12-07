@@ -10,15 +10,13 @@ import type { ComponentTokenTree } from '../../foundation/token/component-tokens
 import type { RichTooltipActionInteraction, RichTooltipActionLayers } from './data'
 import type { RichTooltipTokenContract } from './tokens'
 
-import { platform, signal, Text, View } from 'nsh'
+import { signal, Text, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { richTooltipActionLabelColor } from './data'
 import { ACTION_MIN_HEIGHT } from './layout'
-
-const IS_ANDROID = platform.os === 'android'
 
 /** No action padding row in either source; androidx delegates to the TextButton default (12). */
 const ACTION_PADDING_H = 12
@@ -49,7 +47,7 @@ export function RichTooltipActionRow(props: {
       // The 48dp accessibility target comes from the invisible hit slop, not the 36dp visible row.
       hitSlop={hitSlopForTarget(ACTION_MIN_HEIGHT, ACTION_MIN_HEIGHT)}
       testID={props.testID}
-      onPress={props.onPress}
+      onPress={ripple.wrapOnPress(props.onPress)}
       onTouchStart={ripple.touchProps.onTouchStart}
       onMouseEnter={() => setInteraction({ hover: true })}
       onMouseLeave={() => {
@@ -72,7 +70,6 @@ export function RichTooltipActionRow(props: {
         setInteraction({ pressed: false })
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={ripple.android(props.layers().pressed)}
       style={{
         minHeight: ACTION_MIN_HEIGHT,
         alignSelf: 'flex-start',
@@ -88,10 +85,8 @@ export function RichTooltipActionRow(props: {
       hoverStyle={{ backgroundColor: props.layers().hover }}
       focusStyle={{ backgroundColor: props.layers().focus }}
     >
-      {/* The pressed ink (non-Android), clipped by this view's `overflow: hidden`. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(props.layers().pressed)}
+      {/* The pressed ink, clipped by this view's `overflow: hidden`. */}
+      {ripple.ink(props.layers().pressed)}
       <Text style={[
         props.tokens.action.labelText.type(),
         {

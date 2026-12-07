@@ -24,7 +24,9 @@ export function SwitchHost(props: { model: SwitchModel }) {
       role="switch"
       disabled={m.props.disabled}
       {...gesture.panHandlers}
-      onPress={m.press}
+      onPress={m.props.disabled
+        ? undefined
+        : m.ripple.wrapOnPress(m.press)}
       accessibilityState={{ checked: !!m.props.checked, disabled: !!m.props.disabled }}
       accessibilityLabel={m.props.accessibilityLabel ?? 'Switch'}
       hitSlop={hitSlopForTarget(m.trackWidth(), m.trackHeight())}
@@ -37,7 +39,6 @@ export function SwitchHost(props: { model: SwitchModel }) {
       onLayout={m.ripple.touchProps.onLayout}
       onFocus={gesture.onFocus}
       onBlur={gesture.onBlur}
-      android={m.ripple.android(m.inkLayer())}
       class={m.props.class}
       style={[
         switchHostFrame({

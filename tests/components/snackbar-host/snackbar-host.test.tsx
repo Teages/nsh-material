@@ -10,7 +10,7 @@
  * (tests/fixtures/snackbar-host-exits.tsx), the resolver's inverse-family
  * colors INCLUDING the hub's
  * inverse-primary action state layers, theme-switch reactivity, token pins
- * and the platform press-feedback branches (android ripple vs ink).
+ * and the web Alt+G shortcut on the actionable row.
  *
  * EVIDENCE BOUNDARY: the headless API reads TEXT
  * spans only — the pill is a View, the close icon a Canvas — so ALL color

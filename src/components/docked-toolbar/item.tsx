@@ -14,7 +14,7 @@ import type { DockedToolbarActionItem } from './item-model'
 import type { ToolbarItemInteraction, ToolbarTokenContract } from './tokens'
 import type { DockedToolbarVariant } from './types'
 
-import { platform, signal, View } from 'nsh'
+import { signal, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -24,9 +24,6 @@ import { IconButton } from '../button'
 import { dockedToolbarColors } from './data'
 import { dockedToolbarActionCell, dockedToolbarHoverLayer, ITEM_CELL, ITEM_ICON_SIZE } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
-
-/** Android draws the native ripple; other platforms render the ported ./ripple ink. */
-const IS_ANDROID = platform.os === 'android'
 
 export function DockedToolbarActionCell(props: {
   item: () => DockedToolbarActionItem
@@ -142,11 +139,9 @@ export function DockedToolbarActionCell(props: {
           }
         : undefined}
       testID={props.testID()}
-      onPress={() => {
-        if (props.disabled())
-          return
-        props.onPress(props.item().id)
-      }}
+      onPress={props.disabled()
+        ? undefined
+        : ripple.wrapOnPress(() => props.onPress(props.item().id))}
       onTouchStart={(e) => {
         if (!props.disabled())
           ripple.touchProps.onTouchStart(e)
@@ -181,7 +176,6 @@ export function DockedToolbarActionCell(props: {
         ripple.touchProps.onLayout({ bounds })
         props.onItemLayout?.(props.item().id, bounds)
       }}
-      android={ripple.android(colors().pressed)}
       style={dockedToolbarActionCell({
         trailingSpace: props.trailingSpace(),
         container: colors().container,
@@ -198,9 +192,7 @@ export function DockedToolbarActionCell(props: {
             />
           )
         : null}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(colors().pressed)}
+      {ripple.ink(colors().pressed)}
       {isIconSource(props.item().icon)
         ? (
             <Icon

@@ -20,7 +20,6 @@ import { cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/
 import {
   DISABLED_CONTENT_OPACITY,
   DISABLED_OUTLINE_OPACITY,
-  IS_ANDROID,
   PERIOD_GAP,
 } from './constants'
 
@@ -79,10 +78,10 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
         onPress={
           m.props.disabled
             ? undefined
-            : () => {
+            : ripple.wrapOnPress(() => {
                 m.ampm.set(half)
                 m.commit()
-              }
+              })
         }
         testID={m.props.testID
           ? `${m.props.testID}-ampm-${half}`
@@ -97,7 +96,6 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
         }}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
-        android={ripple.android(inkLayer())}
         style={{
           flex: 1,
           alignItems: 'center',
@@ -119,11 +117,9 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
               }
         }
       >
-        {/* The pressed ink (non-Android), clipped by the selector's rounded
+        {/* The pressed ink, clipped by the selector's rounded
          * frame (overflow:hidden below); color = the state layer's color. */}
-        {IS_ANDROID
-          ? null
-          : ripple.ink(inkLayer())}
+        {ripple.ink(inkLayer())}
         <Text style={[
           m.tokens.periodSelector.labelText.type(),
           {

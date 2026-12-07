@@ -1,6 +1,6 @@
 /**
  * The scroll field's host: the one `adjustable` element with its a11y surface, its focus/hover state
- * layers, its focus ring, the web ripple's ink and the row stack the wheel mounts around its position.
+ * layers, its focus ring, the pressed ink and the row stack the wheel mounts around its position.
  *
  * References:
  * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
@@ -17,7 +17,7 @@ import type { ScrollFieldWheel } from './wheel'
 import { View } from 'nsh'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { scrollFieldValueText } from './a11y'
-import { IS_ANDROID, scrollFieldFill, scrollFieldStateFill } from './data'
+import { scrollFieldFill, scrollFieldStateFill } from './data'
 import { DRAG_SLOP } from './gesture'
 import { scrollFieldRowWindow } from './layout'
 import { renderScrollFieldRow } from './row'
@@ -127,12 +127,10 @@ export function ScrollFieldField(props: {
         p.style,
       ]}
     >
-      {IS_ANDROID
-        ? null
-        : m.ripple.ink({
-            color: md.sys.color.onSurface(),
-            opacity: md.sys.state.pressed.stateLayerOpacity(),
-          })}
+      {m.ripple.ink({
+        color: md.sys.color.onSurface(),
+        opacity: md.sys.state.pressed.stateLayerOpacity(),
+      })}
       {scrollFieldRowWindow(m.displayIndex(), m.count(), m.boxH(), m.itemH())
         .map(row => renderScrollFieldRow({
           model: m,

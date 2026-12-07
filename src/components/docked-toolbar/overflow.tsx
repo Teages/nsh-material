@@ -14,7 +14,7 @@ import type { DockedToolbarActionItem } from './item-model'
 import type { ToolbarTokenContract } from './tokens'
 import type { DockedToolbarVariant } from './types'
 
-import { platform, signal, View } from 'nsh'
+import { signal, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -22,9 +22,6 @@ import { Menu, MenuItem } from '../menu'
 import { dockedToolbarColors } from './data'
 import { dockedToolbarHoverLayer, dockedToolbarOverflowCell, ITEM_CELL, ITEM_ICON_SIZE } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
-
-/** Android draws the native ripple; other platforms render the ported ./ripple ink. */
-const IS_ANDROID = platform.os === 'android'
 
 export function DockedToolbarOverflow(props: {
   hiddenItems: () => DockedToolbarActionItem[]
@@ -66,12 +63,11 @@ export function DockedToolbarOverflow(props: {
         onFocus={props.triggerOnFocus}
         onBlur={props.triggerOnBlur}
         testID={`${props.testID}-button`}
-        onPress={() => open.set(!open())}
+        onPress={ripple.wrapOnPress(() => open.set(!open()))}
         onTouchStart={ripple.touchProps.onTouchStart}
         onPressDown={ripple.touchProps.onPressDown}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
-        android={ripple.android(colors().pressed)}
         style={dockedToolbarOverflowCell(colors().container)}
         focusStyle={{ backgroundColor: colors().focusBackground }}
       >
@@ -82,9 +78,7 @@ export function DockedToolbarOverflow(props: {
               />
             )
           : null}
-        {IS_ANDROID
-          ? null
-          : ripple.ink(colors().pressed)}
+        {ripple.ink(colors().pressed)}
         <Icon name="more-vert" size={ITEM_ICON_SIZE} color={colors().content} />
       </View>
       <Menu

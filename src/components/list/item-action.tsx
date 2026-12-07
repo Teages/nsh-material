@@ -18,7 +18,7 @@ import { signal, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { listFocusIndicator } from './colors'
-import { IS_ANDROID, MIN_TOUCH_TARGET } from './constants'
+import { MIN_TOUCH_TARGET } from './constants'
 import { renderSlot } from './slot'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
 
@@ -31,7 +31,7 @@ export function ListItemActionButton(props: {
   rowHeight: number
   /** The row's vertical padding the target cancels so it reaches the row edges. */
   padY: number
-  /** The pressed row's opacity: the ink's alpha (the native ripple keeps the opaque colour). */
+  /** The pressed row's opacity: the ink's alpha. */
   pressedOpacity: number
   rowDisabled?: boolean
   /** The element's flat-run Tab stop (a disabled action is never one). */
@@ -67,7 +67,7 @@ export function ListItemActionButton(props: {
       }}
       onPress={disabled()
         ? undefined
-        : () => props.action.onPress?.()}
+        : ripple.wrapOnPress(() => props.action.onPress?.())}
       onTouchStart={(e) => {
         if (!disabled())
           ripple.touchProps.onTouchStart(e)
@@ -78,11 +78,6 @@ export function ListItemActionButton(props: {
       }}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
-      // NOTE: the native ripple still takes the opaque icon colour (a full-strength
-      // splash) while the ported ink follows the pressed row.
-      android={{
-        ripple: { color: props.color, foreground: true },
-      }}
       style={{
         width: MIN_TOUCH_TARGET,
         height: target(),
@@ -95,12 +90,10 @@ export function ListItemActionButton(props: {
       }}
       focusVisibleStyle={listFocusIndicator(tokens)}
     >
-      {IS_ANDROID
-        ? null
-        : ripple.ink({
-            color: props.color,
-            opacity: props.pressedOpacity,
-          })}
+      {ripple.ink({
+        color: props.color,
+        opacity: props.pressedOpacity,
+      })}
       {renderSlot(props.action.content, props.color, props.size)}
     </View>
   )

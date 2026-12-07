@@ -1,6 +1,6 @@
 /**
  * Scroll field's pointer layer: the drag that spins the wheel, the row press it must not duplicate and
- * the web ripple the press paints at its point in the box. It writes the model's signals and asks the
+ * the pressed ink the press paints at its point in the box. It writes the model's signals and asks the
  * wheel to settle where the drag ended.
  *
  * References:
@@ -12,7 +12,6 @@ import type { GestureResponderEvent } from 'nsh'
 import type { ScrollFieldModel } from './model'
 import type { ScrollFieldWheel } from './wheel'
 
-import { IS_ANDROID } from './data'
 import { normalizeScrollFieldIndex } from './geometry'
 
 export const DRAG_SLOP = 4
@@ -31,7 +30,7 @@ export function createScrollFieldGesture(model: ScrollFieldModel, wheel: ScrollF
   let rippleOpen = false
 
   const rippleAt = (x: number, y: number) => {
-    if (!model.enabled() || IS_ANDROID || rippleOpen)
+    if (!model.enabled() || rippleOpen)
       return
     rippleOpen = true
     ripple.touchProps.onPressDown({

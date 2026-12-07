@@ -202,7 +202,7 @@ test('second row: the caller\'s chip row joins the bar below the chrome row', as
   expect(app.shows('role:button[Back]')).toBe(true)
 })
 
-test('platforms: android (native ripple inside the slot buttons) and web (ink) press the slots', async () => {
+test('platforms: android and web both press the slots, and only web follows the hover', async () => {
   for (const platform of ['android', 'web'] as const) {
     const app = await openAppBars({ leading: 'menu', actions: 'two', title: 'Library' }, { platform })
     await app.press('id:subject-leading')

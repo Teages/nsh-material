@@ -93,7 +93,7 @@ test('accessible name: the label is surfaced and the button presses by it', asyn
   expect(pressed(app)).toHaveLength(1)
 })
 
-test('platform branches: android (ripple) and web (state layer) press every variant', async () => {
+test('platforms: android and web both press every variant, the hover row only on web', async () => {
   for (const platform of ['android', 'web'] as const) {
     const app = await openIconButtons({ view: 'variant' }, { platform })
     for (const variant of VARIANTS)

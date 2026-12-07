@@ -110,7 +110,7 @@ test('toggle role: button semantics across the optional `selected` boundary', as
   }
 })
 
-test('platform branches: android (ripple) and web (state layer) press every variant', async () => {
+test('platforms: android and web both press every variant, the hover row only on web', async () => {
   for (const platform of ['android', 'web'] as const) {
     const app = await openButtons({ view: 'variant' }, { platform })
     for (const variant of VARIANTS)

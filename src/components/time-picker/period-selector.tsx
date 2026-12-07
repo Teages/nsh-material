@@ -19,7 +19,7 @@ import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
-import { DISABLED_CONTENT_OPACITY, DISABLED_OUTLINE_OPACITY, IS_ANDROID } from './constants'
+import { DISABLED_CONTENT_OPACITY, DISABLED_OUTLINE_OPACITY } from './constants'
 
 export interface PeriodSelectorColors {
   selectedContainer: StaticColor
@@ -104,10 +104,10 @@ export function PeriodSelector(props: {
         onPress={
           props.disabled
             ? undefined
-            : () => {
+            : ripple.wrapOnPress(() => {
                 if (!selected())
                   props.onSelect(half)
-              }
+              })
         }
         testID={props.testID
           ? `${props.testID}-${half}`
@@ -122,7 +122,6 @@ export function PeriodSelector(props: {
         }}
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
-        android={ripple.android(inkLayer())}
         style={{
           flex: 1,
           alignItems: 'center',
@@ -144,9 +143,7 @@ export function PeriodSelector(props: {
               }
         }
       >
-        {IS_ANDROID
-          ? null
-          : ripple.ink(inkLayer())}
+        {ripple.ink(inkLayer())}
         <Text style={[
           props.labelType(),
           {

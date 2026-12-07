@@ -14,14 +14,11 @@
 import type { RippleApi } from '../../foundation/ripple'
 import type { ChipModel } from './model'
 
-import { platform, View } from 'nsh'
+import { View } from 'nsh'
 import { hitSlopForTarget } from '../../foundation/style'
 import { ChipContent } from './content'
 import { createChipPress } from './gesture'
 import { chipContainerFrame, chipEdgePadding, chipInkFace } from './layout'
-
-/** Android takes its pressed feedback from the native ripple; the ported ink renders elsewhere. */
-const IS_ANDROID = platform.os === 'android'
 
 export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
   const m = props.model
@@ -56,15 +53,15 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
             checked: m.selected(),
           }
         : undefined}
-      onPress={m.props.disabled
+      onPress={m.props.disabled || m.rootPress() === undefined
         ? undefined
-        : m.rootPress()}
+        : ripple.wrapOnPress((e) => {
+            const handler = m.rootPress()
+            handler?.(e)
+          })}
       hitSlop={hitSlopForTarget(m.container().height, m.container().height)}
       {...createChipPress(m, ripple)}
       onLayout={ripple.touchProps.onLayout}
-      android={m.rootPress()
-        ? ripple.android(m.inkLayer())
-        : undefined}
       class={m.props.class}
       style={[
         {
@@ -98,7 +95,7 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
         ? { boxShadow: 'none' }
         : {}}
     >
-      {/* The pressed ink (non-Android) draws in this overlay, clipped to the chip's rounded
+      {/* The pressed ink draws in this overlay, clipped to the chip's rounded
           frame; the content below stays a direct child, so the host's box is the drawn chip. */}
       <View
         testID={m.props.testID != null
@@ -109,9 +106,9 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
           m.shapeMotion(),
         ]}
       >
-        {IS_ANDROID || !m.rootPress()
-          ? null
-          : ripple.ink(m.inkLayer())}
+        {m.rootPress()
+          ? ripple.ink(m.inkLayer())
+          : null}
       </View>
       <ChipContent model={m} />
     </View>

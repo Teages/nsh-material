@@ -35,7 +35,7 @@ export interface ToolbarResolvedItemColors {
   readonly label: string
   readonly hoverBackground: string
   readonly focusBackground: string
-  /** The press feedback's one layer: the pressed row, ink and native ripple alike. */
+  /** The press feedback's one layer: the pressed row, which the ink paints. */
   readonly pressed: PressedLayer
 }
 

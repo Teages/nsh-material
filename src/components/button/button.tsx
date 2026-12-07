@@ -103,7 +103,9 @@ export function Button(props: ButtonProps) {
       accessibilityLabel={props.accessibilityLabel}
       accessibilityHint={props.accessibilityHint}
       disabled={props.disabled}
-      onPress={props.loading ? undefined : props.onPress}
+      onPress={props.loading || props.disabled || props.onPress === undefined
+        ? undefined
+        : ripple.wrapOnPress(props.onPress)}
       accessibilityState={buttonAccessibilityState({
         engaged: engaged(),
         selected: props.selected,
@@ -113,7 +115,6 @@ export function Button(props: ButtonProps) {
       hitSlop={hitSlopForTarget(sz.container.height(), sz.container.height())}
       testID={props.testID}
       {...gesture}
-      android={ripple.android(ink.layer())}
       class={props.class}
       style={buttonRootStyle({
         height: sz.container.height(),

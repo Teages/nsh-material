@@ -17,7 +17,7 @@ import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { IS_ANDROID, snackbarColors } from './data'
+import { snackbarColors } from './data'
 import { snackbarFocusRing, snackbarIconTarget } from './layout'
 
 /** The close affordance: a 24dp glyph in a 48dp target with its own state layers. */
@@ -53,7 +53,7 @@ export function SnackbarDismissAction(props: {
     <View
       role="button"
       accessibilityLabel="Dismiss"
-      onPress={props.onPress}
+      onPress={ripple.wrapOnPress(props.onPress)}
       focusable={props.focusable}
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
@@ -72,7 +72,6 @@ export function SnackbarDismissAction(props: {
         ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={ripple.android(props.colors().iconPressed)}
       style={snackbarIconTarget()}
       hoverStyle={{ backgroundColor: props.colors().iconHover }}
       focusStyle={{ backgroundColor: props.colors().iconFocus }}
@@ -84,9 +83,7 @@ export function SnackbarDismissAction(props: {
         backgroundColor: pressedLayer(),
       }}
     >
-      {IS_ANDROID
-        ? null
-        : ripple.ink(props.colors().iconPressed)}
+      {ripple.ink(props.colors().iconPressed)}
       <Icon name="close" size={size} color={content().icon} />
     </View>
   )

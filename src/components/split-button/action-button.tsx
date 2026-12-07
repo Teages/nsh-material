@@ -69,9 +69,9 @@ export function SplitButtonAction(props: { model: SplitButtonModel }) {
       role="button"
       disabled={m.props.disabled}
       accessibilityLabel={m.props.actionAccessibilityLabel}
-      onPress={m.props.disabled
+      onPress={m.props.disabled || m.props.onAction === undefined
         ? undefined
-        : m.props.onAction}
+        : ripple.wrapOnPress(m.props.onAction)}
       hitSlop={hitSlopForTarget(m.height(), m.height())}
       testID={m.props.testID
         ? `${m.props.testID}-action`
@@ -105,7 +105,6 @@ export function SplitButtonAction(props: { model: SplitButtonModel }) {
         pressed.set(false)
         ripple.touchProps.onPressUp()
       }}
-      android={ripple.android(m.pressedLayer())}
       style={[
         splitButtonActionFace({
           height: m.height(),
@@ -146,8 +145,7 @@ export function SplitButtonAction(props: { model: SplitButtonModel }) {
         backgroundColor: m.disabledContainerBg(),
       }}
     >
-      {/* The pressed ink (non-Android) draws in this clipped overlay; the host stays the target
-          and Android keeps its native ripple on it. */}
+      {/* The pressed ink draws in this clipped overlay; the host stays the target. */}
       <View
         testID={m.props.testID
           ? `${m.props.testID}-action-face`

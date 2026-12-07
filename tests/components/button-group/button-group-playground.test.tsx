@@ -294,7 +294,7 @@ test('overflow: the trailing options collapse into the trigger menu and keep the
   await app.waitFor('id:subject-overflow-Shared', { state: 'gone' })
 })
 
-test('platform branches: android (native ripple) and web (ink) press the custom and vertical sets', async () => {
+test('ink on android and web: pressing the custom and vertical sets', async () => {
   for (const platform of ['android', 'web'] as const) {
     const app = await openButtonGroups({
       options: 'custom',

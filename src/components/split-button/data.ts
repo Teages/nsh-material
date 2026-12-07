@@ -1,7 +1,6 @@
 /**
  * The Split Button's resolvers over the token tree: its colors, read one-way from the Button
- * family's rows (the hub publishes no split-button color set), plus the platform flag its ink
- * chooses by.
+ * family's rows (the hub publishes no split-button color set).
  *
  * References:
  * - .agents/skills/material-design/references/components/split-button/
@@ -15,11 +14,7 @@ import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/c
 import type { ButtonTokenContract } from '../button/tokens'
 import type { SplitButtonVariant } from './types'
 
-import { platform } from 'nsh'
 import { withAlpha } from '../../foundation/style'
-
-/** Android draws the native ripple; other platforms render the ink. */
-export const IS_ANDROID = platform.os === 'android'
 
 /**
  * The SplitButton's colors, read one-way from the Button family's tree

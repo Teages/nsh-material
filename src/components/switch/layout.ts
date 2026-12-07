@@ -66,7 +66,7 @@ export function switchFaceFrame(input: {
   }
 }
 
-/** The non-Android ink, clipped to the track's rounded frame (the outline sits outside it). */
+/** The pressed ink, clipped to the track's rounded frame (the outline sits outside it). */
 export function switchInkFrame(input: {
   outlineWidth: number
   radius: number

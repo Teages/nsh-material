@@ -43,12 +43,16 @@ export function createSwitchGesture(model: SwitchModel) {
       const target = switchDragTarget(final, m.maxTravel())
       m.dragging.set(false)
       m.pressed.set(false)
+      // The pan took the touch and the press, so the ink it started needs its
+      // own release here (nsh sends none for a granted drag).
+      ripple.touchProps.onPressUp()
       if (target !== dragStartChecked)
         props.onChange?.(target)
     },
     onPanResponderTerminate: () => {
       m.dragging.set(false)
       m.pressed.set(false)
+      ripple.touchProps.onPressUp()
     },
   })
 

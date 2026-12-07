@@ -123,7 +123,7 @@ test('a11y: the pill is not a labelled alert node; its buttons stay labelled ele
 
 /* ─── duration resolver (pure — no UI) ─── */
 
-test('platform branches: android (native ripple) and web (ink) open, act and dismiss without error', async () => {
+test('platforms: the action acts on android and the dismiss closes on web', async () => {
   const android = await open('../../fixtures/snackbar.tsx', { clock: {}, platform: 'android' })
   await android.press('id:sb-open-basic')
   await android.waitFor('id:sb-basic')

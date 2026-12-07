@@ -127,7 +127,7 @@ test('disabled gates every variant and the remove control with them', async () =
   expect(events(removable)).toEqual([])
 })
 
-test('platform branches: android (ripple) and web (state layer) press every variant', async () => {
+test('platforms: android and web both press every variant, the remove action and the hover path only on web', async () => {
   for (const platform of ['android', 'web'] as const) {
     const app = await openChips({ view: 'variant' }, { platform })
     for (const variant of VARIANTS)

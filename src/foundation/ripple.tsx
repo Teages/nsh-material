@@ -1,12 +1,12 @@
 /**
  * A cross-platform Material ink ripple: the M3 Expressive press wave (the
- * port of Android's expressive patterned ripple). Hosts use the native
- * `android.ripple` on Android by default and this ink everywhere else.
+ * port of Android's expressive patterned ripple). This ink is the library's
+ * press feedback on every platform, and the platform's own native ripple
+ * (`ViewProps.android.ripple` in nsh) is no longer set by it.
  *
  * WHY: M3 renders the PRESSED state as ink from the press point (Android:
  * RippleDrawable, whose expressive patterned style is the platform default
- * since API 36). nsh exposes the native ripple only through `android.ripple`,
- * so this module reproduces the wave with ONE animated
+ * since API 36). This module draws that wave with ONE animated
  * progress value plus a noise-phase value, and a GPU shader that derives
  * every visual from them: the full patterned ripple of AOSP's
  * RippleShader (soft wave + sparkle/turbulence noise).
@@ -88,9 +88,8 @@
  *
  * ALPHA: the shader outputs straight alpha (the engine premultiplies);
  * the peak is the host's pressed state layer, the layer's own color at the
- * opacity its pressed row carries, the same row the native ripple takes. A
- * theme override of that row therefore reaches the pressed feedback on every
- * platform.
+ * opacity its pressed row carries. A theme override of that row therefore
+ * reaches the pressed feedback on every platform.
  *
  * Usage (see button.tsx for the wired example):
  *
@@ -100,16 +99,15 @@
  *     role="button"
  *     style={{ overflow: "hidden", ... }}
  *     {...ripple.touchProps}
- *     android={ripple.android(pressed)}
+ *     onPress={ripple.wrapOnPress(activate)}
  *   >
  *     {ripple.ink(pressed)}
  *     …content…
  *   </View>
  *
- * The host passes ONE pressed layer: `android` paints it as the native ripple
- * (the prop is Android-only, inert elsewhere) and `ink` paints the same layer
- * and skips Android by default. A host that uses ink on Android opts in
- * with `inkOnAndroid` and omits the native ripple prop.
+ * The host passes ONE pressed layer, and `ink` paints it in that color at that
+ * opacity wherever the host runs, so one themed row reaches the pressed
+ * feedback on every platform.
  *
  * A host whose border box is larger than the box the ink draws in (the web
  * 48dp target, grown because `hitSlop` never grows `elementFromPoint`) takes
@@ -125,8 +123,7 @@ import { isPointerPress } from './press'
 import { withAlpha } from './style'
 
 /**
- * Android: no ink on `onTouchStart` (see ANDROID in the header), and ink only
- * for a host that opted out of the native ripple.
+ * Android: no ink on `onTouchStart` (see ANDROID in the header).
  */
 const IS_ANDROID = platform.os === 'android'
 /** Enter duration (ms): progress 0 → 0.5 (AOSP RippleAnimationSession). */
@@ -189,7 +186,7 @@ fn sparkles(uv: vec2f, t: f32, sparkle_alpha: f32) -> f32 {
   return saturate(s) * sparkle_alpha;
 }
 
-// GLSL mod (sign follows y) — WGSL's % follows x and would break the
+// GLSL mod (sign follows y): WGSL's % follows x and would break the
 // negative coords the rotation produces.
 fn mod_glsl(x: vec2f, y: vec2f) -> vec2f {
   return x - y * floor(x / y);
@@ -276,8 +273,7 @@ fn shade(uv: vec2f) -> vec4f {
 
 /**
  * One host's pressed state layer: the layer's color and the opacity of the
- * pressed row it paints at. One value feeds both platforms, so the native
- * ripple and the ported ink cannot drift.
+ * pressed row it paints at. The ink paints that color at exactly that opacity.
  */
 export interface PressedLayer {
   color: string
@@ -308,12 +304,15 @@ export interface RippleApi {
     onLayout: (e: { bounds: Bounds }) => void
   }
   /**
-   * The ink overlay element — render it as the FIRST child of the host,
-   * under the content. `layer` is the host's pressed state layer: its color at
-   * the pressed row's opacity (see ALPHA above). Null until the first press
-   * mounts the layer, and null again once the exit fade ends. On Android it
-   * also needs the `inkOnAndroid` opt-in. `clip` wraps it in a clipping view
-   * that is in the tree from mount (a host that cannot clip its own content).
+   * The ink overlay element: where it sits in the child list is the host's
+   * call. Rendered under the content by default, and above it where the host
+   * wants the pressed layer over opaque content. `layer` is the host's pressed
+   * state layer: its color at the pressed row's opacity (see ALPHA above).
+   * Without `clip` the return value is the paint layer itself, null until the
+   * first press mounts it and null again once the exit fade ends. With `clip`
+   * the return value is the clipping view, in the tree from mount so it can
+   * hold the host's frame (a host that cannot clip its own content), and the
+   * paint layer joins it on the first press and leaves it when the fade ends.
    */
   ink: (layer: PressedLayer, clip?: ViewStyle) => JSX.Element
   /**
@@ -327,12 +326,6 @@ export interface RippleApi {
    * next activation pulses again. `handler` runs in every case.
    */
   wrapOnPress: (handler: (e: PressEvent) => void) => (e: PressEvent) => void
-  /**
-   * Android's native ripple for a pressed layer, as the host's `android`
-   * prop: the layer's color at its own opacity, over the host's content.
-   * Inert off Android, so it is passed unconditionally.
-   */
-  android: (layer: PressedLayer) => { ripple: { color: string, foreground: boolean } }
   /**
    * The point-carrying handlers for a host whose border box is larger than
    * the box the ink draws in: `inset` is how far the ink's frame sits in from
@@ -373,7 +366,7 @@ type InkStart = 'pointer' | 'pointerless' | 'activation'
  * handlers and element share its state); a new press while an ink fades
  * restarts it at the new origin.
  */
-export function createRipple(options: { inkOnAndroid?: boolean } = {}): RippleApi {
+export function createRipple(): RippleApi {
   // The ink origin in host coordinates (null until the first press).
   const origin = signal<{ x: number, y: number } | null>(null)
   // The host's last measured size (for the half-diagonal and center).
@@ -385,7 +378,7 @@ export function createRipple(options: { inkOnAndroid?: boolean } = {}): RippleAp
   const progress = createAnimatedValue(0)
   // The sparkle/turbulence phase (AOSP noisePhase): reseeded per press,
   // advanced at the AOSP rate (32.71 units per 7 s) as an animated
-  // uniform — see the header for why this is not `nsh.time`.
+  // uniform, see the header for why this is not `nsh.time`.
   const phase = createAnimatedValue(0)
   let enterAt = 0
   // Increments on every press: a pending exit timeout from an older press
@@ -510,7 +503,7 @@ export function createRipple(options: { inkOnAndroid?: boolean } = {}): RippleAp
         />
       )
     }
-    // All reads are inside this JSX expression — reactive per press and
+    // All reads are inside this JSX expression, reactive per press and
     // per layout.
     const o = origin()
     const x = o?.x ?? s.width / 2
@@ -562,15 +555,7 @@ export function createRipple(options: { inkOnAndroid?: boolean } = {}): RippleAp
       }
       handler(e)
     },
-    android: layer => ({
-      ripple: {
-        color: withAlpha(layer.color, layer.opacity),
-        foreground: true,
-      },
-    }),
     ink: (layer, clip) => {
-      if (IS_ANDROID && !options.inkOnAndroid)
-        return null
       // The clip frame is in the tree from mount, the layer joins it on the
       // first press.
       return clip

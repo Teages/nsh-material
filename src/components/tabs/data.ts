@@ -130,7 +130,7 @@ export interface TabsColors {
   /** The hover state-layer color (full alpha) — what hoverStyle blends over the container. */
   stateLayer: string
   stateLayerOpacity: number
-  /** The press feedback's one layer: the hub's swapped pressed row, ink and native ripple alike. */
+  /** The press feedback's one layer: the hub's swapped pressed row, which the ink paints. */
   pressed: PressedLayer
   /** Flat hover/focus/pressed composites over the surface container. */
   hoverBackground: string

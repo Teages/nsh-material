@@ -87,7 +87,7 @@ test('icon-only segments carry the action label as their name', async () => {
   ])
 })
 
-test('platform branches: android (native ripple) and web (ink) press every segment', async () => {
+test('ink on android and web: pressing every segment', async () => {
   for (const platform of ['android', 'web'] as const) {
     const app = await openSegmentedButtons({ value: 'none' }, { platform })
     for (const segment of SEGMENTS)

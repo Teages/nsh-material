@@ -1,6 +1,6 @@
 /**
- * The time-picker family's non-token lengths and opacities: card padding, control targets, the
- * dialog's width/height floors and the platform gate for the ink fallback.
+ * The time-picker family's non-token lengths and opacities: card padding, control targets and the
+ * dialog's width/height floors.
  *
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/
@@ -10,10 +10,6 @@
  */
 
 import type { TypeRole } from '../../foundation/token/keys'
-import { platform } from 'nsh'
-
-/** Android owns its ink (`android.ripple`); the ported ripple draws the other platforms'. */
-export const IS_ANDROID = platform.os === 'android'
 
 // ---------------------------------------------------------------------------
 // Non-token lengths and opacities (hub measurements + androidx constants)

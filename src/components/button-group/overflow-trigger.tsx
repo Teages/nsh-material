@@ -10,7 +10,7 @@
  */
 
 import type { ButtonGroupModel } from './model'
-import { platform, View } from 'nsh'
+import { View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
@@ -20,9 +20,6 @@ import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupStretche
 import { segmentPosition } from './geometry'
 import { buttonGroupSegmentMask } from './layout'
 import { ButtonGroupWeightShell } from './weight-shell'
-
-/** Android draws the native ripple; other platforms render the ink. */
-const IS_ANDROID = platform.os === 'android'
 
 /** The trigger of the trailing overflow menu, as the group's last item. */
 export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
@@ -61,8 +58,7 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
       onPressDown={e => ripple.touchProps.onPressDown(e)}
       onPressUp={() => ripple.touchProps.onPressUp()}
       onLayout={ripple.touchProps.onLayout}
-      onPress={() => m.overflowOpen.update(open => !open)}
-      android={ripple.android(inkLayer())}
+      onPress={ripple.wrapOnPress(() => m.overflowOpen.update(open => !open))}
       style={[
         {
           ...buttonGroupChrome({
@@ -109,9 +105,7 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
         ),
       }}
     >
-      {IS_ANDROID
-        ? null
-        : ripple.ink(inkLayer())}
+      {ripple.ink(inkLayer())}
       <View
         style={buttonGroupContentRow({
           leadingSpace: m.s().leadingSpace,

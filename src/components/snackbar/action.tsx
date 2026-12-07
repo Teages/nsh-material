@@ -17,7 +17,7 @@ import { computed, signal, Text, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { IS_ANDROID, snackbarColors } from './data'
+import { snackbarColors } from './data'
 import { snackbarActionTarget, snackbarFocusRing } from './layout'
 
 /** The action text button: ripple + own-frame state layers. */
@@ -57,7 +57,7 @@ export function SnackbarAction(props: {
       ref={node => props.nodeRef?.(node)}
       role="button"
       accessibilityLabel={props.label}
-      onPress={props.onPress}
+      onPress={ripple.wrapOnPress(props.onPress)}
       focusable={props.focusable}
       testID={props.testID}
       onTouchStart={ripple.touchProps.onTouchStart}
@@ -76,7 +76,6 @@ export function SnackbarAction(props: {
         ripple.touchProps.onPressUp()
       }}
       onLayout={ripple.touchProps.onLayout}
-      android={ripple.android(props.colors().actionPressed)}
       style={snackbarActionTarget()}
       hoverStyle={{ backgroundColor: props.colors().actionHover }}
       focusStyle={{ backgroundColor: props.colors().actionFocus }}
@@ -88,11 +87,9 @@ export function SnackbarAction(props: {
         backgroundColor: pressedLayer(),
       }}
     >
-      {/* The pressed ink (non-Android), clipped by this 48dp frame — the frame IS
+      {/* The pressed ink, clipped by this 48dp frame: the frame IS
           the target, not a `hitSlop`, because that clip would cut the slop too. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(props.colors().actionPressed)}
+      {ripple.ink(props.colors().actionPressed)}
       {/* label-large. */}
       <Text style={[
         props.tokens.action.labelText.type(),

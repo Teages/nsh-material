@@ -14,7 +14,5 @@ import { platform } from 'nsh'
 /** accessibility.md minimum touch target. */
 export const MIN_TOUCH_TARGET = 48
 
-/** Android draws the native ripple; other platforms render the ink. */
-export const IS_ANDROID = platform.os === 'android'
 /** iOS: the one platform where a labelled `list`/`radiogroup` swallows its rows. */
 export const IS_IOS = platform.os === 'ios'

@@ -103,7 +103,7 @@ export function checkboxDashFrame(mark: string): ViewStyle {
   }
 }
 
-/** The non-Android ink, clipped to the 40dp circle the ripple measured. */
+/** The pressed ink, clipped to the 40dp circle the ripple measured. */
 export function checkboxInkFrame(shape: number): ViewStyle {
   return {
     position: 'absolute',

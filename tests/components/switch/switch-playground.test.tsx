@@ -5,8 +5,8 @@
  * (`icons=selected&checked=true`) rather than a fixture row. What is asserted is
  * the component's: the controlled toggle cycle from either starting state, the
  * three icon configurations' glyph layers in both states, the disabled gate on
- * presses and drags, the drag release rule, and the platform branches (the
- * android ripple, the web ink and its hover circle). The fixture keeps what this
+ * presses and drags, the drag release rule, and the platform branches (the ink
+ * and the web's hover circle). The fixture keeps what this
  * playground cannot hold — the caller's label on the switch's one control, the
  * keyboard focus circle (the bar takes the first Tab stops) and a drag followed
  * by a keyboard activation. The playground's own wiring is
@@ -103,13 +103,13 @@ test('the drag path: a release past the midpoint toggles on and back off', async
   expect(changes(app)).toEqual([true, false])
 })
 
-test('platform branches: android keeps the native ripple, web inks and paints the hover circle; disabled paints none', async () => {
+test('platform branches: the pressed ink clip mounts on every platform, and web paints the hover circle; disabled paints none', async () => {
   const android = await openSwitch({}, { platform: 'android' })
-  expect(android.shows('id:subject-ink')).toBe(false)
+  expect(android.shows('id:subject-ink')).toBe(true)
   await android.press('id:subject')
   expect(changes(android)).toEqual([true])
 
-  // A phone renders the non-Android pressed ink over its own clip layer.
+  // A phone renders the pressed ink over its own clip layer.
   const phone = await openSwitch()
   expect(phone.shows('id:subject-ink')).toBe(true)
 

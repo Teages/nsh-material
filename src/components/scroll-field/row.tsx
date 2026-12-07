@@ -17,9 +17,8 @@ import type { ScrollFieldModel } from './model'
 import type { ScrollFieldWheel } from './wheel'
 
 import { Text, View } from 'nsh'
-import { withAlpha } from '../../foundation/style'
 import { typeStyleFrom } from '../../foundation/token/read'
-import { IS_ANDROID, scrollFieldRowColor } from './data'
+import { scrollFieldRowColor } from './data'
 import { scrollFieldRowTop } from './layout'
 
 const ITEM_TYPE_ROLE: TypeRole = 'displayMedium'
@@ -59,23 +58,17 @@ export function renderScrollFieldRow(props: {
         : undefined}
       onPressUp={() => g.rippleEnd()}
       onPress={m.enabled()
-        ? () => {
+        ? (e) => {
+            // A drag's trailing press owns no ink: the drag already ended it.
             if (g.pressSuppressed())
               return
-            m.focusField()
-            void wheel.animateScrollToOption(row.index)
-          }
-        : undefined}
-      android={IS_ANDROID
-        ? {
-            ripple: {
-              color: withAlpha(
-                md.sys.color.onSurface(),
-                md.sys.state.pressed.stateLayerOpacity(),
-              ),
-              borderless: true,
-              foreground: true,
-            },
+            // A row press is the ink's own when a press down above started it;
+            // one with no press down (a keyboard or TalkBack activation) pulses
+            // through the wrapper.
+            m.ripple.wrapOnPress(() => {
+              m.focusField()
+              void wheel.animateScrollToOption(row.index)
+            })(e)
           }
         : undefined}
       style={{

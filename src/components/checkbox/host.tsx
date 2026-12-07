@@ -31,13 +31,14 @@ export function CheckboxHost(props: { model: CheckboxModel }) {
       accessibilityHint={m.controlHint()}
       hitSlop={hitSlopForTarget(m.layerSize(), m.layerSize())}
       testID={m.props.testID}
-      onPress={m.props.disabled ? undefined : m.toggle}
+      onPress={m.props.disabled
+        ? undefined
+        : m.ripple.wrapOnPress(m.toggle)}
       onTouchStart={press.onTouchStart}
       {...hoverFocus}
       onPressDown={press.onPressDown}
       onPressUp={press.onPressUp}
       onLayout={m.ripple.touchProps.onLayout}
-      android={m.ripple.android(m.inkLayer())}
       class={m.props.class}
       style={[
         checkboxCircleFrame(m.layerSize(), m.layerShape()),

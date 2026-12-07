@@ -1,6 +1,5 @@
 /**
- * The Date Range Picker's pure resolvers: the day cell's colors plus the platform flag its ink
- * chooses by.
+ * The Date Range Picker's pure resolvers: the day cell's colors.
  *
  * References:
  * - .agents/skills/material-design/references/components/date-pickers/
@@ -11,10 +10,6 @@
 
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 import type { DateRangePickerTokenContract } from './tokens'
-
-import { platform } from 'nsh'
-
-export const IS_ANDROID = platform.os === 'android'
 
 /**
  * The colors of one day cell, in androidx's dayContentColor precedence: selected > inRange > today >

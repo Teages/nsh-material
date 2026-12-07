@@ -112,7 +112,7 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
         : undefined}
       onPress={m.props.disabled
         ? undefined
-        : () => m.open.update(o => !o)}
+        : ripple.wrapOnPress(() => m.open.update(o => !o))}
       hitSlop={hitSlopForTarget(m.trailingWidth(), m.height())}
       onMouseEnter={() => {
         if (!m.props.disabled)
@@ -143,7 +143,6 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
         pressed.set(false)
         ripple.touchProps.onPressUp()
       }}
-      android={ripple.android(m.pressedLayer())}
       style={[
         splitButtonMenuFace({
           width: m.trailingWidth(),
@@ -198,7 +197,7 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
         backgroundColor: m.disabledContainerBg(),
       }}
     >
-      {/* The pressed ink (non-Android) draws in this clipped overlay; the host stays the
+      {/* The pressed ink draws in this clipped overlay; the host stays the
             target and the menu's anchor. */}
       <View
         testID={m.props.testID

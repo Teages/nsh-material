@@ -16,7 +16,7 @@ import type { SegmentedButtonColors } from './data'
 import type { SegmentedButtonModel } from './model'
 import type { SegmentedButtonInteraction, SegmentedButtonLayer, SegmentedButtonOption } from './types'
 
-import { platform, signal, View } from 'nsh'
+import { signal, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition, stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -24,9 +24,6 @@ import { bezierFrom, springFrom } from '../../foundation/token/read'
 import { SEGMENT_MIN_WIDTH } from './geometry'
 import { segmentCornerRadii } from './layout'
 import { SegmentedButtonSegmentContent } from './segment-content'
-
-/** Android draws the native ripple; other platforms render the ink. */
-const IS_ANDROID = platform.os === 'android'
 
 /** One segment of the group: its press host, its state layers and its content row. */
 export function SegmentedButtonSegment(props: {
@@ -92,11 +89,9 @@ export function SegmentedButtonSegment(props: {
         ? `${m.props.testID}-${option().id}`
         : option().id}
       hitSlop={m.hitSlop()}
-      onPress={() => {
-        if (disabled())
-          return
-        m.pressOption(option().id)
-      }}
+      onPress={disabled()
+        ? undefined
+        : ripple.wrapOnPress(() => m.pressOption(option().id))}
       onTouchStart={(e) => {
         if (!disabled())
           ripple.touchProps.onTouchStart(e)
@@ -135,7 +130,6 @@ export function SegmentedButtonSegment(props: {
           width: e.bounds.size.width,
         })
       }}
-      android={ripple.android(colors().pressed)}
       style={[
         {
           height: m.metrics().innerHeight,
@@ -159,10 +153,8 @@ export function SegmentedButtonSegment(props: {
         backgroundColor: layered(colors().hover),
       }}
     >
-      {/* The pressed ink (non-Android), clipped by this segment's own frame. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(colors().pressed)}
+      {/* The pressed ink, clipped by this segment's own frame. */}
+      {ripple.ink(colors().pressed)}
       {at > 0
         ? (
             <View

@@ -16,7 +16,7 @@ import type { ComponentDefaults } from '../../foundation/token/component-tokens'
 import type { CardTokenContract, CardVariantTokenContract } from './tokens'
 import type { CardProps, CardVariant } from './types'
 
-import { platform, View } from 'nsh'
+import { View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -36,8 +36,6 @@ export type { CardAccessibilityAction, CardProps, CardRole, CardVariant } from '
 const PADDING_H = 16
 /** NOTE: the hub publishes left/right padding only; top/bottom reuse it. */
 const PADDING_V = 16
-
-const IS_ANDROID = platform.os === 'android'
 
 /** The MD3 card container: the variant's shape, padding, container row and — with `onPress` — its interaction states. */
 export function Card(props: CardProps) {
@@ -79,7 +77,9 @@ export function Card(props: CardProps) {
         ? props.role ?? 'button'
         : undefined}
       disabled={props.disabled}
-      onPress={props.disabled ? undefined : props.onPress}
+      onPress={props.disabled || props.onPress === undefined
+        ? undefined
+        : ripple.wrapOnPress(props.onPress)}
       onLongPress={model.actionable() && !model.disabled()
         ? props.onLongPress
         : undefined}
@@ -95,9 +95,6 @@ export function Card(props: CardProps) {
       onPressDown={props.onPress ? onPressDown : undefined}
       onPressUp={props.onPress ? ripple.touchProps.onPressUp : undefined}
       onLayout={props.onPress ? ripple.touchProps.onLayout : undefined}
-      android={props.onPress
-        ? ripple.android(model.pressedLayer())
-        : undefined}
       class={props.class}
       style={[
         {
@@ -157,10 +154,11 @@ export function Card(props: CardProps) {
         t.disabled.container.elevation(),
       )}
     >
-      {!IS_ANDROID && props.onPress
+      {props.children}
+      {/* Last, so the pressed layer tints the card's content. */}
+      {props.onPress
         ? ripple.ink(model.pressedLayer())
         : null}
-      {props.children}
     </View>
   )
 }

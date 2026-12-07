@@ -24,8 +24,6 @@ import { fabMenuItemStyle, fabMenuRowPaint } from './layout'
 import { FAB_MENU_ITEM_RISE, fabMenuItemDelay, fabMenuRevealHead } from './motion'
 import { FAB_MENU_DISABLED_CONTENT_OPACITY } from './tokens'
 
-const IS_ANDROID = platform.os === 'android'
-
 /** A name becomes a sized, colored Icon; an element passes through, fading when disabled. */
 function renderItemIcon(
   spec: FabMenuItemIcon | undefined,
@@ -146,10 +144,9 @@ export function FabMenuItemRow(props: {
       onPress={
         disabled()
           ? undefined
-          : () => model.select(item().id)
+          : ripple.wrapOnPress(() => model.select(item().id))
       }
       {...gesture}
-      android={ripple.android(inkLayer())}
       style={[
         fabMenuItemStyle({
           height: metrics().height,
@@ -175,10 +172,8 @@ export function FabMenuItemRow(props: {
         shadowOf(set().focused.container.elevation()),
       )}
     >
-      {/* The pressed ink (non-Android), clipped by this row. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(inkLayer())}
+      {/* The pressed ink, clipped by this row. */}
+      {ripple.ink(inkLayer())}
       {renderItemIcon(
         item().icon,
         metrics().iconSize,

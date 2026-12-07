@@ -13,16 +13,13 @@
 import type { NavigationDrawerModel } from './model'
 import type { NavigationDrawerEntry } from './types'
 
-import { platform, View } from 'nsh'
+import { View } from 'nsh'
 import { blend, springTransition, withAlpha } from '../../foundation/style'
 import { bezierFrom, springFrom } from '../../foundation/token/read'
 import { NavigationDrawerDestinationContent } from './destination-content'
 import { createNavigationDrawerDestinationModel } from './destination-model'
 import { navigationDrawerDestinationBox } from './layout'
 import { drawerFocusIndicator } from './tokens'
-
-/** Android draws the native ripple; other platforms render the ported ink. */
-const IS_ANDROID = platform.os === 'android'
 
 /** One destination row: its press and selection surface, and the icon/label/badge face. */
 export function NavigationDrawerDestination(props: {
@@ -52,7 +49,7 @@ export function NavigationDrawerDestination(props: {
       testID={m.testID()}
       onPress={m.disabled()
         ? undefined
-        : m.press}
+        : m.ripple.wrapOnPress(m.press)}
       onTouchStart={(e) => {
         if (!m.disabled())
           m.ripple.touchProps.onTouchStart(e)
@@ -83,7 +80,6 @@ export function NavigationDrawerDestination(props: {
         m.setInteraction({ pressed: false })
       }}
       onLayout={m.ripple.touchProps.onLayout}
-      android={m.ripple.android(m.inkLayer())}
       style={[
         navigationDrawerDestinationBox({
           minHeight: m.rowMinHeight(),
@@ -119,9 +115,7 @@ export function NavigationDrawerDestination(props: {
       // The KEYBOARD cue only: the open pass may move the focus after a tap.
       focusVisibleStyle={drawerFocusIndicator(m.model.tokens)}
     >
-      {IS_ANDROID
-        ? null
-        : m.ripple.ink(m.inkLayer())}
+      {m.ripple.ink(m.inkLayer())}
       {/* The disabled content dims; the selected indicator behind it stays undimmed. */}
       <NavigationDrawerDestinationContent model={m} />
     </View>

@@ -16,7 +16,6 @@ import type { ListItemModel } from './model'
 
 import { Text, View } from 'nsh'
 import { listFocusIndicator } from './colors'
-import { IS_ANDROID } from './constants'
 import { renderItemContent } from './item-content'
 
 /** The multi-action form's primary action: the leading + content region is ONE element. */
@@ -41,7 +40,9 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
       testID={m.props.testID
         ? `${m.props.testID}-primary`
         : undefined}
-      onPress={m.props.onPress}
+      onPress={m.props.disabled || m.props.onPress === undefined
+        ? undefined
+        : m.ripple.wrapOnPress(m.props.onPress)}
       onLongPress={m.props.onLongPress}
       onFocus={() => {
         m.focused.set(true)
@@ -70,7 +71,6 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
         m.ripple.touchProps.onPressUp()
       }}
       onLayout={m.ripple.touchProps.onLayout}
-      android={m.ripple.android(m.colors().pressed)}
       style={{
         flex: 1,
         flexDirection: 'row',
@@ -96,9 +96,7 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
       }}
       focusVisibleStyle={listFocusIndicator(m.tokens)}
     >
-      {IS_ANDROID
-        ? null
-        : m.ripple.ink(m.colors().pressed)}
+      {m.ripple.ink(m.colors().pressed)}
       {renderItemContent(m)}
       <If when={m.props.trailingText != null}>
         <Text

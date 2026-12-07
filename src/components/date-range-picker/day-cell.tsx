@@ -18,7 +18,7 @@ import { springTransition, stateLayerBackground } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
-import { dateRangePickerColors, IS_ANDROID } from './data'
+import { dateRangePickerColors } from './data'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
 
 /**
@@ -119,7 +119,7 @@ export function DayCell(props: {
       onBlur={props.onBlur}
       disabled={!enabled()}
       onPress={enabled()
-        ? () => props.onSelect(props.iso)
+        ? ripple.wrapOnPress(() => props.onSelect(props.iso))
         : undefined}
       accessibilityLabel={label()}
       accessibilityState={{ selected: startHit() || endHit(), disabled: !enabled() }}
@@ -134,7 +134,6 @@ export function DayCell(props: {
       }}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
-      android={ripple.android(inkLayer())}
       style={{
         width: props.boxWidth,
         height: props.boxHeight,
@@ -175,9 +174,7 @@ export function DayCell(props: {
           ),
         }}
       >
-        {IS_ANDROID
-          ? null
-          : ripple.ink(inkLayer())}
+        {ripple.ink(inkLayer())}
         <Text style={[
           tokens.date.labelText.type(),
           { color: colors().label },

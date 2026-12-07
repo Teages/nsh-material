@@ -47,9 +47,9 @@ export function createInteractionState(): InteractionState {
  * The ink's frozen layer.
  *
  * NOTE: androidx evaluates the ripple colour once per press (Ripple.kt
- * `calculateColor`), and Android's native ripple keeps fading after release —
- * exactly when the toggle flip lands — so a live binding would recolour the
- * in-flight feedback. The ink takes the same frozen layer.
+ * `calculateColor`), and the fade outlives the release, which is exactly when
+ * the toggle flip lands, so a live binding would recolour the in-flight
+ * feedback. The ink takes the same frozen layer.
  */
 export function createInkLayer(read: () => ButtonStateLayer) {
   const layer = signal<ButtonStateLayer>(read())

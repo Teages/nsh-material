@@ -13,12 +13,10 @@ import type { AnimatedNode, JSX, ViewRef } from 'nsh'
 import type { CarouselColors } from './colors'
 import type { CarouselItemContext } from './types'
 
-import { platform, signal, View } from 'nsh'
+import { signal, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { withAlpha } from '../../foundation/style'
 import { carouselSlotMargin } from './layout'
-
-const IS_ANDROID = platform.os === 'android'
 
 /** One pressable carousel item: the clipped 28dp surface, the caller's content and its press feedback. */
 export function CarouselItemFrame(props: {
@@ -74,14 +72,13 @@ export function CarouselItemFrame(props: {
         disabled: props.disabled,
       }}
       disabled={props.disabled}
-      onPress={props.onPress}
+      onPress={props.disabled
+        ? undefined
+        : ripple.wrapOnPress(props.onPress)}
       onTouchStart={ripple.touchProps.onTouchStart}
       onPressDown={ripple.touchProps.onPressDown}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
-      android={IS_ANDROID
-        ? ripple.android(props.colors.pressed)
-        : undefined}
       style={{
         width: props.width,
         height: props.height,
@@ -181,9 +178,7 @@ export function CarouselItemFrame(props: {
           />
         </If>
         {/* The ink sits above the content: an item is a visual, so its ripple reads across it. */}
-        {IS_ANDROID
-          ? null
-          : ripple.ink(props.colors.pressed)}
+        {ripple.ink(props.colors.pressed)}
       </View>
     </View>
   )

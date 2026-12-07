@@ -16,7 +16,6 @@ import type { NavigationRailTokenContract } from './tokens'
 
 import { View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
-import { IS_ANDROID } from './constants'
 import { navigationRailItemColors } from './data'
 import { navigationRailIconSlot } from './icons'
 
@@ -43,10 +42,9 @@ export function NavigationRailMenuButton(props: {
       role="button"
       accessibilityLabel={props.menu.label ?? 'Menu'}
       accessibilityState={{ expanded: props.expanded }}
-      onPress={() => props.menu.onClick?.()}
+      onPress={ripple.wrapOnPress(() => props.menu.onClick?.())}
       testID={props.testID}
       {...ripple.touchProps}
-      android={ripple.android(colors().pressed)}
       style={{
         width: 48,
         height: 48,
@@ -58,9 +56,7 @@ export function NavigationRailMenuButton(props: {
       hoverStyle={{ backgroundColor: colors().hoverBackground }}
       focusStyle={{ backgroundColor: colors().focusBackground }}
     >
-      {IS_ANDROID
-        ? null
-        : ripple.ink(colors().pressed)}
+      {ripple.ink(colors().pressed)}
       {navigationRailIconSlot(
         props.expanded && props.menu.expandedIcon !== undefined
           ? props.menu.expandedIcon

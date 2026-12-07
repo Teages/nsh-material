@@ -111,7 +111,9 @@ export function IconButton(props: IconButtonProps) {
       role="button"
       focusable={props.focusable}
       disabled={props.disabled}
-      onPress={props.disabled ? undefined : props.onPress}
+      onPress={props.disabled || props.onPress === undefined
+        ? undefined
+        : ripple.wrapOnPress(props.onPress)}
       accessibilityLabel={props.accessibilityLabel ?? (props.tooltip || undefined)}
       accessibilityState={iconButtonAccessibilityState({
         selected: props.selected,
@@ -121,7 +123,6 @@ export function IconButton(props: IconButtonProps) {
       hitSlop={hitSlopForTarget(visualSize().width, visualSize().height)}
       testID={props.testID}
       {...gesture}
-      android={ripple.android(ink.layer())}
       class={props.class}
       style={faceStyle()}
       hoverStyle={{

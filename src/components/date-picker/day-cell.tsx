@@ -18,7 +18,7 @@ import { createRipple } from '../../foundation/ripple'
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
-import { datePickerDayColors, IS_ANDROID } from './data'
+import { datePickerDayColors } from './data'
 
 /** The day cell's spoken name: the complete date (accessibility.md §Screen reader verbalizations). */
 function dayAccessibilityLabel(iso: string): string {
@@ -79,7 +79,7 @@ export function DayCell(props: {
       onFocus={props.onFocus}
       onBlur={props.onBlur}
       onPress={props.enabled
-        ? () => props.onChange?.(props.iso)
+        ? ripple.wrapOnPress(() => props.onChange?.(props.iso))
         : undefined}
       accessibilityLabel={dayAccessibilityLabel(props.iso)}
       accessibilityState={{ selected: props.selected, disabled: !props.enabled }}
@@ -95,7 +95,6 @@ export function DayCell(props: {
       }}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
-      android={ripple.android(inkLayer())}
       style={[
         {
           width: size(),
@@ -120,9 +119,7 @@ export function DayCell(props: {
         backgroundColor: layered(date.focus.stateLayer.opacity(), colors().stateLayer.focus),
       }}
     >
-      {IS_ANDROID
-        ? null
-        : ripple.ink(inkLayer())}
+      {ripple.ink(inkLayer())}
       <Text
         // The cell already carries the full date name, so the bare number must not be a second stop.
         accessibilityElementsHidden

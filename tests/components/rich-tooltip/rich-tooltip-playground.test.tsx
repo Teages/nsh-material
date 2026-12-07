@@ -127,7 +127,7 @@ test('caret: every placement mounts its triangle, `none` stays bare, and it clea
   }
 })
 
-test('platform branches: android (native ripple) and web (ink + hover) open, act and dismiss without error', async () => {
+test('platforms: the action fires on android and the anchor press closes on web', async () => {
   const android = await openTooltips({ action: 'undo', trigger: 'controlled', open: true }, { platform: 'android' })
   await android.waitFor('id:subject-anchor-action')
   await android.press('id:subject-anchor-action')

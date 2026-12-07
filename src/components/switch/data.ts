@@ -38,7 +38,7 @@ export function switchColors(
   hoverLayerOpacity: number
   focusLayer: string
   focusLayerOpacity: number
-  /** The pressed row — the ink/Android-ripple input. */
+  /** The pressed row: the ink's input. */
   pressedLayer: string
   pressedLayerOpacity: number
 } {

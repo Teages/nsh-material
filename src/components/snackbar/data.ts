@@ -12,10 +12,7 @@
 import type { PressedLayer } from '../../foundation/ripple'
 import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 import type { SnackbarTokenContract } from './tokens'
-import { platform } from 'nsh'
 import { stateLayerBackground } from '../../foundation/style'
-
-export const IS_ANDROID = platform.os === 'android'
 
 export interface SnackbarColors {
   /** STATIC: the hover/focus composites blend the state layers into it. */

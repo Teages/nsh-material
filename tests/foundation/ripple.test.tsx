@@ -1,10 +1,9 @@
 /**
- * The ripple's surfaces a host can see: the native Android ripple's prop for a
- * pressed layer, the press point's move into the ink's frame, and the ink
- * layer's lifetime: the element `ink` returns is there from the first press
- * until the exit fade ends, a press during that fade restarts it rather than
- * adding a second one, and `wrapOnPress` starts it for an activation that has
- * no press down.
+ * The ripple's surfaces a host can see: the press point's move into the ink's
+ * frame, and the ink layer's lifetime: the element `ink` returns is there from
+ * the first press until the exit fade ends, a press during that fade restarts
+ * it rather than adding a second one, and `wrapOnPress` starts it for an
+ * activation that has no press down.
  *
  * Evidence boundary: the layer's PAINT (its origin, measured size, the wave,
  * the flat stand-in a platform without shader views draws) has no headless
@@ -80,17 +79,6 @@ const LAYER = { color: '#6750a4', opacity: 0.1 }
 function pastTap(): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, 900))
 }
-
-test('android: the pressed layer at its own opacity, over the host content', () => {
-  const ripple = createRipple()
-  // 0.1 × 255 = 25.5 → 26 = 0x1a.
-  expect(ripple.android({ color: '#6750a4', opacity: 0.1 }))
-    .toEqual({
-      ripple: { color: '#6750a41a', foreground: true },
-    })
-  // 0.38 × 255 = 96.9 → 97 = 0x61.
-  expect(ripple.android({ color: '#6750a4', opacity: 0.38 }).ripple.color).toBe('#6750a461')
-})
 
 test('inFrame: the local point moves into the ink frame, the page point does not', () => {
   const ripple = createRipple()

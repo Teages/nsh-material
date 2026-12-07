@@ -12,7 +12,7 @@
 import type { Bounds, ViewStyle } from 'nsh'
 import type { ButtonGroupModel } from './model'
 import type { ButtonGroupOption } from './types'
-import { platform, View } from 'nsh'
+import { View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -22,9 +22,6 @@ import { segmentGrow, segmentPosition } from './geometry'
 import { buttonGroupSegmentMask } from './layout'
 import { ButtonGroupSegmentContent } from './segment-content'
 import { ButtonGroupWeightShell } from './weight-shell'
-
-/** Android draws the native ripple; other platforms render the ink. */
-const IS_ANDROID = platform.os === 'android'
 
 /** One segment of the group: the action's chrome, content and press feedback. */
 export function ButtonGroupSegment(props: {
@@ -113,13 +110,12 @@ export function ButtonGroupSegment(props: {
         ripple.touchProps.onLayout(e)
         m.recordSize(index(), e.bounds)
       }}
-      onPress={() => {
-        if (disabled())
-          return
-        m.setPressed(null)
-        m.pressOption(option())
-      }}
-      android={ripple.android(inkLayer())}
+      onPress={disabled()
+        ? undefined
+        : ripple.wrapOnPress(() => {
+            m.setPressed(null)
+            m.pressOption(option())
+          })}
       style={[
         {
           // Shell modes fill the weight shell; a hug group's press replaces
@@ -155,10 +151,8 @@ export function ButtonGroupSegment(props: {
       }}
       activeStyle={mask(true)}
     >
-      {/* The pressed ink (non-Android), clipped by this segment's own frame. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(inkLayer())}
+      {/* The pressed ink, clipped by this segment's own frame. */}
+      {ripple.ink(inkLayer())}
       <View
         style={buttonGroupContentRow({
           leadingSpace: m.s().leadingSpace,

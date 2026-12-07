@@ -10,7 +10,7 @@
 
 import type { Motion, ViewRef } from 'nsh'
 import type { FabMenuModel } from './model'
-import { createMotion, platform, Text, View } from 'nsh'
+import { createMotion, Text, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget } from '../../foundation/style'
@@ -18,8 +18,6 @@ import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token
 import { fabMenuLayer } from './colors'
 import { createFabMenuAnchorGesture } from './gesture'
 import { fabMenuAnchorStyle, fabMenuShadowStyle } from './layout'
-
-const IS_ANDROID = platform.os === 'android'
 
 /** The anchor: the FAB while closed, the menu's close button while open. */
 export function FabMenuAnchor(props: {
@@ -78,7 +76,7 @@ export function FabMenuAnchor(props: {
       disabled={model.props.disabled}
       onPress={model.props.disabled
         ? undefined
-        : () => model.props.onChange?.(!model.props.open)}
+        : ripple.wrapOnPress(() => model.props.onChange?.(!model.props.open))}
       // Two labeling rules for one element: closed it is the FAB and describes
       // the menu it opens (the caller's `anchorLabel`); open it is the close
       // button, "Toggle menu". On the web it stays the FAB.
@@ -94,7 +92,6 @@ export function FabMenuAnchor(props: {
         ? `${model.props.testID}-fab`
         : undefined}
       {...gesture}
-      android={ripple.android(inkLayer())}
       hoverStyle={{
         backgroundColor: fabMenuLayer(model.anchorColors(), model.anchorLayerOpacity('hovered')),
         ...fabMenuShadowStyle(model.anchorShadow().hover),
@@ -113,10 +110,8 @@ export function FabMenuAnchor(props: {
         model.props.style,
       ]}
     >
-      {/* The pressed ink (non-Android), clipped by this view. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(inkLayer())}
+      {/* The pressed ink, clipped by this view. */}
+      {ripple.ink(inkLayer())}
       <View style={props.icon.style}>
         <Icon
           name="close"

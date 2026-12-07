@@ -1,6 +1,6 @@
 /**
  * A destination's state-layer overlay: the hover/focus alpha painted ON the indicator, the
- * keyboard focus ring, and the ported ink where the platform has no native ripple.
+ * keyboard focus ring, and the pressed ink.
  *
  * References:
  * - .agents/skills/material-design/references/components/navigation-bar/
@@ -14,11 +14,8 @@
 import type { ViewStyle } from 'nsh'
 import type { NavigationBarItemModel } from './item-model'
 
-import { platform, View } from 'nsh'
+import { View } from 'nsh'
 import { navigationBarFocusRing } from './layout'
-
-/** Android takes its pressed feedback from the native ripple; the ported ink renders elsewhere. */
-const IS_ANDROID = platform.os === 'android'
 
 export function NavigationBarStateLayer(props: {
   model: NavigationBarItemModel
@@ -50,9 +47,7 @@ export function NavigationBarStateLayer(props: {
         ...focusRingStyle(),
       }}
     >
-      {IS_ANDROID
-        ? null
-        : m.ripple.ink(m.colors().pressed)}
+      {m.ripple.ink(m.colors().pressed)}
     </View>
   )
 }
