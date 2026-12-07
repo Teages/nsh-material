@@ -17,6 +17,16 @@ import type { NavigationBarItemModel } from './item-model'
 import { View } from 'nsh'
 import { navigationBarFocusRing } from './layout'
 
+/** One state layer's fill: the whole overlay frame, transparent to input. */
+const STATE_LAYER_FRAME: ViewStyle = {
+  pointerEvents: 'none',
+  position: 'absolute',
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+}
+
 export function NavigationBarStateLayer(props: {
   model: NavigationBarItemModel
   /** The frame the layer covers: the item's pill box, or the reduced capsule. */
@@ -25,33 +35,53 @@ export function NavigationBarStateLayer(props: {
   const m = props.model
   /**
    * The ring sits on the indicator overlay so it follows the pill, not the item's
-   * wider box: an overlay frame cannot carry `focusVisibleStyle`, so the item's
-   * `focused` signal is the gate.
+   * wider box: an overlay frame cannot carry `focusVisibleStyle`, so the cell's
+   * `group/md-nav-bar-item` is the host that decides.
    *
-   * FIXME(nsh): a press that focuses the item draws this ring and the overlay colour
-   * (`overlayColor()` in item-model.ts) although neither is the keyboard's cue. Both
-   * can move to `focusVisibleStyle` once a frame that is no focus stop can read
-   * focus-visible (`group-focus-visible:` / `focusVisibleWithinStyle`).
+   * NOTE: the indicator overlay is no focus stop: the item cell's group/md-nav-bar-item gates
+   * both the ring and the focus layer on focus-visible. Null while the item is disabled or the
+   * set publishes no ring rows.
    */
-  const focusRingStyle = () => {
-    const ring = m.ring()
-    if (!m.focused() || m.disabled() || ring === null)
-      return {}
-    return navigationBarFocusRing(ring)
+  const ring = () => {
+    const rows = m.ring()
+    return m.disabled() || rows === null
+      ? null
+      : navigationBarFocusRing(rows)
   }
   return (
     <View
       onLayout={m.ripple.touchProps.onLayout}
+      class={ring() === null
+        ? 'outline-none'
+        : 'outline-none group-focus-visible/md-nav-bar-item:outline-solid'}
       style={{
         pointerEvents: 'none',
         position: 'absolute',
         overflow: 'hidden',
-        backgroundColor: m.overlayColor(),
         ...props.frame(),
-        // eslint-disable-next-line no-restricted-syntax -- the indicator overlay is no focus stop, so the ring rides the item's `focused` signal
-        ...focusRingStyle(),
+        ...(ring() ?? {}),
       }}
     >
+      {/* The state layers sit ON the indicator (specs §States): focus wins over hover, so the
+          hover layer steps aside while the item's focus shows. A disabled item paints neither. */}
+      <View
+        class="opacity-0 group-hover/md-nav-bar-item:opacity-100 group-focus-visible/md-nav-bar-item:opacity-0"
+        style={{
+          ...STATE_LAYER_FRAME,
+          backgroundColor: m.disabled()
+            ? 'transparent'
+            : m.colors().hoverOverlay,
+        }}
+      />
+      <View
+        class="opacity-0 group-focus-visible/md-nav-bar-item:opacity-100"
+        style={{
+          ...STATE_LAYER_FRAME,
+          backgroundColor: m.disabled()
+            ? 'transparent'
+            : m.colors().focusOverlay,
+        }}
+      />
       {m.ripple.ink(m.colors().pressed)}
     </View>
   )

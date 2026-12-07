@@ -172,7 +172,14 @@ export function navigationBarBadgeStyle(input: {
   }
 }
 
-/** The indicator's focus ring: the set's thickness, colour and offset as an outline. */
+/**
+ * The indicator's focus ring: the set's thickness, colour and offset as an outline.
+ *
+ * NOTE: no `outlineStyle` here. The indicator overlay is no focus stop, so the ring follows the
+ * item cell's `focus-visible` through the `group-focus-visible/md-nav-bar-item:` class, and its
+ * resting `outline-none` is the one switch: the inline width, colour and offset paint only while
+ * a class says the outline is solid.
+ */
 export function navigationBarFocusRing(input: {
   thickness: number
   color: string
@@ -182,6 +189,5 @@ export function navigationBarFocusRing(input: {
     outlineWidth: input.thickness,
     outlineColor: input.color,
     outlineOffset: input.offset,
-    outlineStyle: 'solid' as const,
   }
 }

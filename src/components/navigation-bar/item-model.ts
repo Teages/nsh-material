@@ -1,5 +1,5 @@
 /**
- * A destination cell's reactive read model: the focus/hover signals, the selection indicator's
+ * A destination cell's reactive read model: the selection indicator's
  * animated pair and every read over props and tokens they are combined with. Every member is a
  * closure over the SAME props object — the cell body runs once, so a style expression is where a
  * read becomes a dependency. Placement math stays out: each render layer calls `./layout` with
@@ -20,7 +20,7 @@ import type { NavigationBarBaselineTokenContract } from './baseline-tokens'
 import type { NavigationBarTokenContract } from './tokens'
 import type { NavigationBarItem } from './types'
 
-import { computed, createAnimatedValue, effect, signal } from 'nsh'
+import { computed, createAnimatedValue, effect } from 'nsh'
 import { springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { cornerRadiusFrom } from '../../foundation/token/read'
@@ -50,8 +50,6 @@ export function createNavigationBarItemModel(
   const { tokens, baselineTokens, md } = deps
   const item = props.item
   const ripple = createRipple()
-  const focused = signal(false)
-  const hovered = signal(false)
 
   const baseline = () => props.variant === 'baseline'
   const active = () => props.value() === item().id
@@ -134,15 +132,6 @@ export function createNavigationBarItemModel(
     : (horizontal()
         ? tokens.item.horizontal.labelText.type()
         : tokens.item.vertical.labelText.type())
-  /** The state layer's own alpha, drawn ON the indicator (specs §States): focus wins over hover. */
-  const overlayColor = () => {
-    if (disabled() || (!hovered() && !focused()))
-      return 'transparent'
-    const paint = colors()
-    return focused()
-      ? paint.focusOverlay
-      : paint.hoverOverlay
-  }
   /**
    * NOTE: the flexible set publishes no `focus.indicator` row, so its ring reads the sys rows
    * outside the indicator; the baseline set reads its own inset row.
@@ -170,8 +159,6 @@ export function createNavigationBarItemModel(
     props,
     item,
     ripple,
-    focused,
-    hovered,
     expand,
     appear,
     active,
@@ -190,7 +177,6 @@ export function createNavigationBarItemModel(
     horizontalPillPadding,
     verticalPadding,
     labelType,
-    overlayColor,
     ring,
   }
 }

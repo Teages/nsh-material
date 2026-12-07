@@ -18,14 +18,31 @@ import { CHECKBOX_DASH } from './geometry'
 const ROW_HEIGHT = 48
 const LABEL_GAP = 8
 
-/** The `focus.indicator.*` ring as an outline outside the 40dp state layer. */
-export function checkboxFocusIndicator(ring: CheckboxFocusRing | null): ViewStyle {
+/**
+ * The `focus.indicator.*` ring as an outline outside the 40dp state layer.
+ *
+ * NOTE: no `outlineStyle` here. The labelled row's projected circle is no focus stop, so its ring
+ * follows the row's `focus-visible` through the `group-focus-visible/md-checkbox:` class, and its
+ * resting `outline-none` is the one switch: the inline width, colour and offset paint only while
+ * a class says the outline is solid.
+ */
+export function checkboxFocusRing(ring: CheckboxFocusRing | null): ViewStyle | null {
   if (ring === null || ring.thickness <= 0)
-    return { outlineStyle: 'none', outlineWidth: 0 }
+    return null
   return {
     outlineWidth: ring.thickness,
     outlineColor: ring.color,
     outlineOffset: ring.offset,
+  }
+}
+
+/** The ring as a self-switching outline: the host is the focus stop, so `focusVisibleStyle` opens it. */
+export function checkboxFocusIndicator(ring: CheckboxFocusRing | null): ViewStyle {
+  const outline = checkboxFocusRing(ring)
+  if (outline === null)
+    return { outlineStyle: 'none', outlineWidth: 0 }
+  return {
+    ...outline,
     outlineStyle: 'solid',
   }
 }

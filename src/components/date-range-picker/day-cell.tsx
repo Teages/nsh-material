@@ -12,7 +12,7 @@ import type { ViewRef, ViewStyle } from 'nsh'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { DateRangePickerTokenContract } from './tokens'
 
-import { computed, signal, Text, View } from 'nsh'
+import { computed, Text, View } from 'nsh'
 import { formatLongISO, isSelectableISO } from '../../foundation/calendar'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition, stateLayerBackground } from '../../foundation/style'
@@ -22,17 +22,24 @@ import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token
 import { dateRangePickerColors } from './data'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
 
-/** NOTE: no date-range-picker `focus.indicator` row exists; the ring reads the sys rows. */
-function rangeDayFocusRing(md: BaseTheme): ViewStyle {
+/**
+ * The cell's focus ring: the sys `focusIndicator` thickness and outer offset, in `secondary`.
+ *
+ * NOTE: no date-range-picker `focus.indicator` row exists; the ring reads the sys rows. No
+ * `outlineStyle` either: the projected circle is no focus stop, so the ring follows the 48dp
+ * box's `focus-visible` through the `group-focus-visible/md-range-day:` class, and its resting
+ * `outline-none` is the one switch: the inline width, colour and offset paint only while a class
+ * says the outline is solid.
+ */
+function rangeDayFocusRing(md: BaseTheme): ViewStyle | null {
   const thickness = md.sys.state.focusIndicator.thickness()
   const offset = md.sys.state.focusIndicator.outerOffset()
   if (thickness === null || offset === null)
-    return {}
+    return null
   return {
     outlineWidth: thickness,
     outlineColor: md.sys.color.secondary(),
     outlineOffset: offset,
-    outlineStyle: 'solid',
   }
 }
 
@@ -77,17 +84,16 @@ export function DayCell(props: {
   const cellSize = () => tokens.date.container.width()
   const cellHeight = () => tokens.date.container.height()
 
-  /**
-   * The 48dp box is the Tab stop; the 40dp circle inside it draws the ring. The signal mirrors the
-   * box's focus because that frame is no stop and so cannot read its own `focusVisibleStyle`.
-   */
-  const focused = signal(false)
-
   const startHit = computed(() => props.iso === props.start)
   const endHit = computed(() => props.iso === props.end)
   const band = computed(() => !startHit() && !endHit() && props.start !== undefined
     && props.end !== undefined && props.iso > props.start && props.iso < props.end)
   const enabled = computed(() => isSelectableISO(props.iso, props.min, props.max, props.disabledDates))
+
+  /** The ring's inline rows; null when the sys rows are unset or the day is disabled. */
+  const ring = () => (enabled()
+    ? rangeDayFocusRing(md)
+    : null)
 
   const colors = computed(() =>
     dateRangePickerColors(
@@ -136,14 +142,8 @@ export function DayCell(props: {
       ref={node => props.ref?.(node)}
       role="button"
       focusable={props.tabStop}
-      onFocus={() => {
-        focused.set(true)
-        props.onFocus?.()
-      }}
-      onBlur={() => {
-        focused.set(false)
-        props.onBlur?.()
-      }}
+      onFocus={() => props.onFocus?.()}
+      onBlur={() => props.onBlur?.()}
       disabled={!enabled()}
       onPress={enabled()
         ? ripple.wrapOnPress(() => props.onSelect(props.iso))
@@ -161,6 +161,9 @@ export function DayCell(props: {
       }}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
+      // The 48dp box is the Tab stop; the 40dp circle inside it draws the ring and the focus
+      // layer, so the box names the group they follow.
+      class="group/md-range-day"
       style={{
         width: props.boxWidth,
         height: props.boxHeight,
@@ -169,6 +172,9 @@ export function DayCell(props: {
       }}
     >
       <View
+        class={ring() === null
+          ? 'outline-none'
+          : 'outline-none group-focus-visible/md-range-day:outline-solid'}
         style={{
           width: cellSize(),
           height: cellHeight(),
@@ -184,18 +190,11 @@ export function DayCell(props: {
           transitionProperty: 'backgroundColor, borderColor',
           ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
           overflow: 'hidden',
-          // A projected circle, not a stop: it cannot carry `focusVisibleStyle`, so the
-          // box's `focused` signal stands in.
-          // FIXME(nsh): that signal follows any focus, so a press that focuses the box
-          // draws the ring although it is the keyboard's cue only (the layer below
-          // carries the same caveat). Move both to `focusVisibleStyle` once a frame that
-          // is no focus stop can read focus-visible (`group-focus-visible:` /
-          // `focusVisibleWithinStyle`).
-          ...(focused()
-            // eslint-disable-next-line no-restricted-syntax -- the projected circle is no focus stop, so the ring cannot live in `focusVisibleStyle`
-            ? rangeDayFocusRing(md)
-            : {}),
+          // The 40dp circle is no focus stop: the 48dp box's group/md-range-day gates the ring
+          // on focus-visible.
+          ...(ring() ?? {}),
         }}
+        // The circle, not the 48dp box, carries the state layer (androidx's 40dp state layer).
         hoverStyle={{
           backgroundColor: stateLayerBackground(
             colors().container,
@@ -203,19 +202,25 @@ export function DayCell(props: {
             tokens.date.hover.stateLayer.opacity(),
           ),
         }}
-        // The circle, not the 48dp box, carries the state layer (androidx's 40dp state layer).
-        // FIXME(nsh): `focus-within` follows any focus the box takes, so a press that
-        // focuses it draws the focus layer although it is the keyboard's cue only. It can
-        // move to a focus-visible channel once a frame that is no focus stop has one
-        // (`focusVisibleWithinStyle`).
-        focusWithinStyle={{
-          backgroundColor: stateLayerBackground(
-            colors().container,
-            colors().layer,
-            tokens.date.focus.stateLayer.opacity(),
-          ),
-        }}
       >
+        {/* The 40dp circle carries the keyboard-only focus layer via
+            group-focus-visible/md-range-day. */}
+        <View
+          class="opacity-0 group-focus-visible/md-range-day:opacity-100"
+          style={{
+            pointerEvents: 'none',
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            backgroundColor: stateLayerBackground(
+              colors().container,
+              colors().layer,
+              tokens.date.focus.stateLayer.opacity(),
+            ),
+          }}
+        />
         {ripple.ink(inkLayer())}
         <Text style={[
           tokens.date.labelText.type(),

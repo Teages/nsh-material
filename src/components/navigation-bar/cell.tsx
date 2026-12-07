@@ -77,13 +77,9 @@ export function NavigationBarItemCell(props: NavigationBarItemCellProps) {
           m.ripple.touchProps.onPressDown(e)
       }}
       onPressUp={m.ripple.touchProps.onPressUp}
-      onMouseEnter={() => {
-        if (!m.disabled())
-          m.hovered.set(true)
-      }}
-      onMouseLeave={() => m.hovered.set(false)}
-      onFocus={() => m.focused.set(true)}
-      onBlur={() => m.focused.set(false)}
+      // The projected indicator overlay draws the ring and the focus layer, so the cell (the focus
+      // stop) names the group they follow.
+      class="group/md-nav-bar-item"
       style={{
         // Horizontal items keep their content width: flexShrink 0 stops a narrow bar
         // from clipping the label.

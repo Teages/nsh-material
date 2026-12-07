@@ -71,11 +71,11 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
             outlineWidth: m.colors().outlineWidth,
             outlineColor: m.colors().outline ?? undefined,
             container: m.colors().container ?? undefined,
-            // FIXME(nsh): `colors()` resolves its rows from the chip's own signals, so a
-            // press that focuses it still paints the focus outline colour and, for an
-            // elevated chip, the focus elevation here, and swaps the label and icon to
-            // their focus rows. The keyboard-only gate needs a focus-visible signal for
-            // these rows (a host's `focusVisibleStyle` cannot colour its children).
+            // FIXME(nsh): colors() reads the chip's focus signal on any focus, painting
+            // focus outline colour, elevated focus shadow, and label/icon tokens on
+            // pointer focus too. Needs a JS focus-visible flag/event from nsh
+            // (group-focus-visible/ cannot tint Canvas/Image icons or override reactive
+            // inline token styles).
             shadow: m.colors().elevation.boxShadow ?? undefined,
             paddingLeft: padding().left,
             paddingRight: padding().right,

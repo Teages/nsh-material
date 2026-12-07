@@ -13,7 +13,7 @@ import type { AnimatedNode, JSX, ViewRef } from 'nsh'
 import type { CarouselColors } from './colors'
 import type { CarouselItemContext } from './types'
 
-import { signal, View } from 'nsh'
+import { View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { withAlpha } from '../../foundation/style'
 import { carouselSlotMargin } from './layout'
@@ -47,9 +47,6 @@ export function CarouselItemFrame(props: {
 }) {
   const ripple = createRipple()
   const isSelected = () => props.selected() === props.index
-  // The state layer paints ABOVE the item content: the container blend sits under opaque media.
-  const hovered = signal(false)
-  const focused = signal(false)
   return (
     <View
       ref={node => props.nodeRef?.(node)}
@@ -57,16 +54,8 @@ export function CarouselItemFrame(props: {
       role="button"
       focusable={!props.disabled}
       accessibilityLabel={props.label}
-      onMouseEnter={() => hovered.set(true)}
-      onMouseLeave={() => hovered.set(false)}
-      onFocus={() => {
-        focused.set(true)
-        props.onFocus?.()
-      }}
-      onBlur={() => {
-        focused.set(false)
-        props.onBlur?.()
-      }}
+      onFocus={() => props.onFocus?.()}
+      onBlur={() => props.onBlur?.()}
       accessibilityState={{
         selected: isSelected(),
         disabled: props.disabled,
@@ -79,6 +68,9 @@ export function CarouselItemFrame(props: {
       onPressDown={ripple.touchProps.onPressDown}
       onPressUp={ripple.touchProps.onPressUp}
       onLayout={ripple.touchProps.onLayout}
+      // The state layers are projected inside the clipped frame, so the frame (the focus stop)
+      // names the group they follow.
+      class="group/md-carousel-item"
       style={{
         width: props.width,
         height: props.height,
@@ -116,8 +108,7 @@ export function CarouselItemFrame(props: {
       }}
       // The focus elevation, the with-outline variant's focus outline and the ring
       // all follow `focus-visible:`: the focus a press leaves behind draws none
-      // of them. The content state layer below still paints from the row's signal
-      // (see its FIXME).
+      // of them, and neither does the content state layer below (same group).
       focusVisibleStyle={{
         boxShadow: props.colors.focusShadow,
         ...(props.outlined
@@ -158,14 +149,12 @@ export function CarouselItemFrame(props: {
           parallax: props.parallax,
           alpha: props.alpha,
         })}
-        {/* The state layer sits above the media (an opaque fill would hide it); focus wins
-            over hover. FIXME(nsh): the layer paints from the row's signals, so a press
-            that focuses the item draws the focus layer too, although it is the
-            keyboard's cue only. It can move to `focusVisibleStyle` once a frame that is
-            no focus stop can read focus-visible (`group-focus-visible:` /
-            `focusVisibleWithinStyle`). */}
-        <If when={!props.disabled && (focused() || hovered())}>
+        {/* State layers sit above the media (an opaque fill would hide it) and follow the item's
+            group/md-carousel-item so focus-visible wins over hover. A disabled item paints
+            neither. */}
+        <If when={!props.disabled}>
           <View
+            class="opacity-0 group-hover/md-carousel-item:opacity-100 group-focus-visible/md-carousel-item:opacity-0"
             style={{
               pointerEvents: 'none',
               position: 'absolute',
@@ -173,14 +162,19 @@ export function CarouselItemFrame(props: {
               top: 0,
               width: '100%',
               height: '100%',
-              backgroundColor: withAlpha(
-                focused()
-                  ? props.colors.focusContent
-                  : props.colors.hoverContent,
-                focused()
-                  ? props.colors.focusOpacity
-                  : props.colors.hoverOpacity,
-              ),
+              backgroundColor: withAlpha(props.colors.hoverContent, props.colors.hoverOpacity),
+            }}
+          />
+          <View
+            class="opacity-0 group-focus-visible/md-carousel-item:opacity-100"
+            style={{
+              pointerEvents: 'none',
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: '100%',
+              height: '100%',
+              backgroundColor: withAlpha(props.colors.focusContent, props.colors.focusOpacity),
             }}
           />
         </If>

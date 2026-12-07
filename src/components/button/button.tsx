@@ -50,10 +50,10 @@ export function Button(props: ButtonProps) {
   const sz = tokens[BUTTON_SIZE_TOKENS[size]]
   const state = createInteractionState()
 
-  // FIXME(nsh): `interaction()` treats focus as a state whatever moved it, so a press
-  // that focuses the button still swaps the label and icon to their focus rows. The
-  // keyboard-only gate needs a focus-visible signal for these children (a host's
-  // `focusVisibleStyle` cannot colour them).
+  // FIXME(nsh): state.interaction() treats any focus as focused, swapping label and
+  // Canvas/Image icon tokens on pointer focus too. Needs a JS focus-visible flag/event
+  // from nsh (group-focus-visible/ cannot tint Canvas/Image icons or override reactive
+  // inline token styles).
   const colors = computed(() =>
     buttonColors(
       props.variant ?? 'filled',

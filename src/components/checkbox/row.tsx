@@ -12,13 +12,20 @@ import type { CheckboxModel } from './model'
 import { Text, View } from 'nsh'
 import { CheckboxBox } from './box'
 import { createCheckboxHoverFocus, createCheckboxRowPress } from './gesture'
-import { checkboxCircleFrame, checkboxFocusIndicator, checkboxRowFrame } from './layout'
+import { checkboxCircleFrame, checkboxFocusRing, checkboxRowFrame } from './layout'
 
 /** The hub makes the label part of the target, so the row is ONE control. */
 export function CheckboxRow(props: { model: CheckboxModel }) {
   const m = props.model
   const hoverFocus = createCheckboxHoverFocus(m)
   const press = createCheckboxRowPress(m)
+  /**
+   * The ring's inline rows: the row's `focus-visible` class opens the outline, and a disabled row
+   * draws none. NOTE: no `outlineStyle` here, so the class is the only switch.
+   */
+  const ring = () => (m.props.disabled
+    ? null
+    : checkboxFocusRing(m.focusRing()))
   return (
     <View
       role="checkbox"
@@ -33,7 +40,9 @@ export function CheckboxRow(props: { model: CheckboxModel }) {
       {...hoverFocus}
       onPressDown={press.onPressDown}
       onPressUp={press.onPressUp}
-      class={m.props.class}
+      class={m.props.class
+        ? `group/md-checkbox ${m.props.class}`
+        : 'group/md-checkbox'}
       style={[
         checkboxRowFrame(),
         m.props.style,
@@ -42,20 +51,16 @@ export function CheckboxRow(props: { model: CheckboxModel }) {
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
+        class={ring() === null
+          ? 'outline-none'
+          : 'outline-none group-focus-visible/md-checkbox:outline-solid'}
         style={[
           checkboxCircleFrame(m.layerSize(), m.layerShape()),
           {
             backgroundColor: m.rowLayer(),
-            // A projected frame, not a stop: it cannot carry
-            // `focusVisibleStyle`, so the control's `focused` gate stands in.
-            // FIXME(nsh): that gate lets a press's focus draw the ring too, which is the
-            // keyboard's cue only. Move it to `focusVisibleStyle` once a frame that is no
-            // focus stop can read focus-visible (`group-focus-visible:` /
-            // `focusVisibleWithinStyle`).
-            ...(m.focused() && !m.props.disabled
-              // eslint-disable-next-line no-restricted-syntax -- the projected circle is no focus stop, so the ring cannot live in `focusVisibleStyle`
-              ? checkboxFocusIndicator(m.focusRing())
-              : { outlineStyle: 'none' as const }),
+            // The projected circle is no focus stop: the row's group/md-checkbox turns the
+            // outline solid on focus-visible.
+            ...(ring() ?? {}),
           },
         ]}
       >

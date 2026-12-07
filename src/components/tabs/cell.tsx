@@ -54,10 +54,10 @@ export function TabCell(props: {
   }
 
   // Every color the cell touches, folded into one reactive read.
-  // FIXME(nsh): `interaction` reads the cell's `focused` signal, so a press that
-  // focuses a tab still swaps the label, icon and badge to their focus rows. The
-  // keyboard-only gate needs a focus-visible signal for these children (a host's
-  // `focusVisibleStyle` cannot colour them).
+  // FIXME(nsh): interaction reads the cell's focused signal on any focus, swapping
+  // label, Canvas/Image icon and badge tokens on pointer focus too. Needs a JS
+  // focus-visible flag/event from nsh (group-focus-visible/ cannot tint Canvas/Image
+  // icons or override reactive inline token styles).
   const colors = computed(() =>
     tabColors(
       model.variant(),

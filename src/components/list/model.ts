@@ -49,10 +49,10 @@ export function createListItemModel(
   const hovered = signal(false)
   const focused = signal(false)
   const pressed = signal(false)
-  // FIXME(nsh): `interaction` treats focus as a state whatever moved it, so a press
-  // that focuses a row still swaps the headline, supporting text and icons to their
-  // focus rows. The keyboard-only gate needs a focus-visible signal for these children
-  // (a host's `focusVisibleStyle` cannot colour them).
+  // FIXME(nsh): interaction treats any focus as focused, swapping headline, supporting
+  // text and Canvas/Image icon tokens on pointer focus too. Needs a JS focus-visible
+  // flag/event from nsh (group-focus-visible/ cannot tint Canvas/Image icons or
+  // override reactive inline token styles).
   const interaction = () =>
     props.disabled
       ? 'rest'
