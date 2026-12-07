@@ -14,4 +14,11 @@ default bar (`SliderThumb`) with an icon.
 
 The `thumb` and `track` slots replace the default layers, and each receives the
 live `SliderState` (both values, the handle's fraction, dragged/focused/
-disabled, orientation). The anchor positioning stays the component's.
+disabled, orientation). The anchor positioning stays the component's. A `thumb`
+slot draws the whole thumb, its keyboard focus ring included: M3 specs a ring
+for the default handle only, so the component paints none inside the slot, in
+single and range mode alike. In range mode the slot sits beside the thumb's
+accessibility box rather than inside it, so `state.focused` is its only focus
+channel there and reads a pointer focus as a keyboard one (nsh has no JS
+focus-visible signal); in single mode the root's `group/md-slider` reaches the
+slot, so `group-focus-visible/md-slider:` can gate a keyboard-only ring.

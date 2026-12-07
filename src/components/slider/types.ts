@@ -66,7 +66,16 @@ export interface SliderProps {
   orientation?: SliderOrientation
   /** Vertical direction: false (default) is the hub's zero-at-the-bottom; true is androidx's top-min. */
   topToBottom?: boolean
-  /** The thumb slot: replaces the default bar while the anchor positioning stays the component's. */
+  /**
+   * The thumb slot: replaces the default bar while the anchor positioning stays the component's.
+   * The slot owns that thumb's whole drawing, its keyboard focus ring included: M3 specs a ring
+   * for the default handle only, so the component paints none inside the slot, single and range
+   * mode alike. Range mode renders the slot beside the thumb's a11y stop, not inside it, so
+   * `state.focused` is its only focus channel there, and a pointer focus reads the same as a
+   * keyboard one (nsh exposes no JS focus-visible signal); single mode's slot sits under the
+   * root's `group/md-slider`, where `group-focus-visible/md-slider:` still gates a keyboard-only
+   * ring.
+   */
   thumb?: (state: SliderState) => JSX.Element
   /** The track slot: replaces the whole default track layer; the element fills the root's box. */
   track?: (state: SliderState) => JSX.Element

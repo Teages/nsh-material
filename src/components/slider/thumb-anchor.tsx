@@ -1,6 +1,8 @@
 /**
  * The anchor a `thumb` slot is placed at: the caller's element centred on the handle position,
- * with `pointerEvents: 'none'` so every tap-seek and drag stays on the root.
+ * with `pointerEvents: 'none'` so every tap-seek and drag stays on the root. The anchor is no
+ * focus stop and draws no ring: the slot owns the whole thumb drawing, its keyboard focus ring
+ * included, which is why nothing here mirrors the default handle's ring.
  *
  * References:
  * - .agents/skills/material-design/references/components/sliders/{specs,guidelines}.md

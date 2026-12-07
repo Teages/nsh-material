@@ -122,8 +122,12 @@ export function SliderThumbA11y(props: {
         justifyContent: 'center',
       }}
     >
-      {/* A default handle's ring, on the resting bar's cross-section; a caller's `thumb` art is
-          its own drawing and gets none. Decorative: the box itself reports the value. */}
+      {/* A default handle's ring, on the resting bar's cross-section. A caller's `thumb` slot draws
+          the whole thumb, its keyboard focus ring included, so no ring is painted inside the slot:
+          M3 specs a ring for the default handle only. The slot also sits beside this box rather
+          than inside it, out of `group/md-slider-thumb`'s reach, so `state.focused` is its only
+          focus channel here and a pointer focus reads the same as a keyboard one.
+          Decorative: the box itself reports the value. */}
       {m.props.thumb === undefined
         ? (
             <View
