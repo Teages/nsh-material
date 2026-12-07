@@ -1,6 +1,5 @@
 /**
- * MenuItem's pointer input: hover, focus, press and the ink's touch stream, plus the
- * native ripple's per-state colour.
+ * MenuItem's hover, focus and press handlers, including the ink's touch stream.
  *
  * References:
  * - .agents/skills/material-design/references/components/menus/
@@ -19,7 +18,7 @@ export function createMenuItemGesture(
   ripple: ReturnType<typeof createRipple>,
 ) {
   const m = model
-  const handlers = {
+  return {
     onMouseEnter: () => {
       if (!m.props.disabled)
         m.hovered.set(true)
@@ -37,6 +36,8 @@ export function createMenuItemGesture(
       m.focused.set(false)
       m.menuCtx.setFocus(false)
     },
+    // The ink's touch origin; the ripple itself ignores it on Android, where
+    // the press starts it.
     onTouchStart: (e: GestureResponderEvent) => {
       if (!m.props.disabled)
         ripple.touchProps.onTouchStart(e)
@@ -55,12 +56,6 @@ export function createMenuItemGesture(
       ripple.touchProps.onLayout({ bounds })
       m.props.onLayout?.({ bounds })
     },
-  }
-
-  return {
-    handlers,
-    /** The Android ripple reads the PRESSED row's state layer. */
-    androidRipple: () => ripple.android(m.colors().pressed),
   }
 }
 

@@ -1,60 +1,93 @@
 /**
- * A cross-platform Material ink ripple — the M3 Expressive press wave (the
- * port of Android's expressive patterned ripple to nsh's non-Android
- * platforms, replacing the former solid-circle ink that modeled
- * material-web's <md-ripple>) — and where a host wires its pressed feedback:
- * the native `android.ripple` on Android, this ink everywhere else.
+ * A cross-platform Material ink ripple: the M3 Expressive press wave (the
+ * port of Android's expressive patterned ripple). Hosts use the native
+ * `android.ripple` on Android by default and this ink everywhere else.
  *
  * WHY: M3 renders the PRESSED state as ink from the press point (Android:
- * RippleDrawable — the expressive patterned style is the platform default
+ * RippleDrawable, whose expressive patterned style is the platform default
  * since API 36). nsh exposes the native ripple only through `android.ripple`,
- * so this module reproduces the wave everywhere else with ONE animated
+ * so this module reproduces the wave with ONE animated
  * progress value plus a noise-phase value, and a GPU shader that derives
  * every visual from them: the full patterned ripple of AOSP's
  * RippleShader (soft wave + sparkle/turbulence noise).
  *
- * References (AOSP, API 36–37.2 — identical for this tier):
- * - graphics/drawable/RippleAnimationSession.java — enter 450 ms on
+ * References (AOSP, API 36 to 37.2, identical for this tier):
+ * - graphics/drawable/RippleAnimationSession.java: enter 450 ms on
  *   fast-out-slow-in (0.4, 0, 0.2, 1) to progress 0.5 and hold; exit
  *   0.5 → 1 over 375 ms linear, delayed by the enter remainder (a tap
  *   lasts ~825 ms); the noise loop advances 1 phase unit per 214 ms and
  *   only matters while the sparkle layer is visible (progress < 0.5), so
  *   the driver stops with the enter.
- * - graphics/drawable/RippleShader.java — progress mapping: the center
+ * - graphics/drawable/RippleShader.java: progress mapping. The center
  *   migrates from the touch to the bounds center (saturate(p × 2)); the
- *   radius grows 2.3 × half-diagonal × p; the alpha rises over p 0–0.13
- *   and decays 0.4–1.0; the edge is a wide soft gradient
- *   (smoothstep 0.5r–1.5r), not a 1–2 px border.
- * - graphics/drawable/RippleDrawable.java — STYLE_PATTERNED default.
+ *   radius grows 2.3 × half-diagonal × p; the alpha rises over p 0 to 0.13
+ *   and decays 0.4 to 1.0; the edge is a wide soft gradient
+ *   (smoothstep 0.5r to 1.5r), not a 1 to 2 px border.
+ * - graphics/drawable/RippleDrawable.java: STYLE_PATTERNED default.
  *
- * ORIGIN resolution, in priority order (unchanged):
- * 1. the touch position (`onTouchStart` — engine-verified to report
+ * ORIGIN resolution, in priority order:
+ * 1. the touch position (`onTouchStart`, engine-verified to report
  *    host-relative coordinates even when the finger is over a child
- *    label);
- * 2. the press point itself (`onPressDown`'s PressEvent.position — nsh
+ *    label; Android skips it, see ANDROID below);
+ * 2. the press point itself (`onPressDown`'s PressEvent.position: nsh
  *    0.4 carries the pointer position on every View press handler, "on
  *    backends that know it"; a mouse press lands here);
- * 3. the host's center (a press without a pointer — a keyboard or an
- *    accessibility activation — which `isPointerPress` tells by its page
+ * 3. the host's center (a press without a pointer, a keyboard or an
+ *    accessibility activation, which `isPointerPress` tells by its page
  *    point).
+ *
+ * ANDROID starts the ink on `onPressDown` alone. A touch down reports at
+ * once, even inside a scroll view, before Android has recognized a press;
+ * inside a scroll view the press down is posted after its tap timeout
+ * instead, and a release that comes sooner sends it just before the press
+ * up. A scroll that takes the touch before that timeout cancels the press
+ * down, and it sends no press up either, so an ink started from
+ * `onTouchStart` would sit at its held wave; a scroll that takes it later
+ * has already sent the press down and ends it with a press up. Every ink
+ * `onPressDown` starts therefore has a press up to end it.
+ *
+ * LIFETIME: the layer joins the tree on the first press and leaves it when
+ * the exit fade ends, EXIT_MS after the fade starts (an app timer, like the
+ * wait before it), and a host that goes away sooner takes the pending timer
+ * with it. An idle host therefore holds no shader frame, and on Android no
+ * shader bitmap, texture or staging buffer. A press during a fade restarts
+ * that one layer at its own origin.
+ *
+ * NO SHADER: where the platform draws no shader views (shadersAvailable() is
+ * false), the wave is replaced by a flat layer in the same pressed color and
+ * opacity, which stays as long as the wave would.
+ *
+ * ACTIVATION: hosts wrap their `onPress` with `wrapOnPress`, which matches the
+ * activation against the ink in flight. A pointer activation (a mouse click, a
+ * finger's tap) is its own press down's: a press down with a pointer started
+ * that ink, so the activation adds no second pulse. A pointerless activation
+ * (a keyboard, TalkBack, Android's `performClick`) matches a press down
+ * without a pointer, which is what the web reports for a focused control
+ * through `pressIn`. One press down matches one activation: the second
+ * activation during the same fade pulses on its own and holds the layer past
+ * the first press's deadline. An activation that matches nothing pulses from
+ * the host's center: Android's keyboard on a fresh host, a pointerless
+ * activation after a press down a scroll cancelled, and a press that carries a
+ * pointer where no press down came before it. `wrapOnPress` always calls the
+ * host's handler.
  *
  * REDUCED MOTION: the expansion lands at once (progress set to 0.5) and
  * the exit fade keeps playing (foundation/motion's policy); the noise
  * phase freezes at its seed (a decorative loop, not essential feedback).
  *
- * NOISE PHASE: an animated UNIFORM reseeded per press, not `nsh.time` —
- * a shader reading `nsh.time` is marked animated and redraws every frame
- * for its whole life, while the uniform only invalidates while the enter
- * animates (an idle or held layer is static, so nothing repaints).
+ * NOISE PHASE: an animated UNIFORM reseeded per press, not `nsh.time`,
+ * because a shader reading `nsh.time` is marked animated and redraws every
+ * frame for its whole life, while the uniform only invalidates while the
+ * enter animates (an idle or held layer is static, so nothing repaints).
  *
  * CLIPPING is the host's job: give the host `overflow: "hidden"` (its
- * borderRadius — animated or not — then clips the ink); this layer never
- * clips on its own so it cannot fall out of step with a press shape-morph. A
- * host that must not clip its own content passes `ink`'s `clip` frame instead,
+ * borderRadius, animated or not, then clips the ink); this layer never clips
+ * on its own so it cannot fall out of step with a press shape-morph. A host
+ * that must not clip its own content passes `ink`'s `clip` frame instead,
  * and the ink is clipped by that frame.
  *
  * ALPHA: the shader outputs straight alpha (the engine premultiplies);
- * the peak is the host's pressed state layer — the layer's own color at the
+ * the peak is the host's pressed state layer, the layer's own color at the
  * opacity its pressed row carries, the same row the native ripple takes. A
  * theme override of that row therefore reaches the pressed feedback on every
  * platform.
@@ -75,8 +108,8 @@
  *
  * The host passes ONE pressed layer: `android` paints it as the native ripple
  * (the prop is Android-only, inert elsewhere) and `ink` paints the same layer
- * and renders nothing on Android — so a host's pressed feedback is one call
- * site and one value, and a theme override of the pressed row moves both.
+ * and skips Android by default. A host that uses ink on Android opts in
+ * with `inkOnAndroid` and omits the native ripple prop.
  *
  * A host whose border box is larger than the box the ink draws in (the web
  * 48dp target, grown because `hitSlop` never grows `elementFromPoint`) takes
@@ -86,12 +119,15 @@
  */
 
 import type { Bounds, GestureResponderEvent, JSX, PressEvent, ViewStyle } from 'nsh'
-import { Animated, createAnimatedValue, Easing, platform, reduceMotion, Shader, signal, View } from 'nsh'
+import { Animated, cleanup, createAnimatedValue, Easing, platform, reduceMotion, Shader, shadersAvailable, signal, View } from 'nsh'
 import { timingTo } from './motion'
 import { isPointerPress } from './press'
 import { withAlpha } from './style'
 
-/** Android's pressed feedback is the native ripple; the other platforms render the ink. */
+/**
+ * Android: no ink on `onTouchStart` (see ANDROID in the header), and ink only
+ * for a host that opted out of the native ripple.
+ */
 const IS_ANDROID = platform.os === 'android'
 /** Enter duration (ms): progress 0 → 0.5 (AOSP RippleAnimationSession). */
 const ENTER_MS = 450
@@ -255,12 +291,15 @@ export interface RippleApi {
    * onMouseEnter/onFocus handlers, not these; compose by wrapping).
    */
   touchProps: {
+    /** The ink's origin where a touch reports it before a press; a no-op on Android. */
     onTouchStart: (e: GestureResponderEvent) => void
     /**
-     * A press began, with the pointer position where the backend reports
-     * it (the touch path has usually started the ink already; the press
-     * point covers a mouse). Wrappers must thread the event through — the
-     * parameter is deliberately required so a bare call cannot compile.
+     * A press began, with the pointer position where the backend reports it,
+     * or at the host's center when the press carries none (the web's keyboard
+     * press). The press is the ink's start on Android and for a mouse; a touch
+     * elsewhere has usually started it already. Wrappers must thread the event
+     * through, as the parameter is deliberately required so a bare call cannot
+     * compile.
      */
     onPressDown: (e: PressEvent) => void
     /** The press ended (released, moved away or cancelled): fade the ink. */
@@ -272,11 +311,22 @@ export interface RippleApi {
    * The ink overlay element — render it as the FIRST child of the host,
    * under the content. `layer` is the host's pressed state layer: its color at
    * the pressed row's opacity (see ALPHA above). Null until the first press
-   * mounts the layer, and null on Android, where the native ripple is the
-   * pressed feedback. `clip` wraps it in a clipping view that is in the tree
-   * from mount (a host that cannot clip its own content).
+   * mounts the layer, and null again once the exit fade ends. On Android it
+   * also needs the `inkOnAndroid` opt-in. `clip` wraps it in a clipping view
+   * that is in the tree from mount (a host that cannot clip its own content).
    */
   ink: (layer: PressedLayer, clip?: ViewStyle) => JSX.Element
+  /**
+   * The host's `onPress`, wrapped: an activation that no press down of its own
+   * kind started (a keyboard or TalkBack press on a fresh host, a press whose
+   * press down a scroll cancelled, a press with no press down before it, a
+   * second activation after the press down's own) pulses the ink from the
+   * host's center and then runs `handler`. An activation its press down started
+   * (a mouse or finger click by its pointer press down, the web's keyboard by
+   * its pointerless one) adds no second pulse, and consumes that match, so the
+   * next activation pulses again. `handler` runs in every case.
+   */
+  wrapOnPress: (handler: (e: PressEvent) => void) => (e: PressEvent) => void
   /**
    * Android's native ripple for a pressed layer, as the host's `android`
    * prop: the layer's color at its own opacity, over the host's content.
@@ -313,17 +363,24 @@ function pressInFrame(e: PressEvent, inset: { x: number, y: number }): PressEven
 }
 
 /**
+ * What started the ink layer in flight: a press down with a pointer, one
+ * without, or an activation's own center pulse (which no press down started).
+ */
+type InkStart = 'pointer' | 'pointerless' | 'activation'
+
+/**
  * Creates one ink ripple. One instance per host view (the returned
  * handlers and element share its state); a new press while an ink fades
  * restarts it at the new origin.
  */
-export function createRipple(): RippleApi {
+export function createRipple(options: { inkOnAndroid?: boolean } = {}): RippleApi {
   // The ink origin in host coordinates (null until the first press).
   const origin = signal<{ x: number, y: number } | null>(null)
   // The host's last measured size (for the half-diagonal and center).
   const size = signal<{ width: number, height: number }>({ width: 48, height: 48 })
-  // Whether the shader layer is in the tree (mounts on the first press).
-  const mounted = signal(false)
+  // Whether the ink layer is in the tree: from the first press until the
+  // exit fade ends (so an idle host holds no shader frame).
+  const active = signal(false)
   // The single driver: 0 → 0.5 on press (hold), 0.5 → 1 on release.
   const progress = createAnimatedValue(0)
   // The sparkle/turbulence phase (AOSP noisePhase): reseeded per press,
@@ -332,19 +389,39 @@ export function createRipple(): RippleApi {
   const phase = createAnimatedValue(0)
   let enterAt = 0
   // Increments on every press: a pending exit timeout from an older press
-  // must not fire its fade into the newer one.
+  // must not fire its fade, nor its unmount, into the newer one.
   let generation = 0
-  // The pending exit timer (cleared by the next press; a stale firing
-  // after unmount only animates a detached value, like any running exit).
+  // What started the ink in flight, cleared with it and spent by the
+  // activation it belongs to. An activation pulses unless a press down of its
+  // own kind started this ink: a pointer activation matches a press down with
+  // a pointer, a pointerless one (the keyboard, TalkBack) matches a press down
+  // without (the web presses a focused control through `pressIn`, which is
+  // that press down). A pulse matches neither, so the next activation pulses
+  // again, and neither does a press down a scroll cancelled, whatever the
+  // earlier press was.
+  let startedBy: InkStart | null = null
+  // The pending exit timer: the wait for the enter window, and the wait for
+  // the fade to complete (cleared by the next press, which restarts the
+  // layer).
   let exitTimer: ReturnType<typeof setTimeout> | null = null
+  // A host that goes away mid-tap (a menu row closing on its own activation)
+  // takes the pending fade with it, so nothing of this instance writes after
+  // disposal.
+  cleanup(() => {
+    if (exitTimer) {
+      clearTimeout(exitTimer)
+      exitTimer = null
+    }
+  })
 
-  const start = (x: number, y: number) => {
+  const start = (x: number, y: number, by: InkStart) => {
     generation++
     if (exitTimer) {
       clearTimeout(exitTimer)
       exitTimer = null
     }
-    mounted.set(true)
+    active.set(true)
+    startedBy = by
     origin.set({ x, y })
     enterAt = Date.now()
     // Restart owned by this press: setting the value stops any running
@@ -372,6 +449,16 @@ export function createRipple(): RippleApi {
       if (mine !== generation)
         return
       void Animated.timing(progress, { toValue: 1, duration: EXIT_MS, easing: Easing.linear }).start()
+      // The fade is the layer's last use: once it ends, the ink leaves the
+      // tree and its host releases the frame. The timer is an app timer for
+      // the same reason the wait below is one, at the fade's own length.
+      exitTimer = setTimeout(() => {
+        exitTimer = null
+        if (mine !== generation)
+          return
+        active.set(false)
+        startedBy = null
+      }, EXIT_MS)
     }
     const remaining = reduceMotion()
       ? 0
@@ -383,25 +470,49 @@ export function createRipple(): RippleApi {
   }
 
   const touchProps = {
-    onTouchStart: (e: GestureResponderEvent) => start(e.locationX, e.locationY),
+    // Android reports a touch down before it has recognized a press, and a
+    // scroll that takes the touch before its tap timeout sends neither a press
+    // down nor a press up: the ink starts on `onPressDown` there (ANDROID in
+    // the header).
+    onTouchStart: (e: GestureResponderEvent) => {
+      if (IS_ANDROID)
+        return
+      start(e.locationX, e.locationY, 'pointer')
+    },
     onPressDown: (e: PressEvent) => {
       const s = size()
-      const at = isPointerPress(e)
-        ? e.position
-        : { x: s.width / 2, y: s.height / 2 }
-      start(at.x, at.y)
+      if (isPointerPress(e)) {
+        start(e.position.x, e.position.y, 'pointer')
+        return
+      }
+      // A press down with no pointer (the web's keyboard press): the ink
+      // starts from the center, and the activation that follows matches it.
+      start(s.width / 2, s.height / 2, 'pointerless')
     },
     onPressUp: fade,
     onLayout: ({ bounds }: { bounds: Bounds }) => size.set({ width: bounds.size.width, height: bounds.size.height }),
   }
 
-  const ink = (layer: PressedLayer): JSX.Element => {
-    if (!mounted())
+  const paint = (layer: PressedLayer): JSX.Element => {
+    if (!active())
       return null
+    const s = size()
+    // No shader view to draw the wave with: the flat pressed layer stands in,
+    // in the same color and opacity, for the same time.
+    if (!shadersAvailable()) {
+      return (
+        <View
+          class="absolute inset-0"
+          style={{
+            pointerEvents: 'none',
+            backgroundColor: withAlpha(layer.color, layer.opacity),
+          }}
+        />
+      )
+    }
     // All reads are inside this JSX expression — reactive per press and
     // per layout.
     const o = origin()
-    const s = size()
     const x = o?.x ?? s.width / 2
     const y = o?.y ?? s.height / 2
     return (
@@ -428,6 +539,29 @@ export function createRipple(): RippleApi {
 
   return {
     touchProps,
+    wrapOnPress: handler => (e) => {
+      // An activation pulses from the host's center unless a press down of its
+      // own kind started the ink in flight: a pointer activation (a mouse or a
+      // finger click) is its press down's, a pointerless one is the web's
+      // pointerless press down's (Android's keyboard and TalkBack arrive with
+      // no press down at all, so they always pulse).
+      const own = isPointerPress(e)
+        ? 'pointer'
+        : 'pointerless'
+      const matches = active() && startedBy === own
+      if (matches) {
+        // The press down has had the activation it started the ink for, and
+        // that match is spent: a second activation during this fade is one of
+        // its own and pulses (the fade it already scheduled runs on).
+        startedBy = null
+      }
+      else {
+        const s = size()
+        start(s.width / 2, s.height / 2, 'activation')
+        fade()
+      }
+      handler(e)
+    },
     android: layer => ({
       ripple: {
         color: withAlpha(layer.color, layer.opacity),
@@ -435,13 +569,13 @@ export function createRipple(): RippleApi {
       },
     }),
     ink: (layer, clip) => {
-      if (IS_ANDROID)
+      if (IS_ANDROID && !options.inkOnAndroid)
         return null
-      // The clip frame is in the tree from mount, the shader joins it on the
+      // The clip frame is in the tree from mount, the layer joins it on the
       // first press.
       return clip
-        ? <View style={clip}>{ink(layer)}</View>
-        : ink(layer)
+        ? <View style={clip}>{paint(layer)}</View>
+        : paint(layer)
     },
     inFrame: inset => ({
       onTouchStart: (e) => {

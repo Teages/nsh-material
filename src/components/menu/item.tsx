@@ -17,7 +17,7 @@ import type { ListTokenContract } from '../list/tokens'
 import type { MenusTokenContract, MenuTokenContract } from './tokens'
 import type { MenuIcon, MenuItemProps } from './types'
 
-import { cleanup, platform, View } from 'nsh'
+import { cleanup, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
@@ -34,8 +34,6 @@ import { createMenuItemModel } from './item-model'
 import { MenuItemSubmenu } from './item-submenu'
 import { MENU_TOKEN_NAME, MENU_TOKENS, MENUS_TOKEN_NAME, MENUS_TOKENS } from './tokens'
 
-const IS_ANDROID = platform.os === 'android'
-
 /** The submenu glyph: the house 24-grid directional arrow. */
 const SUBMENU_ICON: IconName = 'arrow-forward'
 
@@ -50,7 +48,8 @@ function renderIconSlot(spec: MenuIcon | undefined, size: number, color: string)
 
 export function MenuItem(props: MenuItemProps) {
   const md = useMaterialTheme()
-  const ripple = createRipple()
+  // A native Android ripple also paints on focus. Menu ink starts on press.
+  const ripple = createRipple({ inkOnAndroid: true })
   const tokens = useCompTokens<MenuTokenContract>(MENU_TOKEN_NAME, MENU_TOKENS)
   const menus = useCompTokens<MenusTokenContract>(MENUS_TOKEN_NAME, MENUS_TOKENS)
   const listTokens = useCompTokens<ListTokenContract>('list', LIST_TOKENS)
@@ -70,7 +69,7 @@ export function MenuItem(props: MenuItemProps) {
 
   return (
     <View
-      {...gesture.handlers}
+      {...gesture}
       ref={model.setRowNode}
       focusable={model.menuCtx.isStop(model.row)}
       role={model.role()}
@@ -80,8 +79,7 @@ export function MenuItem(props: MenuItemProps) {
       disabled={props.disabled}
       onPress={props.disabled
         ? undefined
-        : () => model.activate()}
-      android={gesture.androidRipple()}
+        : ripple.wrapOnPress(() => model.activate())}
       class={props.class}
       style={[
         {
@@ -121,19 +119,14 @@ export function MenuItem(props: MenuItemProps) {
       hoverStyle={{
         backgroundColor: model.colors().hoverBackground,
       }}
-      // The focus state layer follows the keyboard focus (`focus:`); the ring is its
-      // keyboard cue (`focus-visible:`), so a row the open pass focuses after a press
-      // or a tap shows the layer and no ring.
-      focusStyle={{
+      // The focus layer and ring both follow `focus-visible:`. A pointer open
+      // still places focus on the first enabled row without drawing either cue.
+      focusVisibleStyle={{
         backgroundColor: model.colors().focusBackground,
+        ...menuFocusIndicator(tokens),
       }}
-      focusVisibleStyle={menuFocusIndicator(tokens)}
     >
-      {/* The pressed ink (non-Android), clipped by this row's frame; color =
-          the state layer's content color. */}
-      {IS_ANDROID
-        ? null
-        : ripple.ink(model.colors().pressed)}
+      {ripple.ink(model.colors().pressed)}
       {props.leading !== undefined
         ? (
             <View
