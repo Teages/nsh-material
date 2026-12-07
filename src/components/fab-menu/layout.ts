@@ -14,6 +14,16 @@ import { noTransitionWhenReduced } from '../../foundation/motion'
 import { springTransition } from '../../foundation/style'
 
 /** NOTE: no fab-menu `focus.indicator` row exists; the ring reads the sys rows. */
+// FIXME(nsh): a row ringed near the panel edge flips to the inset ring. The engine's
+// focus_ring.rs (:91-138) judges per clipping ancestor against the ancestor frame,
+// requiring the ring's outer edge (outlineWidth + outlineOffset, default 3 + 2 = 5dp)
+// to clear the boundary by >= 4.5dp (TOLERANCE 0.5) and never reading padding. The
+// Scroll inside this panel has 0 inset on all four sides and the outer wrapper below
+// adds `overflow: hidden`, so the first and last rows always flip inward. The M3
+// fab-menu states spec (specs.md:268) draws the outward ring, and the menu shares the
+// FAB's trailing edge anchor (specs.md:293-295); no padding is added here so that
+// alignment stays true. Keep `outerOffset()`: once the engine is fixed the outward
+// ring returns on its own.
 export function fabMenuFocusRing(md: BaseTheme): ViewStyle {
   const thickness = md.sys.state.focusIndicator.thickness()
   const offset = md.sys.state.focusIndicator.outerOffset()

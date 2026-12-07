@@ -25,6 +25,16 @@ export function FloatingToolbarScroller(props: {
   const m = props.model
 
   return (
+    // FIXME(nsh): with `overflow="scroll"` item rings flip to the inset ring. The pill's
+    // insets sit outside the Scroll (main axis floatingToolbarMainEndPad >= 11dp, cross
+    // axis 8dp), so the Scroll's own edges are 0 and the ring hits the Scroll boundary
+    // first. focus_ring.rs walks past `Kind::Scroll` without subtracting the scroll
+    // offset, then judges against the pill's `overflow: hidden` (layout.ts:151) with
+    // unscrolled coordinates, so even with the insets moved inside the ScrollRowBox a
+    // tail item scrolled into view still flips inward: half the toolbar outward, half
+    // inward. The M3 toolbars specs (specs.md:242-258) define toolbar buttons as icon
+    // buttons with the outward ring; keep `outerOffset()` and wait for the engine fix
+    // rather than hardening an `innerOffset`.
     <Scroll
       horizontal={m.horiz()}
       scrollbar={false}
