@@ -153,5 +153,3 @@ export function createScrollAreaModel(
     applyScroll,
   }
 }
-
-export type ScrollAreaModel = ReturnType<typeof createScrollAreaModel>

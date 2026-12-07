@@ -13,6 +13,7 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ButtonGroupShape } from './types'
 import { buttonGroupStandardRadius } from './geometry'
 
@@ -144,4 +145,23 @@ export function buttonGroupSegmentMask(input: ButtonGroupSegmentMaskInput): View
     input.rows,
     input.vertical,
   )
+}
+
+/**
+ * The keyboard focus ring a segment and the overflow trigger share: outward around
+ * the focused item's own box, so a `null` sys row draws none.
+ *
+ * NOTE: no button-group `focus.indicator` row exists; the ring reads the sys rows.
+ */
+export function buttonGroupFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
 }

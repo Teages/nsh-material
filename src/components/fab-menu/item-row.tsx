@@ -20,7 +20,7 @@ import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token
 import { fabMenuLayer, fabMenuRowShadow } from './colors'
 import { FAB_MENU_MIN_WIDTH } from './geometry'
 import { createFabMenuItemGesture } from './gesture'
-import { fabMenuItemStyle, fabMenuRowPaint } from './layout'
+import { fabMenuFocusRing, fabMenuItemStyle, fabMenuRowPaint } from './layout'
 import { FAB_MENU_ITEM_RISE, fabMenuItemDelay, fabMenuRevealHead } from './motion'
 import { FAB_MENU_DISABLED_CONTENT_OPACITY } from './tokens'
 
@@ -167,10 +167,15 @@ export function FabMenuItemRow(props: {
         layered(set().hovered.stateLayer.opacity()),
         shadowOf(set().hovered.container.elevation()),
       )}
-      focusStyle={fabMenuRowPaint(
-        layered(set().focused.stateLayer.opacity()),
-        shadowOf(set().focused.container.elevation()),
-      )}
+      // The layer, its elevation and the 3dp secondary ring all follow `focus-visible:`:
+      // the focus a press leaves behind draws none of them.
+      focusVisibleStyle={{
+        ...fabMenuRowPaint(
+          layered(set().focused.stateLayer.opacity()),
+          shadowOf(set().focused.container.elevation()),
+        ),
+        ...fabMenuFocusRing(md),
+      }}
     >
       {/* The pressed ink, clipped by this row. */}
       {ripple.ink(inkLayer())}

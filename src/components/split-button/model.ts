@@ -26,6 +26,7 @@ import { noTransitionWhenReduced } from '../../foundation/motion'
 import { springTransition, stateLayerBackground } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { splitButtonColors } from './data'
+import { splitButtonFocusRing } from './layout'
 import { SPLIT_BUTTON_SIZE_TOKENS } from './tokens'
 
 /** guidelines.md Usage: Small (40dp) is the default of the five sizes. */
@@ -91,6 +92,8 @@ export function createSplitButtonModel(
   /** The hover/focus state layers over the container (one composite for both halves). */
   const hoverFill = () => layerBg(stateLayerOpacityFrom(md, 'hover'))
   const focusFill = () => layerBg(stateLayerOpacityFrom(md, 'focus'))
+  /** M3E's keyboard ring, around the focused segment's own face. */
+  const focusRing = () => splitButtonFocusRing(md)
   const disabledContainerBg = (): string | undefined =>
     colors().container ?? undefined
   /** The press feedback's one layer: the pressed state layer. */
@@ -121,6 +124,7 @@ export function createSplitButtonModel(
     contentColor,
     hoverFill,
     focusFill,
+    focusRing,
     pressedFill,
     disabledContainerBg,
     pressedLayer,

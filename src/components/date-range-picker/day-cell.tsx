@@ -8,10 +8,11 @@
  * - .agents/skills/material-implementation/source/androidx-material3/{DateRangePicker,DatePicker}.kt
  */
 
-import type { ViewRef } from 'nsh'
+import type { ViewRef, ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { DateRangePickerTokenContract } from './tokens'
 
-import { computed, Text, View } from 'nsh'
+import { computed, signal, Text, View } from 'nsh'
 import { formatLongISO, isSelectableISO } from '../../foundation/calendar'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition, stateLayerBackground } from '../../foundation/style'
@@ -20,6 +21,20 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { dateRangePickerColors } from './data'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
+
+/** NOTE: no date-range-picker `focus.indicator` row exists; the ring reads the sys rows. */
+function rangeDayFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 /**
  * One day cell: the 48dp press host (the grid's box) around its 40dp container circle, with the
@@ -61,6 +76,12 @@ export function DayCell(props: {
 
   const cellSize = () => tokens.date.container.width()
   const cellHeight = () => tokens.date.container.height()
+
+  /**
+   * The 48dp box is the Tab stop; the 40dp circle inside it draws the ring. The signal mirrors the
+   * box's focus because that frame is no stop and so cannot read its own `focusVisibleStyle`.
+   */
+  const focused = signal(false)
 
   const startHit = computed(() => props.iso === props.start)
   const endHit = computed(() => props.iso === props.end)
@@ -115,8 +136,14 @@ export function DayCell(props: {
       ref={node => props.ref?.(node)}
       role="button"
       focusable={props.tabStop}
-      onFocus={props.onFocus}
-      onBlur={props.onBlur}
+      onFocus={() => {
+        focused.set(true)
+        props.onFocus?.()
+      }}
+      onBlur={() => {
+        focused.set(false)
+        props.onBlur?.()
+      }}
       disabled={!enabled()}
       onPress={enabled()
         ? ripple.wrapOnPress(() => props.onSelect(props.iso))
@@ -157,6 +184,17 @@ export function DayCell(props: {
           transitionProperty: 'backgroundColor, borderColor',
           ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
           overflow: 'hidden',
+          // A projected circle, not a stop: it cannot carry `focusVisibleStyle`, so the
+          // box's `focused` signal stands in.
+          // FIXME(nsh): that signal follows any focus, so a press that focuses the box
+          // draws the ring although it is the keyboard's cue only (the layer below
+          // carries the same caveat). Move both to `focusVisibleStyle` once a frame that
+          // is no focus stop can read focus-visible (`group-focus-visible:` /
+          // `focusVisibleWithinStyle`).
+          ...(focused()
+            // eslint-disable-next-line no-restricted-syntax -- the projected circle is no focus stop, so the ring cannot live in `focusVisibleStyle`
+            ? rangeDayFocusRing(md)
+            : {}),
         }}
         hoverStyle={{
           backgroundColor: stateLayerBackground(
@@ -166,6 +204,10 @@ export function DayCell(props: {
           ),
         }}
         // The circle, not the 48dp box, carries the state layer (androidx's 40dp state layer).
+        // FIXME(nsh): `focus-within` follows any focus the box takes, so a press that
+        // focuses it draws the focus layer although it is the keyboard's cue only. It can
+        // move to a focus-visible channel once a frame that is no focus stop has one
+        // (`focusVisibleWithinStyle`).
         focusWithinStyle={{
           backgroundColor: stateLayerBackground(
             colors().container,

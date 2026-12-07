@@ -21,6 +21,16 @@ import { segmentRingStyle } from './layout'
  * The ring on the focused segment's measured shell, outside the row's clip. A
  * projected frame cannot carry `focusVisibleStyle`, so the row's `onFocus`
  * signal stands in for the keyboard gate.
+ *
+ * NOTE: the segment cannot draw this ring itself. The group sets `overflow: hidden`
+ * (it rounds the ends), and the engine draws an outward ring that a clipping ancestor
+ * would cut INSIDE the view (nsh-core `focus_ring.rs`), while the spec rings the
+ * focused segment from outside (2dp out).
+ *
+ * FIXME(nsh): a press that focuses a segment draws the ring as well, although it is
+ * the keyboard's cue only. It can move to `focusVisibleStyle` once a frame that is
+ * no focus stop can read focus-visible (`group-focus-visible:` /
+ * `focusVisibleWithinStyle`).
  */
 export function segmentedButtonFocusRing(model: SegmentedButtonModel): JSX.Element | null {
   const index = model.keyFocus()

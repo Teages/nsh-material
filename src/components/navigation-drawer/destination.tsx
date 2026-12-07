@@ -103,7 +103,9 @@ export function NavigationDrawerDestination(props: {
             )
           : withAlpha(m.colors().hover, m.model.tokens.hover.stateLayer.opacity()),
       }}
-      focusStyle={{
+      // The focus layer and ring both follow `focus-visible:`: the focus a press
+      // leaves behind draws neither.
+      focusVisibleStyle={{
         backgroundColor: m.selected()
           ? blend(
               m.colors().indicator,
@@ -111,9 +113,8 @@ export function NavigationDrawerDestination(props: {
               m.model.tokens.focus.stateLayer.opacity(),
             )
           : withAlpha(m.colors().focus, m.model.tokens.focus.stateLayer.opacity()),
+        ...drawerFocusIndicator(m.model.tokens),
       }}
-      // The KEYBOARD cue only: the open pass may move the focus after a tap.
-      focusVisibleStyle={drawerFocusIndicator(m.model.tokens)}
     >
       {m.ripple.ink(m.inkLayer())}
       {/* The disabled content dims; the selected indicator behind it stays undimmed. */}

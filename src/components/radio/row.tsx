@@ -41,7 +41,9 @@ export function RadioRow(props: { model: RadioModel }) {
       onPressUp={() => {
         m.pressed.set(false)
       }}
-      class={m.props.class}
+      class={m.props.class
+        ? `group/md-radio ${m.props.class}`
+        : 'group/md-radio'}
       style={[
         radioRowPlacement({ padded: false }),
         m.props.style,
@@ -52,6 +54,7 @@ export function RadioRow(props: { model: RadioModel }) {
         iconColor={m.glyphColors().icon}
         layerColor={m.rowLayer()}
         hidden
+        disabled={m.props.disabled}
         tokens={m.tokens}
       />
       <Text style={[

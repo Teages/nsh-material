@@ -1,6 +1,5 @@
 /**
- * Switch — the caller's label, the keyboard's focus circle and the androidx
- * math.
+ * Switch — the caller's label, the keyboard's focus cue and the androidx math.
  *
  * Colors and geometry are DECLARED in `./tokens.ts`; their resolution belongs
  * to the token suite and the row addresses to `tests/foundation/
@@ -9,9 +8,9 @@
  * gate, the icon configurations, the drag release rule and the platform press
  * branches — are `./switch-playground.test.tsx`'s. What is left here is what a
  * playground cannot hold: the caller's label naming the one control, the
- * keyboard focus circle (the bar takes the first Tab stops), a drag followed by
- * a keyboard activation, the androidx travel math and the focus-indicator
- * mapping.
+ * keyboard focus cue (the ring draws and no halo, at the bar's first Tab stop),
+ * a drag followed by a keyboard activation, the androidx travel math and the
+ * focus-indicator mapping.
  */
 
 import type { SwitchTokenContract } from '../../../src/components/switch/tokens'
@@ -41,17 +40,17 @@ test('a11y contract: one switch element named by its label; pressing it toggles'
   await app.waitFor('text:plain: on')
 })
 
-test('state layer: keyboard focus paints the circle at the handle; moving on drops it', async () => {
+test('state layer: keyboard focus paints no handle halo; the track ring is the cue', async () => {
   // Keyboard focus needs a desktop platform (the headless driver's Tab). The
   // hover half is `./switch-playground.test.tsx`'s.
   const mac = await open('../../fixtures/switch.tsx', { clock: {}, platform: 'macos' })
-  // No whole-track blend: the cue is the circle at the handle (the hub
-  // accessibility page's "the hover area grows").
   expect(mac.shows('id:sw-plain-state-layer')).toBe(false)
   await mac.keyboard.press('tab')
-  expect(mac.shows('id:sw-plain-state-layer')).toBe(true)
-  await mac.keyboard.press('tab')
+  // The hub's states figure rings the focused switch and paints no circle, so
+  // the first stop shows none; the keyboard activation proves the focus landed.
   expect(mac.shows('id:sw-plain-state-layer')).toBe(false)
+  await mac.keyboard.press('space')
+  await mac.waitFor('text:plain: on')
 })
 
 test('drag then keyboard: a drag does not swallow the next Space activation', async () => {

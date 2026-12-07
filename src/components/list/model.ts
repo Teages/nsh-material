@@ -49,6 +49,10 @@ export function createListItemModel(
   const hovered = signal(false)
   const focused = signal(false)
   const pressed = signal(false)
+  // FIXME(nsh): `interaction` treats focus as a state whatever moved it, so a press
+  // that focuses a row still swaps the headline, supporting text and icons to their
+  // focus rows. The keyboard-only gate needs a focus-visible signal for these children
+  // (a host's `focusVisibleStyle` cannot colour them).
   const interaction = () =>
     props.disabled
       ? 'rest'
@@ -151,8 +155,6 @@ export function createListItemModel(
   /** A row the keyboard should be able to land on (press, long-press, or selection). */
   const keyRow = () =>
     props.onPress != null || props.onLongPress != null || selectionMode() !== undefined
-  /** Focus visuals: the state layer, the focused corner, and the indicator ring. */
-  const showFocus = () => focused() && !multiAction() && keyRow() && props.disabled !== true
   /** The row's state: CHECKED in a selection model, else the plain button states. */
   const rowState = () => (selectionMode() === undefined
     ? {
@@ -189,7 +191,6 @@ export function createListItemModel(
     ...roving,
     rowRole,
     keyRow,
-    showFocus,
     rowState,
   }
 }

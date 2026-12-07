@@ -26,7 +26,7 @@ export function travel(): number {
 }
 
 /**
- * The hover/focus circle over the handle: androidx's unbounded thumb ripple (radius
+ * The hover circle over the handle: androidx's unbounded thumb ripple (radius
  * size / 2) centered on the constant box, hence the negative inset.
  */
 export function stateLayerCircle(size: number, box: number): { size: number, inset: number, radius: number } {

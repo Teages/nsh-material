@@ -1,6 +1,7 @@
 /**
  * RichTooltip's resolvers over its component tokens: the pill's container frame, the action's
- * per-state layers and label rows, and the inline link's own label rows.
+ * per-state layers and label rows, the inline link's own label rows, and the keyboard focus ring
+ * its rows share.
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/{specs,guidelines}.md
@@ -42,6 +43,23 @@ export function richTooltipPillFrame(
     ...(boxShadow === null
       ? {}
       : { boxShadow }),
+  }
+}
+
+/**
+ * NOTE: no rich-tooltip `focus.indicator` row exists; the ring reads the sys rows. Its rows
+ * are Text buttons, which take the sys outer offset.
+ */
+export function richTooltipFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
   }
 }
 

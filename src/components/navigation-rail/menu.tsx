@@ -54,7 +54,9 @@ export function NavigationRailMenuButton(props: {
         overflow: 'hidden',
       }}
       hoverStyle={{ backgroundColor: colors().hoverBackground }}
-      focusStyle={{ backgroundColor: colors().focusBackground }}
+      // The focus layer follows `focus-visible:` (the header menu publishes no
+      // ring): the focus a press leaves behind draws no layer.
+      focusVisibleStyle={{ backgroundColor: colors().focusBackground }}
     >
       {ripple.ink(colors().pressed)}
       {navigationRailIconSlot(

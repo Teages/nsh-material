@@ -15,7 +15,7 @@ import { springTransition } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { DOT_SIZE, RING_STROKE } from './geometry'
-import { radioStateLayerCircleStyle } from './layout'
+import { radioFocusRing, radioStateLayerCircleStyle } from './layout'
 
 /** The radio glyph: the 40dp state-layer circle with the 20dp ring and the resident dot. */
 export function RadioGlyph(props: {
@@ -23,12 +23,17 @@ export function RadioGlyph(props: {
   iconColor: AnimatedColor
   layerColor: string | undefined
   hidden: boolean
+  disabled?: boolean
   tokens: ComponentTokenTree<RadioTokenContract>
 }) {
   const md = useMaterialTheme()
   const dotScale = createAnimatedValue(props.selected ? 1 : 0)
   const dotOpacity = createAnimatedValue(props.selected ? 1 : 0)
   const layerSize = () => props.tokens.stateLayer.size()
+  /** The keyboard's ring, on the icon box; a disabled glyph draws none. */
+  const ring = () => (props.disabled
+    ? null
+    : radioFocusRing(md))
   effect(() => {
     if (props.selected) {
       void springTo(dotScale, 1, springPresetFrom(md, 'fastEffects'))
@@ -51,8 +56,12 @@ export function RadioGlyph(props: {
       }}
     >
       {/* The ring: the hub's 20dp icon box with androidx's 2dp stroke inside the
-          bounds. The color transitions on the DefaultEffects approximation. */}
+          bounds, and the keyboard's focus ring just outside it. The color
+          transitions on the DefaultEffects approximation. */}
       <View
+        class={ring() !== null
+          ? 'outline-none group-focus-visible/md-radio:outline-solid'
+          : 'outline-none'}
         style={{
           width: props.tokens.icon.size(),
           height: props.tokens.icon.size(),
@@ -63,6 +72,11 @@ export function RadioGlyph(props: {
           justifyContent: 'center',
           transitionProperty: 'borderColor',
           ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
+          // The ring paints from the 20dp icon box, so it needs no focus stop of its own: the
+          // host's `group/md-radio` class turns the outline solid on `focus-visible` and this
+          // resting `outline-none` keeps it off otherwise. The helper returns no `outlineStyle`,
+          // so the class is the only switch.
+          ...(ring() ?? {}),
         }}
       >
         {/* The dot: androidx's 12dp nominal minus the stroke = 10dp rendered. */}

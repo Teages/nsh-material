@@ -18,7 +18,7 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupStretchedRow } from './chrome'
 import { segmentPosition } from './geometry'
-import { buttonGroupSegmentMask } from './layout'
+import { buttonGroupFocusRing, buttonGroupSegmentMask } from './layout'
 import { ButtonGroupWeightShell } from './weight-shell'
 
 /** The trigger of the trailing overflow menu, as the group's last item. */
@@ -97,12 +97,16 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
           stateLayerOpacityFrom(md, 'hover'),
         ),
       }}
-      focusStyle={{
+      // The focus layer and M3E's ring both follow `focus-visible:` (the trigger is a
+      // group member like any segment, accessibility.md): the focus a press leaves
+      // behind draws neither.
+      focusVisibleStyle={{
         backgroundColor: stateLayerBackground(
           colors().container,
           colors().stateLayer,
           stateLayerOpacityFrom(md, 'focus'),
         ),
+        ...buttonGroupFocusRing(md),
       }}
     >
       {ripple.ink(inkLayer())}

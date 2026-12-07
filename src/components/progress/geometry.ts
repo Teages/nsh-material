@@ -8,13 +8,6 @@
  *   {ProgressIndicator,WavyProgressIndicator}.kt
  */
 
-export interface LinearMotionLine {
-  headDelay: number
-  headDuration: number
-  tailDelay: number
-  tailDuration: number
-}
-
 /** The `comp.progressIndicator.linear.*` rows these helpers fall back to. */
 const LINEAR_THICKNESS = 4
 const LINEAR_STOP_SIZE = 4

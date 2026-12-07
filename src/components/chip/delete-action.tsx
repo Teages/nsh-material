@@ -60,7 +60,9 @@ export function ChipDeleteAction(props: { model: ChipModel, ripple: RippleApi })
       hoverStyle={{
         backgroundColor: layer('hover'),
       }}
-      focusStyle={{
+      // The focus layer follows `focus-visible:` (the trailing action publishes no
+      // ring): the focus a press leaves behind draws no layer.
+      focusVisibleStyle={{
         backgroundColor: layer('focus'),
       }}
     >

@@ -17,7 +17,7 @@ import { hitSlopForTarget } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { fabMenuLayer } from './colors'
 import { createFabMenuAnchorGesture } from './gesture'
-import { fabMenuAnchorStyle, fabMenuShadowStyle } from './layout'
+import { fabMenuAnchorStyle, fabMenuFocusRing, fabMenuShadowStyle } from './layout'
 
 /** The anchor: the FAB while closed, the menu's close button while open. */
 export function FabMenuAnchor(props: {
@@ -96,8 +96,11 @@ export function FabMenuAnchor(props: {
         backgroundColor: fabMenuLayer(model.anchorColors(), model.anchorLayerOpacity('hovered')),
         ...fabMenuShadowStyle(model.anchorShadow().hover),
       }}
-      focusStyle={{
+      // The layer and the 3dp secondary ring both follow `focus-visible:`: the focus a
+      // press leaves behind draws neither (the anchor's closed form is the regular FAB).
+      focusVisibleStyle={{
         backgroundColor: fabMenuLayer(model.anchorColors(), model.anchorLayerOpacity('focused')),
+        ...fabMenuFocusRing(md),
       }}
       disabledStyle={{
         backgroundColor: model.disabledContainer(),

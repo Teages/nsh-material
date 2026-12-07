@@ -18,9 +18,10 @@ import { signal, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { Menu, MenuItem } from '../menu'
 import { dockedToolbarColors } from './data'
-import { dockedToolbarHoverLayer, dockedToolbarOverflowCell, ITEM_CELL, ITEM_ICON_SIZE } from './layout'
+import { dockedToolbarHoverLayer, dockedToolbarOverflowCell, ITEM_CELL, ITEM_ICON_SIZE, toolbarFocusRing } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
 
 export function DockedToolbarOverflow(props: {
@@ -38,6 +39,7 @@ export function DockedToolbarOverflow(props: {
 }) {
   const open = signal(false)
   const ripple = createRipple()
+  const md = useMaterialTheme()
   const hovered = signal(false)
   let cell: ViewRef | undefined
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
@@ -69,7 +71,12 @@ export function DockedToolbarOverflow(props: {
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
         style={dockedToolbarOverflowCell(colors().container)}
-        focusStyle={{ backgroundColor: colors().focusBackground }}
+        // The layer and the 3dp secondary ring both follow `focus-visible:`: the focus a
+        // press leaves behind draws neither.
+        focusVisibleStyle={{
+          backgroundColor: colors().focusBackground,
+          ...toolbarFocusRing(md),
+        }}
       >
         {hovered()
           ? (

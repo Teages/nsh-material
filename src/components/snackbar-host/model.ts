@@ -98,5 +98,3 @@ export function createSnackbarHostModel(props: SnackbarHostProps) {
     dropExited,
   }
 }
-
-export type SnackbarHostModel = ReturnType<typeof createSnackbarHostModel>

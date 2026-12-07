@@ -118,7 +118,9 @@ export function Card(props: CardProps) {
           ? cardHoverStyle(model.hoverLayer(), t.hover.container.elevation())
           : undefined
       }
-      focusStyle={
+      // The focus layer, its elevation and the ring all follow `focus-visible:`:
+      // the focus a press leaves behind draws none of them.
+      focusVisibleStyle={
         props.onPress
           ? {
               ...cardFocusStyle(
@@ -126,16 +128,12 @@ export function Card(props: CardProps) {
                 t.focus.container.elevation(),
                 t.focus.outline.color() ?? undefined,
               ),
+              ...cardFocusIndicator(
+                t.focus.indicator.color(),
+                t.focus.indicator.thickness(),
+                t.focus.indicator.outline.offset(),
+              ),
             }
-          : undefined
-      }
-      focusVisibleStyle={
-        props.onPress
-          ? cardFocusIndicator(
-              t.focus.indicator.color(),
-              t.focus.indicator.thickness(),
-              t.focus.indicator.outline.offset(),
-            )
           : undefined
       }
       activeStyle={

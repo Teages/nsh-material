@@ -139,9 +139,7 @@ export function SegmentedButtonSegment(props: {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: showFocus()
-            ? layered(colors().focus)
-            : colors().container ?? undefined,
+          backgroundColor: colors().container ?? undefined,
           transitionProperty: 'backgroundColor',
           ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
           // Clips this segment's ink; the group's clip finishes the pill.
@@ -151,6 +149,12 @@ export function SegmentedButtonSegment(props: {
       ]}
       hoverStyle={{
         backgroundColor: layered(colors().hover),
+      }}
+      // The focus layer follows `focus-visible:`. M3E's ring is the group's projected
+      // one (`focus-ring.tsx`), not a style here: the group clips, and an outward ring
+      // drawn on this segment would be flipped to an inward one.
+      focusVisibleStyle={{
+        backgroundColor: layered(colors().focus),
       }}
     >
       {/* The pressed ink, clipped by this segment's own frame. */}

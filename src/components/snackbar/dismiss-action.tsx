@@ -74,7 +74,8 @@ export function SnackbarDismissAction(props: {
       onLayout={ripple.touchProps.onLayout}
       style={snackbarIconTarget()}
       hoverStyle={{ backgroundColor: props.colors().iconHover }}
-      focusStyle={{ backgroundColor: props.colors().iconFocus }}
+      // The focus layer and ring both follow `focus-visible:`: the focus a press
+      // leaves behind draws neither.
       focusVisibleStyle={{
         backgroundColor: props.colors().iconFocus,
         ...snackbarFocusRing(md),

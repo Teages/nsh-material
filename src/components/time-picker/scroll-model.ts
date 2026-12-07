@@ -113,5 +113,3 @@ export function createTimeScrollModel(
     hourFromIndex: (index: number) => scrollHourFromIndex(index, period(), hourValue(), is24()),
   }
 }
-
-export type TimeScrollModel = ReturnType<typeof createTimeScrollModel>

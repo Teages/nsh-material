@@ -73,8 +73,6 @@ export function createSnackbarModel(props: SnackbarProps) {
   return { mounted }
 }
 
-export type SnackbarModel = ReturnType<typeof createSnackbarModel>
-
 /**
  * The pill's own state: the colour set, the measured line count and lane width, and the ref the
  * Alt+G shortcut focuses. The pill creates the motion handle (it needs the theme) and passes it in.
@@ -134,5 +132,3 @@ export function createSnackbarPillModel(
     },
   }
 }
-
-export type SnackbarPillModel = ReturnType<typeof createSnackbarPillModel>

@@ -20,7 +20,7 @@ import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { floatingToolbarColors, floatingToolbarMorphTransition } from './data'
-import { floatingToolbarHoverLayer, floatingToolbarItemBox, ITEM_ICON_SIZE } from './layout'
+import { floatingToolbarHoverLayer, floatingToolbarItemBox, ITEM_ICON_SIZE, toolbarFocusRing } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
 
 /** An icon slot: a name becomes a sized, colored Icon; an element fades when disabled. */
@@ -148,7 +148,13 @@ export function FloatingToolbarItemCell(props: {
           ...floatingToolbarMorphTransition(md),
         },
       ]}
-      focusStyle={{ backgroundColor: colors().focusBackground }}
+      // The layer and the 3dp secondary ring both follow `focus-visible:`: the focus a
+      // press leaves behind draws neither. The pill itself draws none: every interaction
+      // belongs to the elements inside it (toolbars/accessibility.md §Interaction & style).
+      focusVisibleStyle={{
+        backgroundColor: colors().focusBackground,
+        ...toolbarFocusRing(md),
+      }}
     >
       {hovered() && !pressed()
         ? (

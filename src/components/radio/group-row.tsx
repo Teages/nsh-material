@@ -88,6 +88,7 @@ export function RadioGroupRow(props: {
       onPressUp={() => {
         model.pressed.set(false)
       }}
+      class="group/md-radio"
       style={radioRowPlacement({ padded: true })}
     >
       <RadioGlyph
@@ -95,6 +96,7 @@ export function RadioGroupRow(props: {
         iconColor={model.colors().icon}
         layerColor={model.layerColor()}
         hidden
+        disabled={disabled()}
         tokens={props.tokens}
       />
       {/* The adjacent label: on-surface, never dimming (the hub's label rule). */}

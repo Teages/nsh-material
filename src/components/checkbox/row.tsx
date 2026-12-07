@@ -48,6 +48,10 @@ export function CheckboxRow(props: { model: CheckboxModel }) {
             backgroundColor: m.rowLayer(),
             // A projected frame, not a stop: it cannot carry
             // `focusVisibleStyle`, so the control's `focused` gate stands in.
+            // FIXME(nsh): that gate lets a press's focus draw the ring too, which is the
+            // keyboard's cue only. Move it to `focusVisibleStyle` once a frame that is no
+            // focus stop can read focus-visible (`group-focus-visible:` /
+            // `focusVisibleWithinStyle`).
             ...(m.focused() && !m.props.disabled
               // eslint-disable-next-line no-restricted-syntax -- the projected circle is no focus stop, so the ring cannot live in `focusVisibleStyle`
               ? checkboxFocusIndicator(m.focusRing())

@@ -63,7 +63,7 @@ export function IconButton(props: IconButtonProps) {
 
   const ink = createInkLayer(() => colors().pressed)
 
-  /** A state layer over the container, as the `hoverStyle`/`focusStyle` fill. */
+  /** A state layer over the container, as the `hoverStyle`/`focusVisibleStyle` fill. */
   const layer = (row: IconButtonStateLayerValues): string =>
     stateLayerBackground(colors().container, row.color, row.opacity)
 
@@ -128,11 +128,12 @@ export function IconButton(props: IconButtonProps) {
       hoverStyle={{
         backgroundColor: layer(colors().hovered),
       }}
-      focusStyle={{
+      // The focus layer and ring both follow `focus-visible:`: the focus a press
+      // leaves behind draws neither cue.
+      focusVisibleStyle={{
         backgroundColor: layer(colors().focused),
+        ...buttonFocusIndicator(tokens[props.variant ?? 'standard'].focus.indicator),
       }}
-      // The KEYBOARD cue (`focus-visible:`), so the resting/hover faces never ring.
-      focusVisibleStyle={buttonFocusIndicator(tokens[props.variant ?? 'standard'].focus.indicator)}
       activeStyle={{
         borderRadius: geo().row.pressed.container.shape(),
       }}

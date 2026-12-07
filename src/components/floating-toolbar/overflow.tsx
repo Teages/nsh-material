@@ -18,9 +18,10 @@ import { signal, View } from 'nsh'
 import { Icon } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { Menu, MenuItem } from '../menu'
 import { floatingToolbarColors } from './data'
-import { floatingToolbarHoverLayer, floatingToolbarOverflowAnchorBox, floatingToolbarOverflowCell, ITEM_CELL, ITEM_ICON_SIZE } from './layout'
+import { floatingToolbarHoverLayer, floatingToolbarOverflowAnchorBox, floatingToolbarOverflowCell, ITEM_CELL, ITEM_ICON_SIZE, toolbarFocusRing } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
 
 /** The trailing overflow trigger: a 48dp MoreVert pill opening the actions that do not fit. */
@@ -40,6 +41,7 @@ export function FloatingToolbarOverflowTrigger(props: {
   const ripple = createRipple()
   const hovered = signal(false)
   let cell: ViewRef | undefined
+  const md = useMaterialTheme()
   const tokens = useCompTokens<ToolbarTokenContract>(TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS)
   const colors = () => floatingToolbarColors({
     variant: props.variant(),
@@ -69,7 +71,12 @@ export function FloatingToolbarOverflowTrigger(props: {
         onPressUp={ripple.touchProps.onPressUp}
         onLayout={ripple.touchProps.onLayout}
         style={floatingToolbarOverflowCell(colors().container)}
-        focusStyle={{ backgroundColor: colors().focusBackground }}
+        // The layer and the 3dp secondary ring both follow `focus-visible:`: the focus a
+        // press leaves behind draws neither.
+        focusVisibleStyle={{
+          backgroundColor: colors().focusBackground,
+          ...toolbarFocusRing(md),
+        }}
       >
         {hovered()
           ? (

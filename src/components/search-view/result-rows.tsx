@@ -8,11 +8,31 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/{SearchView,Scrim}Tokens.kt
  */
 
+import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SearchViewModel } from './model'
 
 import { Text, View } from 'nsh'
 import { typeStyleFrom } from '../../foundation/token/read'
 import { searchViewResultColors } from './data'
+
+/**
+ * NOTE: no search `focus.indicator` row exists; the ring reads the sys rows. A result row
+ * follows the list component's row (search specs: "Use the list component to add content"),
+ * so it takes the inner offset rather than the icon buttons' outer one.
+ */
+function searchResultFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.innerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 export function SearchResultRows(props: { model: SearchViewModel }) {
   const m = props.model
@@ -46,8 +66,11 @@ export function SearchResultRows(props: { model: SearchViewModel }) {
                 hoverStyle={{
                   backgroundColor: colors().hover,
                 }}
-                focusStyle={{
+                // The focus layer and ring both follow `focus-visible:`: the focus a
+                // press leaves behind draws neither.
+                focusVisibleStyle={{
                   backgroundColor: colors().focus,
+                  ...searchResultFocusRing(md),
                 }}
               >
                 <Text style={[

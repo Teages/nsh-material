@@ -47,5 +47,3 @@ export function createSnackbarHostEntryGesture(model: SnackbarHostEntryModel, md
 
   return { panEnd }
 }
-
-export type SnackbarHostEntryGesture = ReturnType<typeof createSnackbarHostEntryGesture>

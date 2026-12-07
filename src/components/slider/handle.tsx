@@ -13,7 +13,7 @@ import type { SliderEnd } from './types'
 import { View } from 'nsh'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
-import { sliderAnchorBox } from './layout'
+import { sliderAnchorBox, sliderFocusRing, sliderHandleRingFrame } from './layout'
 
 /**
  * The default handle. `endEngaged` narrows the bar; the width rows themselves are the model's
@@ -45,12 +45,34 @@ export function SliderHandle(props: { end: SliderEnd, model: SliderModel }) {
     borderRadius: cornerRadiusFrom(md, m.handleShape(), m.restHandleWidth()),
     backgroundColor: m.colors().handle,
   })
+  // Range mode's focus stops are the two `SliderThumbA11y` boxes, which paint their own ring; a
+  // disabled slider cannot be focused.
+  const ring = () => (m.props.disabled || m.isRange()
+    ? null
+    : sliderFocusRing(md))
   // NOTE: one tree — the orientation lives inside the style expressions, because a body-level
   // branch would freeze a mounted handle on its mount-time axis (components run once, styles
   // re-evaluate).
   return (
     <View disabled={m.props.disabled} style={anchor()}>
-      <View style={bar()} />
+      {/* The ring frame is no focus stop: the root's `group/md-slider` carries the keyboard
+          focus, so its `focus-visible` class owns the outlineStyle the helper leaves out. */}
+      <View
+        class={ring() !== null
+          ? 'outline-none group-focus-visible/md-slider:outline-solid'
+          : 'outline-none'}
+        style={[
+          sliderHandleRingFrame({
+            vertical: m.vertical(),
+            width: m.restHandleWidth(),
+            height: m.sizeRow().handle,
+            radius: cornerRadiusFrom(md, m.handleShape(), m.restHandleWidth()),
+          }),
+          ring() ?? {},
+        ]}
+      >
+        <View style={bar()} />
+      </View>
     </View>
   )
 }

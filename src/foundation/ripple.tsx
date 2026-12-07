@@ -108,12 +108,6 @@
  * The host passes ONE pressed layer, and `ink` paints it in that color at that
  * opacity wherever the host runs, so one themed row reaches the pressed
  * feedback on every platform.
- *
- * A host whose border box is larger than the box the ink draws in (the web
- * 48dp target, grown because `hitSlop` never grows `elementFromPoint`) takes
- * `ripple.inFrame(inset)`'s two handlers in place of the matching
- * `touchProps`: they subtract the inset from the press point, so the ink still
- * starts where the finger is on the drawn box.
  */
 
 import type { Bounds, GestureResponderEvent, JSX, PressEvent, ViewStyle } from 'nsh'
@@ -326,33 +320,6 @@ export interface RippleApi {
    * next activation pulses again. `handler` runs in every case.
    */
   wrapOnPress: (handler: (e: PressEvent) => void) => (e: PressEvent) => void
-  /**
-   * The point-carrying handlers for a host whose border box is larger than
-   * the box the ink draws in: `inset` is how far the ink's frame sits in from
-   * the host's edges, and an undefined inset passes the event through.
-   */
-  inFrame: (inset: () => { x: number, y: number } | undefined) => {
-    onTouchStart: (e: GestureResponderEvent) => void
-    onPressDown: (e: PressEvent) => void
-  }
-}
-
-/** `e` with its touch point moved into the ink's frame. */
-function touchInFrame(e: GestureResponderEvent, inset: { x: number, y: number }): GestureResponderEvent {
-  return { ...e, locationX: e.locationX - inset.x, locationY: e.locationY - inset.y }
-}
-
-/**
- * `e` with its press point moved into the ink's frame. `pagePosition` stays the
- * host's: it is what tells a pointer press from one without a pointer.
- */
-function pressInFrame(e: PressEvent, inset: { x: number, y: number }): PressEvent {
-  return {
-    ...e,
-    position: e.position
-      ? { x: e.position.x - inset.x, y: e.position.y - inset.y }
-      : e.position,
-  }
 }
 
 /**
@@ -562,19 +529,5 @@ export function createRipple(): RippleApi {
         ? <View style={clip}>{paint(layer)}</View>
         : paint(layer)
     },
-    inFrame: inset => ({
-      onTouchStart: (e) => {
-        const i = inset()
-        touchProps.onTouchStart(i
-          ? touchInFrame(e, i)
-          : e)
-      },
-      onPressDown: (e) => {
-        const i = inset()
-        touchProps.onPressDown(i
-          ? pressInFrame(e, i)
-          : e)
-      },
-    }),
   }
 }

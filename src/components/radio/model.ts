@@ -55,13 +55,14 @@ export function createRadioModel(
   const controlName = () => props.accessibilityLabel ?? props.label ?? 'Radio'
 
   /**
-   * The row's circle feedback: the ROW owns hover/focus, so the glyph paints from
-   * the signals. The pressed row IS the hub's pressed feedback.
+   * The row's circle feedback: the ROW owns hover and press, so the glyph paints from the
+   * signals. The pressed row IS the hub's pressed feedback; focus draws no layer, only the
+   * keyboard's ring on the icon box.
    */
-  const rowLayer = () => pressed()
-    ? colors().pressedRipple
-    : focused()
-      ? colors().focusLayer
+  const rowLayer = () => props.disabled
+    ? undefined
+    : pressed()
+      ? colors().pressedRipple
       : hovered()
         ? colors().hoverLayer
         : undefined
@@ -134,7 +135,7 @@ export function createRadioRowModel(
       tokens,
     )
 
-  /** The glyph circle's state layer while the ROW is pressed, hovered or focused. */
+  /** The glyph circle's state layer while the ROW is pressed or hovered (focus rings the icon). */
   const layerColor = () => {
     if (state.disabled())
       return undefined
@@ -142,9 +143,7 @@ export function createRadioRowModel(
       return colors().pressedRipple
     return hovered()
       ? colors().hoverLayer
-      : focused()
-        ? colors().focusLayer
-        : undefined
+      : undefined
   }
 
   return {
@@ -156,5 +155,3 @@ export function createRadioRowModel(
     layerColor,
   }
 }
-
-export type RadioRowModel = ReturnType<typeof createRadioRowModel>

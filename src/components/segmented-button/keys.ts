@@ -43,5 +43,3 @@ export function createSegmentedButtonKeys(input: {
 
   return { roving, keyFocus, itemProps: handoff.itemProps }
 }
-
-export type SegmentedButtonKeys = ReturnType<typeof createSegmentedButtonKeys>

@@ -12,6 +12,9 @@
 import type { ViewStyle } from 'nsh'
 import { floatingToolbarMainEndPad } from './geometry'
 
+/** The hub ships one toolbar spec, so the ring helper lives with the docked set's box math. */
+export { toolbarFocusRing } from '../docked-toolbar/layout'
+
 /** androidx FloatingToolbarDefaults.ContentPadding: 8 on all four sides. */
 export const CONTENT_PADDING = 8
 /** 24dp icons in 48dp cells (androidx ContentPadding kdoc). */

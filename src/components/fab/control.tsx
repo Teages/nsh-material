@@ -82,13 +82,13 @@ export function FabControl(props: {
         // The hub FAB sets KEEP hover elevation (L3 → L4), unlike buttons.
         ...rowShadow(model.colors().hovered.container.elevation(), model.colors().container.shadowColor()),
       }}
-      focusStyle={{
+      // The focus layer, its elevation and the ring all follow `focus-visible:`:
+      // the focus a press leaves behind draws none of them.
+      focusVisibleStyle={{
         backgroundColor: model.layer(model.colors().focused),
         ...rowShadow(model.colors().focused.container.elevation(), model.colors().container.shadowColor()),
+        ...fabFocusIndicator(model.colors().focus.indicator),
       }}
-      // The KEYBOARD cue (`focus-visible:`), so the resting/hover faces never
-      // ring.
-      focusVisibleStyle={fabFocusIndicator(model.colors().focus.indicator)}
       activeStyle={{
         ...rowShadow(model.colors().pressed.container.elevation(), model.colors().container.shadowColor()),
       }}

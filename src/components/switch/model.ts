@@ -118,11 +118,10 @@ export function createSwitchModel(
   })
 
   const layerCircle = () => stateLayerCircle(tokens.stateLayer.size(), restSize())
+  // The halo is the HOVER's: the hub's focus state rings the track without painting it.
   const stateLayerVisible = () =>
-    !props.disabled && !pressed() && (hovered() || focused())
-  const stateLayerColor = () => focused()
-    ? withAlpha(colors().focusLayer, colors().focusLayerOpacity)
-    : withAlpha(colors().hoverLayer, colors().hoverLayerOpacity)
+    !props.disabled && !pressed() && hovered()
+  const stateLayerColor = () => withAlpha(colors().hoverLayer, colors().hoverLayerOpacity)
 
   const trackWidth = () => tokens.track.width()
   const trackHeight = () => tokens.track.height()

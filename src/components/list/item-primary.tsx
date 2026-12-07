@@ -79,22 +79,19 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
           : 'center',
         columnGap: m.tokens.listItem.betweenSpace(),
         overflow: 'hidden',
-        borderRadius: m.focused()
-          ? m.radiusFocus()
-          : m.radiusRest(),
-        backgroundColor: m.focused()
-          ? m.colors().focusBackground
-          : undefined,
+        borderRadius: m.radiusRest(),
       }}
       // The primary action carries its own interaction rows (the container has no press here).
       hoverStyle={{
         backgroundColor: m.colors().hoverBackground,
       }}
-      focusStyle={{
+      // The focus layer, its corner and the ring all follow `focus-visible:`: the
+      // focus a press leaves behind draws none of them.
+      focusVisibleStyle={{
         backgroundColor: m.colors().focusBackground,
         borderRadius: m.radiusFocus(),
+        ...listFocusIndicator(m.tokens),
       }}
-      focusVisibleStyle={listFocusIndicator(m.tokens)}
     >
       {m.ripple.ink(m.colors().pressed)}
       {renderItemContent(m)}

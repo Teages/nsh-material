@@ -5,6 +5,8 @@
  * References:
  * - .agents/skills/material-design/references/components/navigation-rail/
  *   {overview,specs,guidelines,accessibility}.md
+ * - .agents/skills/material-design/references/foundations/interaction/states/applying-states.md
+ *   (focus states are not inherited by the rail)
  * - .agents/skills/material-implementation/source/androidx-material3/
  *   {NavigationRail.kt,WideNavigationRail.kt}
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/
@@ -97,7 +99,11 @@ export function NavigationRailItem(props: {
       hoverStyle={{
         backgroundColor: m.colors().hoverBackground,
       }}
-      focusStyle={{
+      // No ring by design: the hub's applying-states page lists "Navigation bar, drawer, and
+      // rail" among the components focus states are NOT inherited by, and the rail's own
+      // states figures draw the indicator capsule's state layer alone.
+      // The layer follows `focus-visible:`: the focus a press leaves behind draws none.
+      focusVisibleStyle={{
         backgroundColor: m.colors().focusBackground,
       }}
     >

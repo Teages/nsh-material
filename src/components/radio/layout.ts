@@ -1,6 +1,7 @@
 /**
  * Radio's pure placement math: the 48dp row's boxes, the bare host's circle, the shaped clip the
- * ink draws in and the state-layer circle the glyph draws in. Numbers in, style objects out.
+ * ink draws in, the state-layer circle the glyph draws in and the keyboard's focus ring. Numbers
+ * in, style objects out.
  *
  * References:
  * - .agents/skills/material-design/references/components/radio-button/{specs,accessibility,guidelines}.md
@@ -9,6 +10,7 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 
 const ROW_HEIGHT = 48
 /** NOTE: renderer-only row metrics — the hub publishes no token rows for them. */
@@ -80,5 +82,26 @@ export function radioStateLayerCircleStyle(p: { size: number, radius: number }):
     borderRadius: p.radius,
     alignItems: 'center',
     justifyContent: 'center',
+  }
+}
+
+/**
+ * The keyboard's focus ring: the sys indicator's `thickness`, anchored on the glyph's 20dp icon
+ * box and drawn `outerOffset` outside it, in `secondary`.
+ *
+ * NOTE: no `outlineStyle` here. The glyph is no focus stop, so the ring follows the host's
+ * `focus-visible` through the `group-focus-visible/md-radio:` class, and its resting
+ * `outline-none` is the one switch: the inline width, colour and offset paint only while a class
+ * says the outline is solid.
+ */
+export function radioFocusRing(md: BaseTheme): ViewStyle | null {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null || thickness <= 0 || offset <= 0)
+    return null
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
   }
 }

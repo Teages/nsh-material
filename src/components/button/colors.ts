@@ -115,21 +115,17 @@ export function buttonColors(
 }
 
 /**
- * The resting container background: the hover/focus state layer composited over the container
- * while the pointer is on the button.
+ * The resting container background: the hover state layer composited over the container while the
+ * pointer is on the button.
  *
- * NOTE: on the web a transparent container paints no `focusStyle` fill, so the
- * resting background composites the hover/focus layer itself.
+ * The focus layer is NOT composited here: it rides `focusVisibleStyle` alone, so the
+ * focus a press leaves behind draws no fill.
  */
 export function buttonContainerBackground(
   colors: ButtonColors,
-  state: { disabled?: boolean, loading?: boolean, pressed: boolean, focused: boolean, hovered: boolean },
+  state: { disabled?: boolean, loading?: boolean, pressed: boolean, hovered: boolean },
 ): string | undefined {
-  if (!state.disabled && !state.loading && !state.pressed) {
-    if (state.focused)
-      return stateLayerBackground(colors.container, colors.focused.color, colors.focused.opacity)
-    if (state.hovered)
-      return stateLayerBackground(colors.container, colors.hovered.color, colors.hovered.opacity)
-  }
+  if (!state.disabled && !state.loading && !state.pressed && state.hovered)
+    return stateLayerBackground(colors.container, colors.hovered.color, colors.hovered.opacity)
   return colors.container ?? undefined
 }

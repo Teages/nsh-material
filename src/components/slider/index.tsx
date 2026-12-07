@@ -119,7 +119,10 @@ export function Slider(props: SliderProps) {
           ? hitSlopForTarget(model.sizeRow().track, model.sizeRow().handle)
           : hitSlopForTarget(model.sizeRow().handle, model.sizeRow().handle)
       }
-      class={props.class}
+      // The handles' focus rings read this group: the root is the stop in single mode, so the
+      // ring frames (which are no stops) follow its `focus-visible` class. Range mode's root is
+      // not focusable, so the name stays silent there and each thumb's a11y box groups its own.
+      class={`group/md-slider ${props.class ?? ''}`}
       onLayout={({ bounds: b }) => model.axisLength.set(model.vertical()
         ? b.size.height
         : b.size.width)}

@@ -1,6 +1,7 @@
 /**
  * The Slider's pure placement math: the segment margins, the end-stop offsets, the stops' skip
- * tests, the vertical transposition and the inset icon's edge. Numbers in, boxes out.
+ * tests, the vertical transposition, the inset icon's edge and the handle's focus-ring frame.
+ * Numbers in, boxes out.
  *
  * References:
  * - .agents/skills/material-design/references/components/sliders/{specs,guidelines}.md
@@ -8,6 +9,7 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 
 /** A stop's center sits `lerp(corner, length - corner, g)` from the min end (androidx drawTrack). */
 export function sliderStopCenterShift(
@@ -256,5 +258,52 @@ export function sliderAnchorBox(input: {
           alignItems: 'center',
           justifyContent: 'center',
         }),
+  }
+}
+
+/**
+ * The handle's keyboard focus ring: the sys indicator (3dp of `secondary`, 2dp outside the
+ * handle), read the same way the other families without a `focus.indicator` row read it.
+ *
+ * NOTE: no `outlineStyle` — the frame's class owns it (`outline-none` at rest,
+ * `group-focus-visible/<name>:outline-solid` while the keyboard holds the focus), because the
+ * frame is no focus stop and cannot carry `focusVisibleStyle`.
+ */
+export function sliderFocusRing(md: BaseTheme): ViewStyle | null {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return null
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+  }
+}
+
+/**
+ * The concentric frame the ring rides: the RESTING bar's own cross-section, so the outline stays
+ * put while the bar narrows (4 → 2dp) and the two stay concentric.
+ */
+export function sliderHandleRingFrame(input: {
+  vertical: boolean
+  /** `handle.width`: the resting bar width, the cross-section the ring frames. */
+  width: number
+  /** `active.handle.height`: the bar row's length along the handle. */
+  height: number
+  radius: number
+}): ViewStyle {
+  const { vertical, width, height, radius } = input
+  return {
+    pointerEvents: 'none',
+    width: vertical
+      ? height
+      : width,
+    height: vertical
+      ? width
+      : height,
+    borderRadius: radius,
+    alignItems: 'center',
+    justifyContent: 'center',
   }
 }

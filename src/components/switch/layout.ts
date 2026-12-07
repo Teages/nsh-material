@@ -100,7 +100,7 @@ export function switchHandleSlotFrame(input: {
   }
 }
 
-/** The hover/focus circle over the handle, riding the slot's translateX. */
+/** The hover circle over the handle, riding the slot's translateX. */
 export function switchStateLayerFrame(input: {
   circle: { size: number, inset: number }
   radius: number

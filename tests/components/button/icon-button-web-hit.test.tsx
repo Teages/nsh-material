@@ -15,7 +15,7 @@
  * a 40dp `sm` takes a press 2pt outside each edge and not 5pt outside, and a 28x32 `xs`/narrow
  * takes one 8pt outside and not 12pt outside (the two-axis lift: 28 + 2x10 = 48 wide). Before
  * 0.8.0's web `hitSlop` the same target was a transparent 48dp host with the face inset onto it,
- * which is why the old web branch translated the ink's press point (`ripple.inFrame`) and painted
+ * which is why the old web branch translated the ink's press point and painted
  * its own hover/focus/ring/pressed state — the face was not the focus stop and could not carry
  * `focusVisibleStyle`.
  *

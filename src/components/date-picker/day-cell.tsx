@@ -8,8 +8,9 @@
  * - .agents/skills/material-implementation/source/androidx-material3/{DatePicker,DatePickerDialog}.kt
  */
 
-import type { ViewRef } from 'nsh'
+import type { ViewRef, ViewStyle } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { DatePickerDateTokenContract } from './tokens'
 
 import { Text, View } from 'nsh'
@@ -26,6 +27,20 @@ function dayAccessibilityLabel(iso: string): string {
   return d === null
     ? iso
     : `${WEEKDAY_NAMES[d.getDay()]}, ${formatLongISO(iso)}`
+}
+
+/** NOTE: no date-picker `focus.indicator` row exists; the ring reads the sys rows. */
+function dateCellFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
 }
 
 /** One enabled day cell: its own state layers, ripple, today ring and selected fill. */
@@ -115,8 +130,11 @@ export function DayCell(props: {
       hoverStyle={{
         backgroundColor: layered(date.hover.stateLayer.opacity(), colors().stateLayer.hover),
       }}
-      focusStyle={{
+      // The layer and the 3dp secondary ring both follow `focus-visible:`: the focus a
+      // press leaves behind draws neither.
+      focusVisibleStyle={{
         backgroundColor: layered(date.focus.stateLayer.opacity(), colors().stateLayer.focus),
+        ...dateCellFocusRing(md),
       }}
     >
       {ripple.ink(inkLayer())}

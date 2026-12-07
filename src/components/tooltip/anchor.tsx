@@ -48,17 +48,17 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
           ? tooltipFocusRing(md)
           : {},
       ]}
-      focusStyle={m.neutral()
+      // The focus layer and ring both follow `focus-visible:`: the focus a press
+      // leaves behind draws neither.
+      focusVisibleStyle={m.neutral()
         ? undefined
         : {
             backgroundColor: withAlpha(
               md.sys.color.onSurface(),
               md.sys.state.focus.stateLayerOpacity(),
             ),
+            ...tooltipFocusRing(md),
           }}
-      focusVisibleStyle={m.neutral()
-        ? undefined
-        : tooltipFocusRing(md)}
       // A pressable wrapper becomes one element on iOS and hides its children.
       accessible={m.neutral()
         ? false

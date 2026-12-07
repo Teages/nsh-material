@@ -1,10 +1,10 @@
 /**
  * Test fixture for tests/components/switch/switch.test.tsx — what the switch
  * playground cannot hold: the caller's label on the switch's one control, the
- * keyboard focus circle (the bar takes the first Tab stops) and the second stop
- * that moving the focus onto drops it, plus a drag followed by a keyboard
- * activation. The prop combinations are driven through the playground
- * (tests/components/switch/switch-playground.test.tsx).
+ * keyboard focus cue (the ring draws and no halo, at the bar's first Tab stop)
+ * and the second stop that moving the focus onto leaves, plus a drag followed
+ * by a keyboard activation. The prop combinations are driven through the
+ * playground (tests/components/switch/switch-playground.test.tsx).
  */
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
@@ -41,7 +41,7 @@ function SwitchDemoApp() {
       <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
         {/* The first Tab stop, and the switch the caller names. */}
         <Row id="plain" />
-        {/* The second stop: moving the focus on drops the first circle. */}
+        {/* The second stop: moving the focus on from the first. */}
         <Row id="icons" icons />
       </View>
     </Scroll>

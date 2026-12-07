@@ -8,6 +8,8 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/Fab*Tokens.kt
  */
 
+import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { FabSpecTokenContract } from './tokens-contracts'
 import type { AnimatedFabProps } from './types'
 
@@ -25,6 +27,23 @@ import { fabCanvasFaceStyle } from './layout'
 import { fabMotion } from './motion'
 import { FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS } from './tokens'
 import { FabTooltip } from './tooltip'
+
+/**
+ * NOTE: only the baseline `surface` colorway publishes `focus.indicator` rows, so every colorway
+ * draws the expressive ring from the sys rows (the regular Fab's `fabFocusIndicator` reads its set).
+ */
+function animatedFabFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 /**
  * The Expressive "Animated" FAB: the container draws as a Canvas path and springs
@@ -79,9 +98,12 @@ export function AnimatedFab(props: AnimatedFabProps) {
         backgroundColor: model.shapeBackground(model.layer('hovered')),
         ...rowShadow(model.colors().hovered.container.elevation(), model.colors().container.shadowColor()),
       }}
-      focusStyle={{
+      // The layer, its elevation and the 3dp secondary ring all follow `focus-visible:`:
+      // the focus a press leaves behind draws none of them.
+      focusVisibleStyle={{
         backgroundColor: model.shapeBackground(model.layer('focused')),
         ...rowShadow(model.colors().focused.container.elevation(), model.colors().container.shadowColor()),
+        ...animatedFabFocusRing(md),
       }}
       activeStyle={{
         backgroundColor: model.shapeBackground(model.layer('pressed')),

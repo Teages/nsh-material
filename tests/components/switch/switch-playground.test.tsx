@@ -8,8 +8,8 @@
  * presses and drags, the drag release rule, and the platform branches (the ink
  * and the web's hover circle). The fixture keeps what this
  * playground cannot hold — the caller's label on the switch's one control, the
- * keyboard focus circle (the bar takes the first Tab stops) and a drag followed
- * by a keyboard activation. The playground's own wiring is
+ * keyboard focus cue (the ring draws and no halo, at the bar's first Tab stop)
+ * and a drag followed by a keyboard activation. The playground's own wiring is
  * `playgrounds/switch/switch.test.tsx`'s.
  */
 

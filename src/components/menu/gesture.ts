@@ -58,5 +58,3 @@ export function createMenuItemGesture(
     },
   }
 }
-
-export type MenuItemGesture = ReturnType<typeof createMenuItemGesture>

@@ -11,10 +11,26 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { DockedToolbarArrangement } from './types'
 
 /** The run's action cell: one 48dp square. */
 export const ITEM_CELL = 48
+
+/** NOTE: no toolbar `focus.indicator` row exists; the ring reads the sys rows. */
+export function toolbarFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
+
 /** The icon inside a cell: 24dp. */
 export const ITEM_ICON_SIZE = 24
 

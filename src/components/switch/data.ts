@@ -33,11 +33,12 @@ export function switchColors(
   /** The active interaction row's state-layer color (the ink base). */
   stateLayer: string
   stateLayerOpacity: number
-  /** The hover row: track `blend(...)` color + sys opacity. */
+  /**
+   * The hover row: the handle halo's input. The focus state paints no halo (the hub's states
+   * figure rings the track), so there is no focus layer row.
+   */
   hoverLayer: string
   hoverLayerOpacity: number
-  focusLayer: string
-  focusLayerOpacity: number
   /** The pressed row: the ink's input. */
   pressedLayer: string
   pressedLayerOpacity: number
@@ -62,8 +63,6 @@ export function switchColors(
       stateLayerOpacity: enabled.hover.stateLayer.opacity(),
       hoverLayer: enabled.hover.stateLayer.color(),
       hoverLayerOpacity: enabled.hover.stateLayer.opacity(),
-      focusLayer: enabled.focus.stateLayer.color(),
-      focusLayerOpacity: enabled.focus.stateLayer.opacity(),
       pressedLayer: enabled.pressed.stateLayer.color(),
       pressedLayerOpacity: enabled.pressed.stateLayer.opacity(),
     }
@@ -94,8 +93,6 @@ export function switchColors(
     stateLayerOpacity: (active ?? enabled.hover).stateLayer.opacity(),
     hoverLayer: enabled.hover.stateLayer.color(),
     hoverLayerOpacity: enabled.hover.stateLayer.opacity(),
-    focusLayer: enabled.focus.stateLayer.color(),
-    focusLayerOpacity: enabled.focus.stateLayer.opacity(),
     pressedLayer: enabled.pressed.stateLayer.color(),
     pressedLayerOpacity: enabled.pressed.stateLayer.opacity(),
   }

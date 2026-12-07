@@ -54,6 +54,10 @@ export function TabCell(props: {
   }
 
   // Every color the cell touches, folded into one reactive read.
+  // FIXME(nsh): `interaction` reads the cell's `focused` signal, so a press that
+  // focuses a tab still swaps the label, icon and badge to their focus rows. The
+  // keyboard-only gate needs a focus-visible signal for these children (a host's
+  // `focusVisibleStyle` cannot colour them).
   const colors = computed(() =>
     tabColors(
       model.variant(),
@@ -141,10 +145,12 @@ export function TabCell(props: {
       hoverStyle={{ backgroundColor: colors().hoverBackground }}
       // Pressed replaces the hover layer (active outranks hover).
       activeStyle={{ backgroundColor: colors().pressedBackground }}
-      focusStyle={{
+      // The focus layer and the ring both follow `focus-visible:`: the focus a
+      // press leaves behind draws neither cue.
+      focusVisibleStyle={{
         backgroundColor: colors().focusBackground,
+        ...tabsFocusIndicator(model.variant(), model.tokens),
       }}
-      focusVisibleStyle={tabsFocusIndicator(model.variant(), model.tokens)}
     >
       {/* The pressed ink, clipped by this cell's frame. */}
       {ripple.ink(colors().pressed)}

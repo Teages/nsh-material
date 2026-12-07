@@ -73,5 +73,3 @@ export function createButtonGroupKeys(input: ButtonGroupKeysInput) {
     },
   }
 }
-
-export type ButtonGroupKeys = ReturnType<typeof createButtonGroupKeys>

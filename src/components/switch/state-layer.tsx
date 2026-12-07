@@ -1,5 +1,5 @@
 /**
- * The Switch's hover/focus state-layer circle over the handle — decorative, not a focus stop.
+ * The Switch's hover state-layer circle over the handle — decorative, not a focus stop.
  *
  * References:
  * - .agents/skills/material-design/references/components/switch/{specs,guidelines,accessibility}.md
@@ -10,7 +10,7 @@ import type { SwitchModel } from './model'
 import { View } from 'nsh'
 import { switchStateLayerFrame } from './layout'
 
-/** The 40dp hover/focus circle, riding the handle slot's translateX. */
+/** The 40dp hover circle, riding the handle slot's translateX. */
 export function SwitchStateLayer(props: { model: SwitchModel }) {
   const m = props.model
   return (

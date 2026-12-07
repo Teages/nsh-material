@@ -12,6 +12,7 @@
 
 import type { ViewStyle } from 'nsh'
 import type { AnimatedColor } from '../../foundation/token/component-tokens'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 
 /** androidx LeadingButtonMinWidth; the hub publishes no icon-only width row. */
 const ICON_ONLY_MIN_WIDTH = 48
@@ -21,6 +22,24 @@ const ICON_ONLY_MIN_WIDTH = 48
  * own gap is 8).
  */
 export const SPLIT_BUTTON_MENU_GAP = 4
+
+/**
+ * The keyboard focus ring of one segment, drawn outward around its own face.
+ *
+ * NOTE: no split-button `focus.indicator` row exists; the ring reads the sys rows.
+ */
+export function splitButtonFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 /**
  * The four-corner radii of one segment: logical radii, so the silhouette mirrors

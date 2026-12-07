@@ -124,12 +124,8 @@ export function ListItem(props: ListItemProps) {
           paddingTop: tokens.listItem.topSpace(),
           paddingBottom: tokens.listItem.bottomSpace(),
           columnGap: tokens.listItem.betweenSpace(),
-          borderRadius: m.showFocus()
-            ? m.radiusFocus()
-            : m.radiusRest(),
-          backgroundColor: m.showFocus()
-            ? m.colors().focusBackground
-            : m.colors().container,
+          borderRadius: m.radiusRest(),
+          backgroundColor: m.colors().container,
           // A dragged row reads its own elevation row (md.sys.elevation.level4).
           boxShadow: (m.dragged()
             ? tokens.listItem.dragged.container.elevation()
@@ -156,15 +152,18 @@ export function ListItem(props: ListItemProps) {
             }
           : undefined
       }
-      focusStyle={
+      // The focus layer, its corner and the ring all follow `focus-visible:`: the
+      // focus a press leaves behind draws none of them. A row that takes no press
+      // only rings.
+      focusVisibleStyle={
         m.props.onPress && !m.multiAction()
           ? {
               backgroundColor: m.colors().focusBackground,
               borderRadius: m.radiusFocus(),
+              ...listFocusIndicator(tokens),
             }
-          : undefined
+          : listFocusIndicator(tokens)
       }
-      focusVisibleStyle={listFocusIndicator(tokens)}
       activeStyle={m.props.onPress && !m.multiAction()
         ? {
             borderRadius: m.radiusPressed(),

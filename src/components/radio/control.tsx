@@ -46,13 +46,14 @@ export function RadioControl(props: { model: RadioModel, gesture: RadioGesture }
       onPressDown={g.onPressDown}
       onPressUp={g.onPressUp}
       onLayout={g.ripple.touchProps.onLayout}
-      class={m.props.class}
+      class={m.props.class
+        ? `group/md-radio ${m.props.class}`
+        : 'group/md-radio'}
       style={[
         hostStyle(),
         m.props.style,
       ]}
       hoverStyle={{ backgroundColor: m.colors().hoverLayer }}
-      focusStyle={{ backgroundColor: m.colors().focusLayer }}
     >
       {/* The pressed ink, clipped to the circle here: the host itself must not clip,
           or a web `hitSlop` would be cut with it. */}
@@ -62,6 +63,7 @@ export function RadioControl(props: { model: RadioModel, gesture: RadioGesture }
         iconColor={m.glyphColors().icon}
         layerColor={undefined}
         hidden={false}
+        disabled={m.props.disabled}
         tokens={m.tokens}
       />
     </View>

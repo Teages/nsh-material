@@ -50,7 +50,9 @@ export function SearchActionTarget(props: {
       hoverStyle={{
         backgroundColor: hoverBg(),
       }}
-      focusStyle={{
+      // The focus layer follows `focus-visible:` (the target publishes no ring):
+      // the focus a press leaves behind draws no layer.
+      focusVisibleStyle={{
         backgroundColor: focusBg(),
       }}
     >

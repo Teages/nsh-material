@@ -19,7 +19,7 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
 import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupPressSize, buttonGroupStretchedRow } from './chrome'
 import { segmentGrow, segmentPosition } from './geometry'
-import { buttonGroupSegmentMask } from './layout'
+import { buttonGroupFocusRing, buttonGroupSegmentMask } from './layout'
 import { ButtonGroupSegmentContent } from './segment-content'
 import { ButtonGroupWeightShell } from './weight-shell'
 
@@ -146,8 +146,11 @@ export function ButtonGroupSegment(props: {
       hoverStyle={{
         backgroundColor: layered(stateLayerOpacityFrom(md, 'hover')),
       }}
-      focusStyle={{
+      // The focus layer and M3E's ring both follow `focus-visible:`; the ring wraps the
+      // focused segment itself (the group container is no stop, accessibility.md).
+      focusVisibleStyle={{
         backgroundColor: layered(stateLayerOpacityFrom(md, 'focus')),
+        ...buttonGroupFocusRing(md),
       }}
       activeStyle={mask(true)}
     >

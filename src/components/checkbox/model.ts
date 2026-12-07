@@ -132,8 +132,11 @@ export function createCheckboxModel(
     springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard'))
 
   const layerColor = () => withAlpha(colors().stateLayer, colors().stateLayerOpacity)
-  /** The row's circle feedback: the ROW owns hover/focus, so the box paints from signals. */
-  const rowLayer = () => hovered() || focused() || pressed()
+  /**
+   * The row's circle feedback: the ROW owns hover/press, so the box paints from signals. No focus
+   * row: the hub's focus state rings the box without a layer.
+   */
+  const rowLayer = () => hovered() || pressed()
     ? layerColor()
     : undefined
   const markColor = () => colors().mark

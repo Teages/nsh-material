@@ -12,6 +12,9 @@ import type { SliderModel } from './model'
 import type { SliderEnd } from './types'
 
 import { View } from 'nsh'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { cornerRadiusFrom } from '../../foundation/token/read'
+import { sliderFocusRing, sliderHandleRingFrame } from './layout'
 
 /**
  * The range thumbs' assistive-tech box: 44pt is iOS's minimum accessible target
@@ -52,7 +55,8 @@ function thumbValue(end: SliderEnd, model: SliderModel): { min: number, max: num
 
 /**
  * A thumb's a11y layer: a transparent 44dp box (the a11y frame and the Tab stop) over the
- * 4dp handle; `pointerEvents: 'box-none'` keeps every tap-seek and drag on the root.
+ * 4dp handle, carrying the default handle's keyboard focus ring; `pointerEvents: 'box-none'`
+ * keeps every tap-seek and drag on the root.
  */
 export function SliderThumbA11y(props: {
   end: SliderEnd
@@ -60,10 +64,18 @@ export function SliderThumbA11y(props: {
   steppers: SliderSteppers
 }) {
   const m = props.model
+  const md = useMaterialTheme()
   const frac = () => m.fracOf(props.end)
+  // A disabled slider cannot be focused.
+  const ring = () => (m.props.disabled
+    ? null
+    : sliderFocusRing(md))
   return (
     <View
       role="adjustable"
+      // The default handle's ring is this box's child: the box is the range's focus stop, so it
+      // is the `group` its `focus-visible` class reads.
+      class="group/md-slider-thumb"
       testID={m.props.testID
         ? `${m.props.testID}-thumb-${props.end === 0
           ? 'start'
@@ -102,11 +114,35 @@ export function SliderThumbA11y(props: {
         pointerEvents: 'box-none',
         position: 'absolute',
         top: 0,
-        height: '100%',
+        height: m.sizeRow().handle,
         width: THUMB_A11Y_TARGET,
         left: `${frac() * 100}%`,
         marginLeft: -THUMB_A11Y_TARGET / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
       }}
-    />
+    >
+      {/* A default handle's ring, on the resting bar's cross-section; a caller's `thumb` art is
+          its own drawing and gets none. Decorative: the box itself reports the value. */}
+      {m.props.thumb === undefined
+        ? (
+            <View
+              accessibilityElementsHidden
+              class={ring() !== null
+                ? 'outline-none group-focus-visible/md-slider-thumb:outline-solid'
+                : 'outline-none'}
+              style={[
+                sliderHandleRingFrame({
+                  vertical: false,
+                  width: m.restHandleWidth(),
+                  height: m.sizeRow().handle,
+                  radius: cornerRadiusFrom(md, m.handleShape(), m.restHandleWidth()),
+                }),
+                ring() ?? {},
+              ]}
+            />
+          )
+        : null}
+    </View>
   )
 }

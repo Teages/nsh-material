@@ -171,12 +171,16 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
             : m.hoverFill(),
         },
       ]}
-      focusStyle={[
+      // The focus layer and its corner, plus M3E's ring around this segment, follow
+      // `focus-visible:` (the focus a press leaves behind draws none). An open menu
+      // keeps its selected fill (also on `expandedStyle`).
+      focusVisibleStyle={[
         ...hoverCorners(),
         {
           backgroundColor: m.open()
             ? m.pressedFill()
             : m.focusFill(),
+          ...m.focusRing(),
         },
       ]}
       activeStyle={[

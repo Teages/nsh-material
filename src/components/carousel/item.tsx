@@ -114,15 +114,17 @@ export function CarouselItemFrame(props: {
           ? { outlineColor: props.colors.outlineHover }
           : {}),
       }}
-      focusStyle={{
+      // The focus elevation, the with-outline variant's focus outline and the ring
+      // all follow `focus-visible:`: the focus a press leaves behind draws none
+      // of them. The content state layer below still paints from the row's signal
+      // (see its FIXME).
+      focusVisibleStyle={{
         boxShadow: props.colors.focusShadow,
         ...(props.outlined
           ? { outlineColor: props.colors.outlineFocus }
           : {}),
+        ...props.colors.focusRing,
       }}
-      // The ring is the KEYBOARD cue (3dp secondary, 2dp outside), so it takes the outline channel on
-      // `focus-visible:` only.
-      focusVisibleStyle={props.colors.focusRing}
       activeStyle={{
         boxShadow: props.colors.pressedShadow,
         ...(props.outlined
@@ -156,7 +158,12 @@ export function CarouselItemFrame(props: {
           parallax: props.parallax,
           alpha: props.alpha,
         })}
-        {/* The state layer sits above the media (an opaque fill would hide it); focus wins over hover. */}
+        {/* The state layer sits above the media (an opaque fill would hide it); focus wins
+            over hover. FIXME(nsh): the layer paints from the row's signals, so a press
+            that focuses the item draws the focus layer too, although it is the
+            keyboard's cue only. It can move to `focusVisibleStyle` once a frame that is
+            no focus stop can read focus-visible (`group-focus-visible:` /
+            `focusVisibleWithinStyle`). */}
         <If when={!props.disabled && (focused() || hovered())}>
           <View
             style={{

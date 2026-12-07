@@ -22,7 +22,7 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { IconButton } from '../button'
 import { dockedToolbarColors } from './data'
-import { dockedToolbarActionCell, dockedToolbarHoverLayer, ITEM_CELL, ITEM_ICON_SIZE } from './layout'
+import { dockedToolbarActionCell, dockedToolbarHoverLayer, ITEM_CELL, ITEM_ICON_SIZE, toolbarFocusRing } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
 
 export function DockedToolbarActionCell(props: {
@@ -181,7 +181,13 @@ export function DockedToolbarActionCell(props: {
         container: colors().container,
         radius: cornerRadiusFrom(md, 'full', ITEM_CELL),
       })}
-      focusStyle={{ backgroundColor: colors().focusBackground }}
+      // The layer and the 3dp secondary ring both follow `focus-visible:`: the focus a
+      // press leaves behind draws neither. The bar itself draws none: every interaction
+      // belongs to the elements inside it (toolbars/accessibility.md §Interaction & style).
+      focusVisibleStyle={{
+        backgroundColor: colors().focusBackground,
+        ...toolbarFocusRing(md),
+      }}
     >
       {hovered() && !pressed()
         ? (

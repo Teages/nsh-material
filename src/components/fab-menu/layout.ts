@@ -9,8 +9,23 @@
 
 import type { ViewStyle } from 'nsh'
 import type { SpringSpec } from '../../foundation/token/keys'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import { noTransitionWhenReduced } from '../../foundation/motion'
 import { springTransition } from '../../foundation/style'
+
+/** NOTE: no fab-menu `focus.indicator` row exists; the ring reads the sys rows. */
+export function fabMenuFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 /** The theme's easing curve, as the transition props take it. */
 export type FabMenuTransitionCurve = NonNullable<ViewStyle['transitionTimingFunction']>

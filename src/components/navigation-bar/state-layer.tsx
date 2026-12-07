@@ -26,7 +26,12 @@ export function NavigationBarStateLayer(props: {
   /**
    * The ring sits on the indicator overlay so it follows the pill, not the item's
    * wider box: an overlay frame cannot carry `focusVisibleStyle`, so the item's
-   * `focused` signal is the gate (a press never focuses it).
+   * `focused` signal is the gate.
+   *
+   * FIXME(nsh): a press that focuses the item draws this ring and the overlay colour
+   * (`overlayColor()` in item-model.ts) although neither is the keyboard's cue. Both
+   * can move to `focusVisibleStyle` once a frame that is no focus stop can read
+   * focus-visible (`group-focus-visible:` / `focusVisibleWithinStyle`).
    */
   const focusRingStyle = () => {
     const ring = m.ring()

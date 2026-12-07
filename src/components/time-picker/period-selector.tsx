@@ -135,7 +135,9 @@ export function PeriodSelector(props: {
                 backgroundColor: layerBackground(stateLayerOpacityFrom(md, 'hover')),
               }
         }
-        focusStyle={
+        // The dial-mode selector is a pressable control, not the input's text: its
+        // layer follows `focus-visible:`, so the focus a press leaves behind draws none.
+        focusVisibleStyle={
           props.disabled
             ? undefined
             : {

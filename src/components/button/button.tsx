@@ -50,6 +50,10 @@ export function Button(props: ButtonProps) {
   const sz = tokens[BUTTON_SIZE_TOKENS[size]]
   const state = createInteractionState()
 
+  // FIXME(nsh): `interaction()` treats focus as a state whatever moved it, so a press
+  // that focuses the button still swaps the label and icon to their focus rows. The
+  // keyboard-only gate needs a focus-visible signal for these children (a host's
+  // `focusVisibleStyle` cannot colour them).
   const colors = computed(() =>
     buttonColors(
       props.variant ?? 'filled',
@@ -64,7 +68,7 @@ export function Button(props: ButtonProps) {
 
   const ink = createInkLayer(() => colors().pressed)
 
-  /** A state layer over the container, as the `hoverStyle`/`focusStyle` fill. */
+  /** A state layer over the container, as the `hoverStyle`/`focusVisibleStyle` fill. */
   const layer = (row: ButtonStateLayer): string =>
     stateLayerBackground(colors().container, row.color, row.opacity)
 
@@ -129,7 +133,6 @@ export function Button(props: ButtonProps) {
           disabled: props.disabled,
           loading: props.loading,
           pressed: state.pressed(),
-          focused: state.focused(),
           hovered: state.hovered(),
         }),
         boxShadow: colors().elevation.boxShadow,
@@ -143,9 +146,8 @@ export function Button(props: ButtonProps) {
       hoverStyle={{
         backgroundColor: layer(colors().hovered),
       }}
-      focusStyle={{
-        backgroundColor: layer(colors().focused),
-      }}
+      // The focus layer and ring both follow `focus-visible:`: the focus a press
+      // leaves behind draws neither cue.
       focusVisibleStyle={{
         backgroundColor: layer(colors().focused),
         ...buttonFocusIndicator(tokens[props.variant ?? 'filled'].focus.indicator),

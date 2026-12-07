@@ -13,7 +13,8 @@ import type { RichTooltipTokenContract } from './tokens'
 
 import { signal, Text, View } from 'nsh'
 import { hitSlopForTarget } from '../../foundation/style'
-import { richTooltipLinkLabelColor } from './data'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { richTooltipFocusRing, richTooltipLinkLabelColor } from './data'
 import { ACTION_MIN_HEIGHT } from './layout'
 
 /** The inline link: the action label's rows plus a house underline (no link row exists). */
@@ -26,6 +27,7 @@ export function RichTooltipLinkRow(props: {
   onBlur: () => void
   testID?: string
 }) {
+  const md = useMaterialTheme()
   const focused = signal(false)
   const hovered = signal(false)
   return (
@@ -47,7 +49,12 @@ export function RichTooltipLinkRow(props: {
         props.onBlur()
       }}
       hoverStyle={{ backgroundColor: props.layers().hover }}
-      focusStyle={{ backgroundColor: props.layers().focus }}
+      // The focus layer and ring both follow `focus-visible:`: the focus a press
+      // leaves behind draws neither.
+      focusVisibleStyle={{
+        backgroundColor: props.layers().focus,
+        ...richTooltipFocusRing(md),
+      }}
       style={{
         alignSelf: 'flex-start',
         marginTop: 8,

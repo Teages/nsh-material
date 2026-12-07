@@ -1,6 +1,6 @@
 /**
  * The Switch's handle slot: the constant box the slide translates, the handle circle it scales, the
- * hover/focus circle and the two resident glyph layers.
+ * hover circle and the two resident glyph layers.
  *
  * References:
  * - .agents/skills/material-design/references/components/switch/{specs,guidelines,accessibility}.md
@@ -25,7 +25,7 @@ export function SwitchHandle(props: { model: SwitchModel }) {
         x: m.x,
       })}
     >
-      {/* The 40dp hover/focus circle, riding the slot's translateX. Decorative;
+      {/* The 40dp hover circle, riding the slot's translateX. Decorative;
         the root does not clip, so only a clipping ancestor can bound it. */}
       <If when={m.stateLayerVisible()}>
         <SwitchStateLayer model={m} />

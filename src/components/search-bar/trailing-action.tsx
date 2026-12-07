@@ -7,6 +7,8 @@
  * - .agents/skills/material-implementation/source/androidx-material3/SearchBar.kt
  */
 
+import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { SearchBarIcon } from './types'
 
 import { View } from 'nsh'
@@ -15,6 +17,20 @@ import { withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { stateLayerOpacityFrom } from '../../foundation/token/read'
 import { renderIconSlot } from './icon-slot'
+
+/** NOTE: no search-bar `focus.indicator` row exists; the ring reads the sys rows. */
+function searchBarTrailingFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
 
 export interface SearchBarTrailingActionProps {
   icon: Exclude<SearchBarIcon, null>
@@ -58,8 +74,11 @@ export function SearchBarTrailingAction(props: SearchBarTrailingActionProps) {
       hoverStyle={{
         backgroundColor: withAlpha(layer(), props.hoverOpacity),
       }}
-      focusStyle={{
+      // The focus layer and ring both follow `focus-visible:`: the focus a press
+      // leaves behind draws neither.
+      focusVisibleStyle={{
         backgroundColor: withAlpha(layer(), stateLayerOpacityFrom(md, 'focus')),
+        ...searchBarTrailingFocusRing(md),
       }}
     >
       {ripple.ink({

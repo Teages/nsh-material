@@ -127,10 +127,14 @@ export function SplitButtonAction(props: { model: SplitButtonModel }) {
           backgroundColor: m.hoverFill(),
         },
       ]}
-      focusStyle={[
+      // M3E's focus state draws the ring around the focused segment beside this layer;
+      // both the layer and its corner follow `focus-visible:`: a focus a press leaves
+      // behind draws neither.
+      focusVisibleStyle={[
         radii(m.hoveredInner()),
         {
           backgroundColor: m.focusFill(),
+          ...m.focusRing(),
         },
       ]}
       activeStyle={[

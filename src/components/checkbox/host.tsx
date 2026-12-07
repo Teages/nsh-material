@@ -45,7 +45,9 @@ export function CheckboxHost(props: { model: CheckboxModel }) {
         m.props.style,
       ]}
       hoverStyle={{ backgroundColor: layerColor }}
-      focusStyle={{ backgroundColor: layerColor }}
+      // No focus layer: the hub's checkbox states figure rings the focused box alone. The
+      // ring is the keyboard's cue, so it follows `focus-visible:` (the focus a press
+      // leaves behind draws none).
       focusVisibleStyle={checkboxFocusIndicator(m.focusRing())}
     >
       {/* The ink carries its own shaped clip (`checkboxInkFrame`), so the host

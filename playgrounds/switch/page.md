@@ -9,10 +9,11 @@ grant cancels the press, released past the midpoint of the travel to select.
 Velocity is never consulted — the hub publishes no rule for it.
 
 The hub files the hover and focus state layers under the track, but the drawn
-feedback is androidx's unbounded 40dp circle on the handle, so the circle rides
-the handle and no blend touches the track. The pressed ink stays clipped to the
-track's rounded frame while that circle extends past it: nsh clips only through
-a style's `overflow`, never through a corner radius.
+hover feedback is androidx's unbounded 40dp circle on the handle, so the circle
+rides the handle and no blend touches the track. Focus paints no circle: the
+hub's states figure rings the focused track alone. The pressed ink stays clipped
+to the track's rounded frame while that circle extends past it: nsh clips only
+through a style's `overflow`, never through a corner radius.
 
 A press snaps, androidx's `SnapSpec` landing the 28dp diameter and the offset at
 once, so a flip under the finger only re-snaps the slide. Disabled applies the

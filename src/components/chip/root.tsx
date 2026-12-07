@@ -71,6 +71,11 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
             outlineWidth: m.colors().outlineWidth,
             outlineColor: m.colors().outline ?? undefined,
             container: m.colors().container ?? undefined,
+            // FIXME(nsh): `colors()` resolves its rows from the chip's own signals, so a
+            // press that focuses it still paints the focus outline colour and, for an
+            // elevated chip, the focus elevation here, and swaps the label and icon to
+            // their focus rows. The keyboard-only gate needs a focus-visible signal for
+            // these rows (a host's `focusVisibleStyle` cannot colour its children).
             shadow: m.colors().elevation.boxShadow ?? undefined,
             paddingLeft: padding().left,
             paddingRight: padding().right,
@@ -84,13 +89,14 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
         backgroundColor: m.layerBackground(m.colors().stateLayerOpacity),
         boxShadow: m.colors().hoverElevation.boxShadow ?? undefined,
       }}
-      focusStyle={{
+      // The focus layer, the focus elevation and the ring all follow
+      // `focus-visible:`: the focus a press leaves behind draws none of them.
+      focusVisibleStyle={{
         // Focus wins over hover, so `colors()` resolves the focus rows here.
         backgroundColor: m.layerBackground(m.colors().stateLayerOpacity),
         boxShadow: m.colors().focusElevation.boxShadow ?? undefined,
+        ...m.focusRing(),
       }}
-      // The KEYBOARD cue (`focus-visible:`), so the resting/hover faces never ring.
-      focusVisibleStyle={m.focusRing()}
       disabledStyle={m.elevated()
         ? { boxShadow: 'none' }
         : {}}

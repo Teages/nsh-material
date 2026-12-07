@@ -15,7 +15,7 @@ import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
-import { richTooltipActionLabelColor } from './data'
+import { richTooltipActionLabelColor, richTooltipFocusRing } from './data'
 import { ACTION_MIN_HEIGHT } from './layout'
 
 /** No action padding row in either source; androidx delegates to the TextButton default (12). */
@@ -83,7 +83,12 @@ export function RichTooltipActionRow(props: {
         overflow: 'hidden',
       }}
       hoverStyle={{ backgroundColor: props.layers().hover }}
-      focusStyle={{ backgroundColor: props.layers().focus }}
+      // The focus layer and ring both follow `focus-visible:`: the focus a press
+      // leaves behind draws neither.
+      focusVisibleStyle={{
+        backgroundColor: props.layers().focus,
+        ...richTooltipFocusRing(md),
+      }}
     >
       {/* The pressed ink, clipped by this view's `overflow: hidden`. */}
       {ripple.ink(props.layers().pressed)}
