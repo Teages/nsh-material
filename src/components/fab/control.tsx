@@ -18,7 +18,7 @@ import type { FabModel } from './model'
 import { View } from 'nsh'
 import { hitSlopForTarget } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
-import { fabFocusIndicator, rowShadow } from './colors'
+import { fabFocusIndicator, fabSysFocusRing, rowShadow } from './colors'
 import { FabContents } from './contents'
 import { createFabGesture } from './gesture'
 import { fabBoxStyle, fabContentStyle } from './layout'
@@ -54,6 +54,17 @@ export function FabControl(props: {
     startAligned: model.morphing() && model.labelShown(),
     iconLabelSpace: model.metrics().iconLabelSpace,
   })
+  /**
+   * The set's own `focus.indicator` rows when it publishes them (only the baseline `surface` set
+   * does); every other colorway, and the labeled form whose Extended rows publish none, keeps the
+   * sys ring so a keyboard focus is always visible.
+   */
+  const focusRing = () => {
+    const set = fabFocusIndicator(model.colors().focus.indicator)
+    return Object.keys(set).length === 0
+      ? fabSysFocusRing(props.md)
+      : set
+  }
 
   return (
     <View
@@ -87,7 +98,7 @@ export function FabControl(props: {
       focusVisibleStyle={{
         backgroundColor: model.layer(model.colors().focused),
         ...rowShadow(model.colors().focused.container.elevation(), model.colors().container.shadowColor()),
-        ...fabFocusIndicator(model.colors().focus.indicator),
+        ...focusRing(),
       }}
       activeStyle={{
         ...rowShadow(model.colors().pressed.container.elevation(), model.colors().container.shadowColor()),

@@ -1,6 +1,7 @@
 /**
  * The FAB family's colour resolvers: the color rows one rendered form reads, the hub's focus
- * indicator, the interaction layer's flat composite and an elevation row's re-tinted shadow channel.
+ * indicator and its sys fallback, the interaction layer's flat composite and an elevation row's
+ * re-tinted shadow channel.
  *
  * References:
  * - .agents/skills/material-design/references/components/floating-action-button/specs.md
@@ -12,7 +13,7 @@
 
 import type { ViewStyle } from 'nsh'
 import type { ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
-import type { ElevationRow } from '../../foundation/token/material-theme'
+import type { BaseTheme, ElevationRow } from '../../foundation/token/material-theme'
 import type { ExtendedFabTokenContract, FabSpecTokenContract, FabVariantToken } from './tokens-contracts'
 import { blend, shadowWithColor } from '../../foundation/style'
 import { FAB_COLOR_SET } from './tokens-contracts'
@@ -149,6 +150,24 @@ export function fabFocusIndicator(indicator: {
   return {
     outlineWidth: thickness,
     outlineColor: indicator.color(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
+
+/**
+ * The sys ring every FAB form draws when its set publishes no `focus.indicator` rows: only the
+ * baseline `surface` set has them, so the other colorways, the labeled (Extended) form and the
+ * Expressive `AnimatedFab` read the 3dp `secondary` ring 2dp outside here.
+ */
+export function fabSysFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
     outlineOffset: offset,
     outlineStyle: 'solid',
   }

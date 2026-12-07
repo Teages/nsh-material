@@ -8,8 +8,6 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/Fab*Tokens.kt
  */
 
-import type { ViewStyle } from 'nsh'
-import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { FabSpecTokenContract } from './tokens-contracts'
 import type { AnimatedFabProps } from './types'
 
@@ -20,30 +18,13 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { AnimatedFabCanvas } from './animated-fab-canvas'
 import { createAnimatedFabModel } from './animated-fab-model'
-import { rowShadow } from './colors'
+import { fabSysFocusRing, rowShadow } from './colors'
 import { createFabCanvasGesture } from './gesture'
 import { renderIconSlot } from './icon-slot'
 import { fabCanvasFaceStyle } from './layout'
 import { fabMotion } from './motion'
 import { FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS } from './tokens'
 import { FabTooltip } from './tooltip'
-
-/**
- * NOTE: only the baseline `surface` colorway publishes `focus.indicator` rows, so every colorway
- * draws the expressive ring from the sys rows (the regular Fab's `fabFocusIndicator` reads its set).
- */
-function animatedFabFocusRing(md: BaseTheme): ViewStyle {
-  const thickness = md.sys.state.focusIndicator.thickness()
-  const offset = md.sys.state.focusIndicator.outerOffset()
-  if (thickness === null || offset === null)
-    return {}
-  return {
-    outlineWidth: thickness,
-    outlineColor: md.sys.color.secondary(),
-    outlineOffset: offset,
-    outlineStyle: 'solid',
-  }
-}
 
 /**
  * The Expressive "Animated" FAB: the container draws as a Canvas path and springs
@@ -103,7 +84,7 @@ export function AnimatedFab(props: AnimatedFabProps) {
       focusVisibleStyle={{
         backgroundColor: model.shapeBackground(model.layer('focused')),
         ...rowShadow(model.colors().focused.container.elevation(), model.colors().container.shadowColor()),
-        ...animatedFabFocusRing(md),
+        ...fabSysFocusRing(md),
       }}
       activeStyle={{
         backgroundColor: model.shapeBackground(model.layer('pressed')),

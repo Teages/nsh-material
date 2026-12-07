@@ -40,14 +40,9 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
     <View
       testID={m.props.testID}
       class={`relative ${m.props.class ?? ''}`}
-      style={[
-        m.props.style,
-        // A neutral wrapper is not a stop, so the caller's `reveal` stands in for `focus-visible:`.
-        m.props.reveal === true
-          // eslint-disable-next-line no-restricted-syntax -- the wrapper is no focus stop, so the caller's `reveal` signal is the gate
-          ? tooltipFocusRing(md)
-          : {},
-      ]}
+      // A neutral wrapper is no focus stop, so it draws no ring: the wrapped control's own
+      // `focusVisibleStyle` is the keyboard's cue. `reveal` carries visibility only.
+      style={m.props.style}
       // The focus layer and ring both follow `focus-visible:`: the focus a press
       // leaves behind draws neither.
       focusVisibleStyle={m.neutral()

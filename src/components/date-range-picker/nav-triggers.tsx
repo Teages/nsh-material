@@ -9,19 +9,50 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/DatePickerModalTokens.kt
  */
 
+import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { DateRangeMenuModel } from './menu-model'
 import type { DateRangePickerModel } from './model'
 import type { DateRangePickerTokenContract } from './tokens'
 
 import { Text, View } from 'nsh'
 import { MONTH_NAMES } from '../../foundation/calendar'
-import { hitSlopForTarget } from '../../foundation/style'
+import { hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { MENU_BUTTON_HEIGHT, MENU_BUTTON_SHAPE } from '../date-picker'
 import { Tooltip } from '../tooltip'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
+
+/** NOTE: no date-range-picker `focus.indicator` row exists; the ring reads the sys rows. */
+function menuButtonFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
+
+/**
+ * The month/year trigger's keyboard focus: neither set publishes `menu-button.focus` rows, so the
+ * spec's `menu-button.focus.state-layer` reads the sys on-surface-variant color at the sys focus
+ * opacity, and the ring the sys rows.
+ */
+function menuButtonFocusStyle(md: BaseTheme): ViewStyle {
+  return {
+    backgroundColor: withAlpha(
+      md.sys.color.onSurfaceVariant(),
+      md.sys.state.focus.stateLayerOpacity(),
+    ),
+    ...menuButtonFocusRing(md),
+  }
+}
 
 export function RangeMenuTriggers(props: {
   model: DateRangePickerModel
@@ -64,6 +95,7 @@ export function RangeMenuTriggers(props: {
           testID={m.props.testID
             ? `${m.props.testID}-month`
             : undefined}
+          focusVisibleStyle={menuButtonFocusStyle(md)}
           style={{
             height: MENU_BUTTON_HEIGHT,
             borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
@@ -112,6 +144,7 @@ export function RangeMenuTriggers(props: {
           testID={m.props.testID
             ? `${m.props.testID}-year`
             : undefined}
+          focusVisibleStyle={menuButtonFocusStyle(md)}
           style={{
             height: MENU_BUTTON_HEIGHT,
             borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
