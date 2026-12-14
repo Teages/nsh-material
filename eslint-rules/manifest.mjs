@@ -11,7 +11,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 const NAME = 'nsh-material'
-const NSH_RANGE = '^0.8'
+const NSH_RANGE = '^0.9'
 const EXPORTS = { 'nsh-material': 'src/index.ts' }
 const APP_KEYS = new Set([
   'name',

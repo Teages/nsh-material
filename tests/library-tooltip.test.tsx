@@ -28,7 +28,7 @@ test('an explicit autoHideMs hides the rich tooltip even with an action', async 
   // The caller pins an explicit autoHideMs MID-SHOW: the caller's timing
   // beats persistence — the effect re-runs (action present but autoHideMs
   // no longer null) and hides at ~600 ms.
-  await app.press('fx-rt-dynamic-autohide')
+  await app.keyboard.press('f8')
   await app.clock!.runFor(700)
   await app.waitFor('id:fx-rt-dynamic-tooltip', { state: 'gone' })
 })

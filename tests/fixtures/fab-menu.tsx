@@ -111,14 +111,15 @@ function FabMenuDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
+        {/* Outside-press probe: above the spacer so no upward-opening menu
+            column covers it while testing outside-press dismissal. */}
+        <OutsideProbe />
         {/* Headless screen engine: scroll content ABOVE the content origin
             is clipped (nsh-testing screen.rs shown()) — a menu opens ~184dp
             above its anchor (8 margin + 3×56 rows + 2×4 gaps), so the
             fixtures need ≥184dp of content above the first anchor
-            (16 padding + this spacer). */}
+            (16 padding + probe + this spacer). */}
         <View style={{ height: 200 }} />
-        {/* Outside-press probe (above the menus' anchors, always on screen) */}
-        <OutsideProbe />
         {/* R22: 6 items (the hub max), near the top so its anchor sits inside a
             short window without page scrolling; the scrolling suite opens this
             fixture with a short height and the column caps + scrolls. */}

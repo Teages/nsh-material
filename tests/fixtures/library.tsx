@@ -25,7 +25,7 @@
 
 import type { SnackbarEntry, TimePickerVariant } from '../../src/index'
 
-import { cleanup, computed, effect, mount, Scroll, signal, Text, View } from 'nsh'
+import { cleanup, computed, effect, keymap, mount, Scroll, signal, Text, View } from 'nsh'
 import {
   BottomSheet,
   Button,
@@ -305,13 +305,25 @@ export function FixtureApp() {
         : String(s)
   }
 
-  // TimePickerDialog (fx-timedialog): committed value + a clock knob (the
-  // floating "Dialog 12h" button flips the variant while open) and a seed
+  // TimePickerDialog (fx-timedialog): committed value + a clock knob (`f9`
+  // flips the variant while the modal scrim covers the window) and a seed
   // knob that changes the COMMITTED value behind a closed dialog.
   const tdialogOpen = signal(false)
   const committedT = signal<string | undefined>(undefined)
   const tdialogVariant = signal<TimePickerVariant>(24)
   const disabledTimeTaps = signal(0)
+
+  // Caller-driven prop flips while an overlay covers the window (modal scrim
+  // or a persistent rich tooltip's outside-press catcher): keystrokes model
+  // external state updates without pressing through the covering overlay.
+  const unbindAutoHide = keymap.bind('f8', () => rtDynAutoHide.set(600), { when: 'always' })
+  const unbindTimeVariant = keymap.bind('f9', () => tdialogVariant.update(v => (v === 12
+    ? 24
+    : 12)), { when: 'always' })
+  cleanup(() => {
+    unbindAutoHide()
+    unbindTimeVariant()
+  })
 
   return (
     <View

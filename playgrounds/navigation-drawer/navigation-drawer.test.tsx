@@ -18,10 +18,14 @@ test('the trigger opens the modal sheet and a destination reports its id', async
 })
 
 test('the scrim reports the dismissal', async () => {
-  const app = await openPlayground('./App.tsx')
+  // Wider than the 360pt modal sheet so the scrim has an exposed strip to press.
+  const app = await openPlayground('./App.tsx', {}, { width: 520 })
   await app.press('id:subject')
   await app.waitFor('id:subject-drawer-scrim')
-  await app.press('id:subject-drawer-scrim')
+  const scrim = app.layout('id:subject-drawer-scrim')!
+  await app.press('id:subject-drawer-scrim', {
+    position: { x: scrim.width - 12, y: 12 },
+  })
   await app.waitFor('text:onDismiss')
 })
 

@@ -44,9 +44,9 @@ test('time dialog: the 12h face gates confirm on the visible hour and revalidate
   await app.press('id:fx-timedialog-open')
   await app.waitFor('id:fx-timedialog')
   await app.waitFor('text:No time selected')
-  // Flip the dialog to the 12h clock while it is open (the floating knob);
+  // Flip the dialog to the 12h clock while it is open (caller prop update);
   // the inner input re-seeds (still empty here) and its range hint swaps.
-  await app.press('id:fx-timedialog-variant')
+  await app.keyboard.press('f9')
   // "13" parses on a 24h clock but not on the 12h face: invalid — confirm
   // disables and the 12h range hint explains why.
   await app.type('id:fx-timedialog-input-hour', '13')

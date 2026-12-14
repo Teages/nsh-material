@@ -96,7 +96,9 @@ test('a11y: the modal calendar is a named dialog with the calendar inside', asyn
   // The scrim is a backdrop SIBLING: it still takes the outside press (the
   // dialog's dismissal path) and contributes no role or name of its own.
   expect(app.count('label:Select date')).toBe(1)
-  await app.press('id:fx-datedialog-scrim')
+  await app.press('id:fx-datedialog-scrim', {
+    position: { x: 12, y: 12 },
+  })
   await app.waitFor('id:fx-datedialog', { state: 'gone' })
 })
 

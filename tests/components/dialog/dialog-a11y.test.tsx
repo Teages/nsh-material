@@ -24,11 +24,14 @@ test('a11y: the basic card is the named alert dialog; the scrim is named Dismiss
   // card, not the scrim.
   expect(app.shows('role:alertdialog[Reset settings?]')).toBe(true)
   expect(app.count('label:Reset settings?')).toBe(1)
-  // A pressable with no role is a button on web, so the backdrop carries
-  // the name "Dismiss" (accessibilityElementsHidden keeps it out of the
-  // platform trees; the headless model still reads the label).
+  // A pressable with no role is a button on web, so the backdrop carries the
+  // name "Dismiss" while accessibilityElementsHidden keeps it out of the
+  // accessibility trees (role: queries skip hidden subtrees too); label: still
+  // reads the prop and the view stays mounted for outside presses.
   expect(app.shows('role:alert')).toBe(false)
-  expect(app.shows('role:button[Dismiss]')).toBe(true)
+  expect(app.count('label:Dismiss')).toBe(1)
+  expect(app.shows('role:button[Dismiss]')).toBe(false)
+  expect(app.shows('id:mx-scrim')).toBe(true)
   // The actions are ordinary buttons with their visible labels
   // (accessibility.md §Labeling elements: contained components follow their
   // own guidelines).

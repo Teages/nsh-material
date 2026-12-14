@@ -76,9 +76,21 @@ test('the 48dp border boxes are the action and close targets, on the real hit su
   const closeMidX = close.x + close.width / 2
   const closeMidY = close.y + close.height / 2
 
-  // Calibration: the box rows only mean something where a host hit-tests. Headless hands the press
-  // to the area the step named.
-  const hitTest = await press('action-box-left', action.x + 2, actionMidY) === 'action+1'
+  // Calibration: the box rows only mean something where a host hit-tests. Headless either hands
+  // the press to the area the step named or rejects with ERR_NSH_TEST_COVERED when a sibling
+  // control draws over that point.
+  let hitTest = false
+  try {
+    hitTest = await press('action-box-left', action.x + 2, actionMidY) === 'action+1'
+  }
+  catch (err) {
+    if ((err as { code?: string })?.code !== 'ERR_NSH_TEST_COVERED')
+      throw err
+    rows.push({
+      name: 'action-box-left',
+      actual: 'covered',
+    })
+  }
 
   if (hitTest) {
     // Inside each 48dp box, off the glyph: the padding strips are still the control.
@@ -122,7 +134,7 @@ test('the 48dp border boxes are the action and close targets, on the real hit su
         'outside-close=none',
         'action-not-close=action+1',
       ]
-    // Headless: the press lands on the view the step named, so the box is not the question.
-    : ['action-box-left=area+1', 'wiring=action+1 dismiss+1 area+1']
+    // Headless: the sibling control covers `area` there, so the hit surface is not the question.
+    : ['action-box-left=covered', 'wiring=action+1 dismiss+1 area+1']
   expect(rows.map(row => `${row.name}=${row.actual}`).join(' ')).toBe(expected.join(' '))
 })
