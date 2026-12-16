@@ -14,7 +14,7 @@ import { renderIconSlot } from './icon-slot'
 
 export function SearchBarLeading(props: { model: SearchBarModel }) {
   const m = props.model
-  const target = () => (m.contained()
+  const target = () => (m.slotted()
     ? m.actionTarget()
     : m.iconSize())
   return (

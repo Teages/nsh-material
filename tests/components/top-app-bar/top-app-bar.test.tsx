@@ -18,9 +18,11 @@
  * What is left is what a declaration cannot answer and a playground cannot
  * hold: the adaptive-action overflow (a real width measurement of the bar's
  * own frame, which the stage's fixed width cannot drive), the trigger's name,
- * and the badge slots (the caller's elements and the descriptors' spoken
- * names). The prop combinations (press routing, the title as the heading at
- * every size and phase, the center-aligned name slots, the flexible sizes'
+ * the badge slots (the caller's elements and the descriptors' spoken names),
+ * and an ELEMENT title (placed once by the visible cell while both invisible
+ * text probes are mounted — the fixture counts its builds and disposals — and
+ * not measured). The prop combinations (press routing, the STRING title as the
+ * heading at every size and phase, the center-aligned name slots, the flexible sizes'
  * collapse, the pinned/enterAlways offset math, the caller's second row and the
  * platform press branches) are `./top-app-bar-playground.test.tsx`'s.
  */
@@ -116,4 +118,35 @@ test('adaptive actions: narrow width moves actions into the overflow menu and ba
   // widening removes the indicator (the menu closes with it).
   await app.setViewport(1000, 800)
   await app.waitUntil(() => !app.shows('label:More options'))
+})
+
+test('element title: the caller\'s content sits in the title\'s place, interactive and placed once under both probes, and is let go when it leaves', async () => {
+  const app = await open('../../fixtures/top-app-bar.tsx', { clock: {} })
+  const stats = () => app.texts().find(text => text.startsWith('builds:')) ?? 'missing stats'
+  const barHeight = () => app.layout('id:tab-element')?.height
+  // The large size and `adaptiveActions` mount the two invisible text probes. The element is
+  // placed ONCE — by the visible title cell — and no probe has built a copy of it to measure.
+  expect(stats()).toBe('builds:1 disposed:0 presses:0')
+  // It is the caller's own content: no header text wraps it, and its control takes a press.
+  expect(app.count('id:tab-element >> role:header')).toBe(0)
+  expect(app.count('id:tab-element >> role:button[Save]')).toBe(1)
+  await app.press('id:tab-title-press')
+  await app.waitFor('text:builds:1 disposed:0 presses:1')
+  // A change INSIDE the title updates it in place: nothing rebuilds it.
+  await app.press('id:dx-title-tick')
+  await app.waitUntil(() => app.texts().includes('Saved 1'))
+  expect(stats()).toBe('builds:1 disposed:0 presses:1')
+  // The bar is not measured for an element: trading it for a string title leaves the height.
+  const withElement = barHeight()
+  await app.press('id:dx-title-kind')
+  await app.waitFor('role:header[Inbox]')
+  expect(app.count('id:tab-element >> role:header')).toBe(1)
+  expect(barHeight()).toBe(withElement)
+  // The element that left is let go — disposed once, never rebuilt while it was away.
+  expect(stats()).toBe('builds:1 disposed:1 presses:1')
+  // Traded back, it is built anew: once.
+  await app.press('id:dx-title-kind')
+  await app.waitFor('id:tab-title-press')
+  expect(app.count('role:header[Inbox]')).toBe(0)
+  expect(stats()).toBe('builds:2 disposed:1 presses:1')
 })

@@ -10,7 +10,7 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/ListTokens.kt
  */
 
-import type { JSX, PressEvent } from 'nsh'
+import type { JSX, PressEvent, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 /** An icon slot: a name from ./icon (drawn at 20dp in the state's icon color) or a caller element. */
@@ -28,6 +28,10 @@ export interface ListItemAction {
   onPress?: () => void
   disabled?: boolean
   testID?: string
+  /** Receives the action's own node: the anchor a `<Menu>` hangs from, or a focus or measure handle. */
+  ref?: (node: ViewRef) => void
+  /** Reports `accessibilityState.expanded` (the action opens a surface: a menu, a sheet). */
+  expanded?: boolean
 }
 
 export interface ListProps {
@@ -116,7 +120,8 @@ export type SwipeDismissDirection = 'startToEnd' | 'endToStart'
  * Swipe-to-dismiss around a row (androidx SwipeToDismissBox — no md.comp.list set): the caller's
  * `background` slot sits behind the row and a horizontal drag slides the row over it. The gesture
  * claims only on a horizontally dominant move (≥6pt, |dx|>|dy|), so a row inside a vertical scroll
- * view still scrolls; a release past the 56dp threshold springs the row off and reports `onDismiss`.
+ * view still scrolls; a release past the `threshold` (56dp by default) springs the row off and reports
+ * `onDismiss`.
  */
 export interface SwipeToDismissProps {
   /** The row (a `ListItem`). */
@@ -129,6 +134,17 @@ export interface SwipeToDismissProps {
   direction?: SwipeDismissDirection | 'either'
   /** Blocks the gesture entirely (androidx gesturesEnabled); anything in flight lands at rest. */
   disabled?: boolean
+  /**
+   * How far the projected release must travel to dismiss, in points or as a function of the row's
+   * laid-out width (androidx `positionalThreshold`; default 56).
+   */
+  threshold?: number | ((width: number) => number)
+  /**
+   * When the row's pan claims a touch inside a scroll view (nsh `panActivation`): the horizontal
+   * travel that activates it and the vertical travel that fails it. Default `{ activeOffsetX: 10,
+   * failOffsetY: 16 }`; a partial object keeps the other default.
+   */
+  panActivation?: { activeOffsetX?: number, failOffsetY?: number }
   /** Diagnostic: called once at mount with a reader of the row's live pan offset in points. */
   offsetRef?: (read: () => Promise<number>) => void
   testID?: string

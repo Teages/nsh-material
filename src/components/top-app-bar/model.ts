@@ -61,6 +61,13 @@ export function createTopAppBarModel(
   const actionWidths = signal<number[]>([])
   const overflowOpen = signal(false)
   const titleWidth = signal(0)
+  /**
+   * The header text the VISIBLE title cell placed (`undefined` for an element title, and until the
+   * cell has placed one). An element title is a getter that builds it again on every read, so the
+   * cell is its one reader and the invisible text probes (`title-stack`, `title-width`) measure
+   * what it reports here.
+   */
+  const titleText = signal<string | undefined>(undefined)
   const titleStackHeight = signal(0)
   const secondRowHeight = signal(0)
   const heightOffset = signal(0)
@@ -236,6 +243,7 @@ export function createTopAppBarModel(
     actionWidths,
     overflowOpen,
     titleWidth,
+    titleText,
     titleStackHeight,
     secondRowHeight,
     heightOffset,

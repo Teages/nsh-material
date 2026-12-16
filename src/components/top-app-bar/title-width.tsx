@@ -1,6 +1,7 @@
 /**
  * The top app bar's adaptive-actions title measurer: the title (and subtitle) clipped to one line
- * and laid out invisibly, so the action row can reserve its width.
+ * and laid out invisibly, so the action row can reserve its width. It lays out the header text the
+ * visible title cell reported: an element title is placed once, by that cell, and reserves nothing.
  *
  * References:
  * - .agents/skills/material-design/references/components/app-bars/
@@ -34,15 +35,21 @@ export function TopAppBarTitleWidth(props: { model: TopAppBarModel }) {
         pointerEvents: 'none',
       }}
     >
-      <Text style={[
-        m.titleType(m.collapsed()
-          ? 'small'
-          : m.size()),
-        { numberOfLines: 1 },
-      ]}
-      >
-        {m.props.title}
-      </Text>
+      {/* The header text the visible title cell reported. An element title is placed once, there:
+          no probe builds a second copy of it to measure, and it reserves no width. */}
+      {m.titleText() !== undefined
+        ? (
+            <Text style={[
+              m.titleType(m.collapsed()
+                ? 'small'
+                : m.size()),
+              { numberOfLines: 1 },
+            ]}
+            >
+              {m.titleText()}
+            </Text>
+          )
+        : null}
       {m.props.subtitle !== undefined
         ? (
             <Text style={[

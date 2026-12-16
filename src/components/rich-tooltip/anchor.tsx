@@ -44,7 +44,7 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
           ]}
       onAccessibilityAction={(e) => {
         if (!m.neutral() && m.props.trigger !== 'controlled' && e.actionName === 'showTooltip')
-          m.visible.set(true)
+          m.reveal()
       }}
       // An icon-only wrapped content has no readable text, so the wrapper would be unnamed.
       accessibilityLabel={m.neutral() || m.props.trigger === 'controlled'
@@ -57,29 +57,24 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
       onLongPress={
         m.props.trigger === 'controlled'
           ? undefined
-          : () => m.visible.set(true)
+          : m.reveal
       }
-      onMouseEnter={
-        m.props.trigger === 'controlled'
-          ? undefined
-          : () => {
-              m.hovering.set(true)
-              // Hub §Persistent: "Hovering doesn't trigger the tooltip" — so only a transient one.
-              if (!m.persistent())
-                m.visible.set(true)
-            }
-      }
+      onMouseEnter={m.props.trigger === 'controlled'
+        ? undefined
+        : m.hoverEnter}
       onMouseLeave={m.props.trigger === 'controlled'
         ? undefined
-        : () => m.hovering.set(false)}
+        : m.hoverLeave}
       // The wrapper is a Tab stop because it takes presses, so its own focus is the reveal channel.
       onFocus={
         m.neutral() || m.props.trigger === 'controlled'
           ? undefined
           : () => {
+              if (m.disabled())
+                return
               m.wrapperFocused.set(true)
               m.focusRevealed.set(true)
-              m.visible.set(true)
+              m.reveal()
             }
       }
       onBlur={
@@ -108,8 +103,10 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
         m.props.trigger === 'controlled'
           ? undefined
           : () => {
-            // Hub §Behavior: a persistent tooltip appears on tap and goes only when another UI
-            // element is used, so an anchor tap reveals but never dismisses a shown one.
+              if (m.disabled())
+                return
+              // Hub §Behavior: a persistent tooltip appears on tap and goes only when another UI
+              // element is used, so an anchor tap reveals but never dismisses a shown one.
               if (m.visible()) {
                 if (!m.persistent())
                   m.dismiss()

@@ -1,7 +1,8 @@
 /**
- * The drawer's content column, shared by every variant: the header slot, the hub headline, the
- * scrolling destination list (destinations, dividers, section labels) and the footer slot. The open
- * edge's initial focus is bound here, on the component that owns the row nodes.
+ * The drawer's content column, shared by every variant: the header slot, the hub headline, the body
+ * (the caller's `children`, or the scrolling destination list of destinations, dividers and section
+ * labels) and the footer slot. The open edge's initial focus is bound here, on the component that
+ * owns the row nodes.
  *
  * References:
  * - .agents/skills/material-design/references/components/navigation-drawer/
@@ -11,6 +12,8 @@
  *   NavigationDrawerTokens.kt
  */
 
+import type { JSX } from 'nsh'
+import type { NavigationDrawerModel } from './model'
 import type { NavigationDrawerTokenContract } from './tokens'
 import type { NavigationDrawerProps } from './types'
 
@@ -29,7 +32,59 @@ import { createNavigationDrawerModel } from './model'
 import { NavigationDrawerSectionRow } from './section-label'
 import { NAVIGATION_DRAWER_TOKEN_NAME, NAVIGATION_DRAWER_TOKENS } from './tokens'
 
-/** The destination list plus the optional headline/header/footer, shared by all variants. */
+/**
+ * The drawer's body column. The caller's `children` replace the destination list, in the drawer's
+ * own scroller or in a plain view when `scrollable` is off; read ONCE, here where they are placed
+ * (a children getter builds them again on every read).
+ */
+function renderBody(props: NavigationDrawerProps, model: NavigationDrawerModel): JSX.Element {
+  const children = props.children
+  if (children !== undefined) {
+    return props.scrollable === false
+      ? (
+          <View style={{ flex: 1 }}>
+            {children}
+          </View>
+        )
+      : (
+          <Scroll style={{ flex: 1 }}>
+            {children}
+          </Scroll>
+        )
+  }
+  return (
+    // The destination list scrolls independently.
+    <Scroll style={{ flex: 1 }}>
+      <View style={navigationDrawerDestinationColumnBox(model.itemInset())}>
+        <Each
+          of={props.items ?? []}
+          key={(entry, i) => ('id' in entry
+            ? entry.id
+            : `${entry.kind}-${i}`)}
+        >
+          {(entry) => {
+            const e = entry()
+            if ('kind' in e) {
+              // Anatomy rows are keyed by kind+index, so a key change rebuilds them.
+              return e.kind === 'divider'
+                ? (
+                    <Divider testID={e.testID} onLayout={e.onLayout} />
+                  )
+                : (
+                    <NavigationDrawerSectionRow label={e.label} tokens={model.tokens} />
+                  )
+            }
+            return (
+              <NavigationDrawerDestination entry={entry} model={model} />
+            )
+          }}
+        </Each>
+      </View>
+    </Scroll>
+  )
+}
+
+/** The body (the caller's `children` or the destination list) plus the optional headline/header/footer, shared by all variants. */
 export function NavigationDrawerContent(props: NavigationDrawerProps & {
   /** Modal overlay only: move the screen reader to the first item on mount. */
   focusFirstOnMount?: boolean
@@ -48,7 +103,11 @@ export function NavigationDrawerContent(props: NavigationDrawerProps & {
   effect(() => {
     if (!props.focusFirstOnMount || focusedFirst)
       return
-    const node = model.itemNodes[model.roving.active()]
+    // A drawer with no destination (the caller's `children`, or no items) has no first item.
+    const active = model.roving.active()
+    const node = active < 0
+      ? undefined
+      : model.itemNodes[active]
     if (node === undefined)
       return
     focusedFirst = true
@@ -80,34 +139,8 @@ export function NavigationDrawerContent(props: NavigationDrawerProps & {
             </View>
           )
         : null}
-      {/* The destination list scrolls independently. */}
-      <Scroll style={{ flex: 1 }}>
-        <View style={navigationDrawerDestinationColumnBox(model.itemInset())}>
-          <Each
-            of={props.items}
-            key={(entry, i) => ('id' in entry
-              ? entry.id
-              : `${entry.kind}-${i}`)}
-          >
-            {(entry) => {
-              const e = entry()
-              if ('kind' in e) {
-                // Anatomy rows are keyed by kind+index, so a key change rebuilds them.
-                return e.kind === 'divider'
-                  ? (
-                      <Divider testID={e.testID} onLayout={e.onLayout} />
-                    )
-                  : (
-                      <NavigationDrawerSectionRow label={e.label} tokens={model.tokens} />
-                    )
-              }
-              return (
-                <NavigationDrawerDestination entry={entry} model={model} />
-              )
-            }}
-          </Each>
-        </View>
-      </Scroll>
+      {/* The caller's body, or the destination list. */}
+      {renderBody(props, model)}
       {props.footer
         ? (
             <View style={navigationDrawerFooterBox()}>

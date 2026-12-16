@@ -43,6 +43,9 @@ export function createSearchBarModel(
   const input: { node: InputRef | null } = { node: null }
 
   const contained = () => (props.variant ?? 'contained') === 'contained'
+  const compact = () => props.density === 'compact'
+  /** The contained slot rhythm (pill edge → target → gap): the contained bar's, and the compact pill's. */
+  const slotted = () => contained() || compact()
   const clampWidth = () => props.constrainWidth !== false
 
   const leading = () => (props.leadingIcon === undefined
@@ -55,56 +58,68 @@ export function createSearchBarModel(
     props.trailingIcon !== null || (props.trailingActions?.length ?? 0) > 0
   const hasTrailing = () => hasTrailingActions() || props.avatar !== undefined
 
-  const barHeight = () => tokens.container.height()
+  const barHeight = () => compact()
+    ? tokens.compact.container.height()
+    : tokens.container.height()
   // NOTE: Resolve the full corner to a numeric radius so the colour transition stays continuous.
-  const barRadius = () => cornerRadiusFrom(md, tokens.container.shape(), tokens.container.height())
+  const barRadius = () => cornerRadiusFrom(md, tokens.container.shape(), barHeight())
   const avatarSize = () => tokens.avatar.size()
   const avatarRadius = () => cornerRadiusFrom(md, tokens.avatar.shape(), tokens.avatar.size())
-  const iconSize = () => tokens.icon.size()
-  const actionTarget = () =>
-    contained()
+  const iconSize = () => compact()
+    ? tokens.compact.icon.size()
+    : tokens.icon.size()
+  const actionTarget = () => compact()
+    ? tokens.compact.action.targetSize()
+    : slotted()
       ? tokens.contained.avatar.targetSize()
       : ACTION_TARGET
   const slotLeadingSpace = () =>
-    contained()
+    slotted()
       ? tokens.contained.leadingSpace()
       : tokens.leadingSpace()
-  const bareLeadingSpace = () =>
-    contained()
+  const bareLeadingSpace = () => compact()
+    ? tokens.compact.noActions.leadingSpace()
+    : slotted()
       ? tokens.contained.noActions.leadingSpace()
       : tokens.leadingSpace()
   const slotTrailingSpace = () =>
-    contained()
+    slotted()
       ? tokens.contained.trailingSpace()
       : tokens.trailingSpace()
-  const bareTrailingSpace = () =>
-    contained()
+  const bareTrailingSpace = () => compact()
+    ? tokens.compact.noActions.trailingSpace()
+    : slotted()
       ? tokens.contained.noActions.trailingSpace()
       : tokens.trailingSpace()
   const iconLabelGap = () =>
-    contained()
+    slotted()
       ? tokens.contained.iconLabel.gap()
       : hasLeading()
         ? tokens.leadingIcon.leadingIconLabelSpace()
         : 0
   const labelTrailingGap = () =>
-    contained()
+    slotted()
       ? tokens.contained.trailingActions.leadingSpace()
       : hasTrailingActions()
         ? tokens.trailingIcon.labelTrailingIconSpace()
         : 0
-  const trailingActionsGap = () => (contained()
+  const trailingActionsGap = () => (slotted()
     ? tokens.contained.trailingActions.gap()
     : 0)
+  // The compact pill is flush in its host: focus moves no margin, so nothing morphs.
   const margin = () =>
-    contained()
-      ? focused()
-        ? FOCUSED_MARGIN
-        : tokens.contained.leadingMargin()
-      : 0
+    compact()
+      ? tokens.compact.margin()
+      : contained()
+        ? focused()
+          ? FOCUSED_MARGIN
+          : tokens.contained.leadingMargin()
+        : 0
 
   const containerColor = () => tokens.container.color()
-  const containerElevation = () => tokens.container.elevation()
+  const containerElevation = () => compact()
+    ? tokens.compact.container.elevation()
+    : tokens.container.elevation()
   const hoverColor = () => searchBarHoverColor(tokens)
   const focusRing = () => searchBarFocusIndicator(tokens)
   const inputType = () => tokens.inputText.type()
@@ -138,6 +153,8 @@ export function createSearchBarModel(
     slotWidth,
     input,
     contained,
+    compact,
+    slotted,
     clampWidth,
     leading,
     clearActive,

@@ -4,7 +4,7 @@
  * The family is split by layer: `types` (props + slot types), `data` (the token-tree reads and the
  * slots' spoken names), `layout`/`geometry` (pure placement and value math), `model` (the signals and
  * the reads over props/tokens), `scroll` (the scroll input) and one file per rendered layer
- * (`icon-button`, `icon-slot`, `leading`, `actions`, `overflow`, `single-row`, `two-rows`,
+ * (`icon-button`, `icon-slot`, `leading`, `title`, `actions`, `overflow`, `single-row`, `two-rows`,
  * `title-width`, `title-stack`). This file binds the context, composes those layers and owns the
  * root's surface.
  *
@@ -76,15 +76,17 @@ export function TopAppBar(props: TopAppBarProps) {
         props.style,
       ]}
     >
+      {/* The row comes first: its title cell is the one reader of `title`, and the header text it
+          reports is what the two invisible probes below measure. */}
+      {model.singleRowPhase()
+        ? <TopAppBarSingleRow model={model} />
+        : <TopAppBarTwoRows model={model} />}
       {props.adaptiveActions
         ? <TopAppBarTitleWidth model={model} />
         : null}
       {model.chromeSize() !== 'small'
         ? <TopAppBarTitleStack model={model} />
         : null}
-      {model.singleRowPhase()
-        ? <TopAppBarSingleRow model={model} />
-        : <TopAppBarTwoRows model={model} />}
       {props.secondRow !== undefined
         ? (
             <View onLayout={({ bounds }) => model.secondRowHeight.set(bounds.size.height)}>

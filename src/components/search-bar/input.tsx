@@ -23,6 +23,7 @@ export function SearchBarInput(props: { model: SearchBarModel }) {
       placeholder={p.placeholder}
       returnKeyType="search"
       role="search"
+      autoFocus={p.autoFocus}
       // TODO(nsh): Disabled inputs can still receive focus — remove the
       // readonly guard when disabled blocks edits even on a focused input.
       disabled={p.disabled}
@@ -38,6 +39,8 @@ export function SearchBarInput(props: { model: SearchBarModel }) {
         p.onFocusChange?.(false)
       }}
       onSubmit={e => p.onSubmit?.(e.text)}
+      onKeyDown={p.onKeyDown}
+      onKeyPress={p.onKeyPress}
       ref={(node: InputRef) => {
         m.input.node = node
         p.inputRef?.(node)

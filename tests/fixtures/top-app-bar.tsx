@@ -2,9 +2,10 @@
  * Test fixture for tests/components/top-app-bar/top-app-bar.test.tsx — what the
  * app bars playground cannot hold: the adaptive-action overflow (the bar
  * measures its own frame, and narrowing the viewport shrinks the width the
- * stage hands it), its trigger's name, and the badge slots (the caller's badge
- * elements, their descriptors and the spoken names they compose). The prop
- * combinations are driven through the playground
+ * stage hands it), its trigger's name, the badge slots (the caller's badge
+ * elements, their descriptors and the spoken names they compose), and an
+ * ELEMENT title (the caller's content in the title's place, its builds and
+ * disposals counted). The prop combinations are driven through the playground
  * (tests/components/top-app-bar/top-app-bar-playground.test.tsx).
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
@@ -12,9 +13,37 @@
  * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
  */
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Badge, badgeAnnouncement, TopAppBar } from '../../src/index'
+import { cleanup, mount, Scroll, signal, Text, View } from 'nsh'
+import { Badge, badgeAnnouncement, Button, TopAppBar } from '../../src/index'
 import { BaselineTheme } from './test-theme'
+
+const CONTROL_TEXT = { fontSize: 14, lineHeight: 20, color: '#000000' }
+
+/** Every build and every disposal of the element title below: one placed instance, no probe's copy. */
+const titleStats = signal({ builds: 0, disposed: 0 })
+const titleTicks = signal(0)
+const titlePresses = signal(0)
+
+/** A title the caller composes: a label over a signal, and a pressable. */
+function TitleField(props: { id: string }) {
+  titleStats.update(stats => ({ ...stats, builds: stats.builds + 1 }))
+  cleanup(() => titleStats.update(stats => ({ ...stats, disposed: stats.disposed + 1 })))
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8 }}>
+      <Text testID={`${props.id}-label`} style={CONTROL_TEXT}>
+        {`Saved ${titleTicks()}`}
+      </Text>
+      <View
+        role="button"
+        testID={`${props.id}-press`}
+        onPress={() => titlePresses.update(n => n + 1)}
+        style={{ padding: 4 }}
+      >
+        <Text style={CONTROL_TEXT}>Save</Text>
+      </View>
+    </View>
+  )
+}
 
 function TopAppBarDemoApp() {
   // The adaptive overflow menu's press report.
@@ -22,7 +51,9 @@ function TopAppBarDemoApp() {
   // Descriptor actions (the badge slot): their presses echo here.
   const badgePress = signal(0)
 
-  const controlText = { fontSize: 14, lineHeight: 20, color: '#000000' }
+  const controlText = CONTROL_TEXT
+  // The element title, or the string one it trades places with.
+  const elementTitle = signal(true)
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -135,6 +166,39 @@ function TopAppBarDemoApp() {
           ]}
           testID="tab-badge-adaptive"
         />
+
+        {/* ELEMENT TITLE: the caller's content in the title's place. The large size and
+            `adaptiveActions` mount BOTH invisible text probes: neither may build a second copy
+            of the element, and the bar is not measured for it. */}
+        <TopAppBar
+          title={elementTitle()
+            ? <TitleField id="tab-title" />
+            : 'Inbox'}
+          size="large"
+          adaptiveActions
+          leading="menu"
+          actions={['search', 'more-vert']}
+          testID="tab-element"
+        />
+        <View style={{ flexDirection: 'row', columnGap: 8 }}>
+          <Button
+            variant="text"
+            testID="dx-title-kind"
+            label={elementTitle()
+              ? 'String title'
+              : 'Element title'}
+            onPress={() => elementTitle.update(value => !value)}
+          />
+          <Button
+            variant="text"
+            testID="dx-title-tick"
+            label="Tick"
+            onPress={() => titleTicks.update(n => n + 1)}
+          />
+        </View>
+        <Text testID="c-title" style={controlText}>
+          {`builds:${titleStats().builds} disposed:${titleStats().disposed} presses:${titlePresses()}`}
+        </Text>
       </View>
     </Scroll>
   )

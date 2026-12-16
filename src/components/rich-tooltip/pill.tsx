@@ -1,6 +1,7 @@
 /**
  * The rich tooltip's surface: the container's shape/elevation/padding frame, the optional caret,
- * the text block, the inline link and the action row, faded on its show and hide edges.
+ * the body (the headline and text block, or the caller's `content`), the inline link and the action
+ * row, faded on its show and hide edges.
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/{specs,guidelines}.md
@@ -8,6 +9,8 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/RichTooltipTokens.kt
  */
 
+import type { JSX } from 'nsh'
+import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { RichTooltipTokenContract } from './tokens'
 import type { RichTooltipPillProps } from './types'
 
@@ -30,6 +33,28 @@ import { RICH_TOOLTIP_TOKENS } from './tokens'
 /** androidx `TextBottomPadding`, only above an action. */
 const TEXT_ACTION_GAP = 16
 
+/**
+ * The pill's body block: the caller's `content` under the headline in place of the body text — read
+ * ONCE, where it is placed (its getter builds it again on every read) — else the headline and the
+ * body text, and nothing when the tooltip holds neither (an actions-only pill).
+ */
+function renderBody(
+  props: RichTooltipPillProps,
+  tokens: ComponentTokenTree<RichTooltipTokenContract>,
+): JSX.Element | null {
+  const content = props.content
+  if (content === undefined && props.headline == null && props.text == null)
+    return null
+  return (
+    <RichTooltipPillText
+      headline={props.headline}
+      text={props.text}
+      content={content}
+      tokens={tokens}
+    />
+  )
+}
+
 /** The pill (headline → text → link → actions), mounted fresh per show. */
 export function RichTooltipPill(props: RichTooltipPillProps) {
   const md = useMaterialTheme()
@@ -51,8 +76,10 @@ export function RichTooltipPill(props: RichTooltipPillProps) {
     if (props.shown) {
       seq.n++
       pill.fadeIn()
-      // The container has no tooltip role, so the show edge's announcement is the AT channel.
-      announce(props.announcement)
+      // The container has no tooltip role, so the show edge's announcement is the AT channel — silent
+      // only when there is nothing to read (a `content` body the caller left unnamed).
+      if (props.announcement !== '')
+        announce(props.announcement)
       return
     }
     const s = seq.n
@@ -106,7 +133,8 @@ export function RichTooltipPill(props: RichTooltipPillProps) {
             />
           )
         : null}
-      <RichTooltipPillText headline={props.headline} text={props.text} tokens={tokens} />
+      {/* The headline, and under it the caller's body or the text. */}
+      {renderBody(props, tokens)}
       {props.link != null
         ? (
             <RichTooltipLinkRow

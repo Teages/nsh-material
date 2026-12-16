@@ -1,6 +1,6 @@
 /**
  * The top app bar's two-row phase: the chrome row on top at the small height, the expanded title
- * stack bottom-arranged below.
+ * stack (the `header` text, or the caller's element title) bottom-arranged below.
  *
  * References:
  * - .agents/skills/material-design/references/components/app-bars/
@@ -16,6 +16,7 @@ import { Text, View } from 'nsh'
 import { renderTopAppBarActions } from './actions'
 import { FLEXIBLE_TITLE_LINES, flexibleTitlePadding } from './layout'
 import { renderTopAppBarLeading } from './leading'
+import { renderTopAppBarTitle } from './title'
 
 export function TopAppBarTwoRows(props: { model: TopAppBarModel }) {
   const m = props.model
@@ -48,21 +49,24 @@ export function TopAppBarTwoRows(props: { model: TopAppBarModel }) {
           ...flexibleTitlePadding(m.titleBottomPaddingOf(m.size())),
         }}
       >
-        <Text
-          role="header"
-          style={[
-            m.titleType(m.size()),
-            {
-              color: m.titleColor(),
-              textAlign: m.props.centerAligned
-                ? 'center'
-                : undefined,
-              numberOfLines: FLEXIBLE_TITLE_LINES,
-            },
-          ]}
-        >
-          {m.props.title}
-        </Text>
+        {/* An element title is the caller's own content, in the title's place. */}
+        {renderTopAppBarTitle(m, title => (
+          <Text
+            role="header"
+            style={[
+              m.titleType(m.size()),
+              {
+                color: m.titleColor(),
+                textAlign: m.props.centerAligned
+                  ? 'center'
+                  : undefined,
+                numberOfLines: FLEXIBLE_TITLE_LINES,
+              },
+            ]}
+          >
+            {title}
+          </Text>
+        ))}
         {m.props.subtitle !== undefined
           ? (
               <Text

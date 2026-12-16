@@ -28,8 +28,19 @@ export interface RichTooltipLink {
 export interface RichTooltipProps {
   /** Optional headline line (title-small; the hub's subhead slot). */
   headline?: string
-  /** The tooltip's body text (the hub's supporting text). */
-  text: string
+  /** The tooltip's body text (the hub's supporting text); omit it for a `content` body. */
+  text?: string
+  /**
+   * The tooltip's body line in place of `text`, under the `headline`: any content, in the same
+   * pill (its container, caret, link and actions, motion and dismissal paths), with its own spacing.
+   * With neither `headline` nor `text`, give the pill its spoken text through `accessibilityLabel`.
+   */
+  content?: JSX.Element
+  /**
+   * What the show edge announces when the body is a `content` with no `headline`/`text` to read
+   * (the pill itself stays unlabeled: a labelled container would hide its interactive children).
+   */
+  accessibilityLabel?: string
   /** First text button; hides the tooltip after `onPress` (rendered before `secondaryAction`). */
   action?: RichTooltipAction
   /** Second text button ("up to two"); either action keeps a no-`autoHideMs` tooltip persistent. */
@@ -59,6 +70,13 @@ export interface RichTooltipProps {
   onDismiss?: () => void
   /** Auto-hide delay in ms, default 1500; with a link or action the tooltip is persistent instead. */
   autoHideMs?: number
+  /** Hover reveal delay in ms, default 0 (the hover reveals at once). The pointer leaving first cancels it. */
+  delay?: number
+  /**
+   * Off: the tooltip shows nothing (a controlled `open` included), ignores every trigger, and hides
+   * what it was showing. The caller turns it back on; nothing reports a hide.
+   */
+  disabled?: boolean
   /** The content the tooltip describes and attaches to. */
   children?: JSX.Element
   testID?: string
@@ -71,7 +89,7 @@ export interface RichTooltipProps {
 /** The rich tooltip's own props plus the mounted pill's shown state, hide path and reports. */
 export type RichTooltipPillProps = RichTooltipProps & {
   shown: boolean
-  /** What the show edge announces: the headline and the body, or the body alone. */
+  /** What the show edge announces: the headline and the body, either alone, the caller's `accessibilityLabel`, or '' (nothing to read). */
   announcement: string
   anchorMid?: number
   /** The surrounding Overlay places the pill; it stays in normal flow. */

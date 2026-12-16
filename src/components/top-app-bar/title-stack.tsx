@@ -1,6 +1,8 @@
 /**
  * The top app bar's flexible title-stack measurer: the expanded title stack laid out invisibly, so
- * the bar can grow to hold it when the caller's line breaks need more than the token height.
+ * the bar can grow to hold it when the caller's line breaks need more than the token height. It lays
+ * out the header text the visible title cell reported: an element title is placed once, by that
+ * cell, and is not measured.
  *
  * References:
  * - .agents/skills/material-design/references/components/app-bars/
@@ -38,13 +40,19 @@ export function TopAppBarTitleStack(props: { model: TopAppBarModel }) {
         }}
         style={flexibleTitlePadding(m.titleBottomPaddingOf(m.size()))}
       >
-        <Text style={[
-          m.titleType(m.size()),
-          { numberOfLines: FLEXIBLE_TITLE_LINES },
-        ]}
-        >
-          {m.props.title}
-        </Text>
+        {/* The header text the visible title cell reported. An element title is placed once, there:
+            no probe builds a second copy of it to measure. */}
+        {m.titleText() !== undefined
+          ? (
+              <Text style={[
+                m.titleType(m.size()),
+                { numberOfLines: FLEXIBLE_TITLE_LINES },
+              ]}
+              >
+                {m.titleText()}
+              </Text>
+            )
+          : null}
         {m.props.subtitle !== undefined
           ? (
               <Text style={m.subtitleType(m.size())}>

@@ -53,10 +53,13 @@ export interface NavigationDrawerProps {
   open?: boolean
   /** "modal" (default: scrim overlay + slide-in sheet), "standard" (permanent dock) or "dismissible". */
   variant?: NavigationDrawerVariant
-  /** The destinations, optionally interleaved with divider and sectionLabel entries, in order. */
-  items: NavigationDrawerEntry[]
-  /** The selected destination's id. */
-  value: string
+  /**
+   * The destinations, optionally interleaved with divider and sectionLabel entries, in order. Omit
+   * it (with `value`) and compose the body through `children` instead.
+   */
+  items?: NavigationDrawerEntry[]
+  /** The selected destination's id (the `items` form). */
+  value?: string
   /** Called with the pressed destination's id. */
   onChange?: (id: string) => void
   /** Free slot above the destinations (logo/account area, legacy). */
@@ -76,6 +79,14 @@ export interface NavigationDrawerProps {
   dismissLabel?: string
   /** Drawer width in points (default 360 — the token row). */
   width?: number
+  /**
+   * The drawer's own body, in place of `items`: any content in the same sheet. The `header`,
+   * `headline` and `footer` slots, every variant, the scrim, the dismissal paths and the focus
+   * trap stay the drawer's; the content keeps its own roles and focus.
+   */
+  children?: JSX.Element
+  /** Whether the `children` body scrolls on its own (default `true`); `false` for content that fits or brings its own scroller. */
+  scrollable?: boolean
   /** Layout-only; visual overrides go through `style`, which merges last. */
   class?: string
   /** Extra style, merged over the component's own (wins). */

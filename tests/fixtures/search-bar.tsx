@@ -1,9 +1,10 @@
 /**
- * Test fixture for tests/components/search-bar/search-bar.test.tsx — the rows
- * that hold what a playground cannot: the caller's `trailingIconLabel`, the
- * avatar slot and the `inputRef` node with a controller outside the bar. The
- * bar's prop combinations are driven through
- * `playgrounds/search/` (`tests/components/search-bar/search-bar-playground.test.tsx`).
+ * Test fixture for tests/components/search-bar/search-bar.test.tsx and
+ * search-bar-density.test.tsx — the rows that hold what a playground cannot: the caller's
+ * `trailingIconLabel`, the avatar slot, the `inputRef` node with a controller outside the bar, the
+ * two densities side by side, and the field's `autoFocus` and key channels. The bar's prop
+ * combinations are driven through `playgrounds/search/`
+ * (`tests/components/search-bar/search-bar-playground.test.tsx`).
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
@@ -25,6 +26,59 @@ function Caption(props: { id: string, text: string }) {
     <Text testID={props.id} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
       {props.text}
     </Text>
+  )
+}
+
+/**
+ * The two densities, one under the other: the default bar (the control) and the compact pill.
+ */
+function DensityRow() {
+  const compact = signal('')
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 12 }}>
+      <SearchBar testID="bar-standard" value="" placeholder="Search standard" />
+      <SearchBar
+        testID="bar-compact"
+        density="compact"
+        value={compact()}
+        placeholder="Search compact"
+        onChange={({ value }) => compact.set(value)}
+      />
+    </View>
+  )
+}
+
+/**
+ * `autoFocus` and the key channels: the field has the focus when the bar appears, and the keys
+ * the input lets through are logged (`onKeyDown` as `down:<key>`, `onKeyPress` as `press:<key>`).
+ */
+function KeysRow() {
+  const focused = signal(false)
+  const keys = signal<string[]>([])
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <SearchBar
+        testID="bar-auto"
+        value=""
+        placeholder="Search by keys"
+        autoFocus
+        onFocusChange={f => focused.set(f)}
+        onKeyDown={e => keys.update(all => [...all, `down:${e.key}`])}
+        onKeyPress={e => keys.update(all => [...all, `press:${e.key}`])}
+      />
+      <Caption
+        id="caption-auto-focused"
+        text={`auto-focused:${focused()
+          ? 'yes'
+          : 'no'}`}
+      />
+      <Caption
+        id="caption-keys"
+        text={keys().length
+          ? keys().join('|')
+          : 'no keys'}
+      />
+    </View>
   )
 }
 
@@ -113,10 +167,15 @@ function RefRow() {
   )
 }
 
+/** The fixture page's padding: a flush bar's edge sits exactly this far in from the window's. */
+const HOST_INSET = 16
+
 function SearchBarDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
-      <View style={{ flexDirection: 'column', rowGap: 18, padding: 16 }}>
+      <View style={{ flexDirection: 'column', rowGap: 18, padding: HOST_INSET }}>
+        <DensityRow />
+        <KeysRow />
         <LabeledRow />
         <AvatarRow />
         <RefRow />

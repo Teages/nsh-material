@@ -22,6 +22,11 @@ import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
 
 /** androidx SwipeToDismissBoxDefaults.positionalThreshold. */
 const DISMISS_POSITIONAL_THRESHOLD = 56
+/**
+ * When the row's pan claims a touch inside a scroll view: 10pt along the row activates it, 16pt
+ * across fails it (engineering values: the spec publishes none).
+ */
+const PAN_ACTIVATION = { activeOffsetX: 10, failOffsetY: 16 }
 
 export function SwipeToDismiss(props: SwipeToDismissProps) {
   const md = useMaterialTheme()
@@ -53,6 +58,15 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       if (finished && target !== 'back')
         props.onDismiss?.(target)
     })
+  }
+  /** The dismiss travel: the caller's (a number, or of the row's laid-out width), else androidx's 56dp. */
+  const threshold = () => {
+    const spec = props.threshold
+    if (spec === undefined)
+      return DISMISS_POSITIONAL_THRESHOLD
+    return typeof spec === 'function'
+      ? spec(width())
+      : spec
   }
   /** Lands the row at rest at once, retiring any pending settle. */
   const reset = () => {
@@ -93,7 +107,7 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
     const allowed
       = projectedDirection != null
         && (direction === 'either' || direction === projectedDirection)
-    if (allowed && Math.abs(projected) >= DISMISS_POSITIONAL_THRESHOLD) {
+    if (allowed && Math.abs(projected) >= threshold()) {
       const span
         = width() > 0
           ? width() + DISMISS_POSITIONAL_THRESHOLD
@@ -153,7 +167,10 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
     <View
       testID={props.testID}
       // The panHandlers ride the component ROOT — the view a drag NAMES.
-      panActivation={{ activeOffsetX: 10, failOffsetY: 16 }}
+      panActivation={{
+        ...PAN_ACTIVATION,
+        ...props.panActivation,
+      }}
       {...responder.panHandlers}
       // The background shares the row's rest frame (the row's own shape still morphs on press).
       style={{

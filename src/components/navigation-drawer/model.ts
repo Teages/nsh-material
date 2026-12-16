@@ -36,7 +36,9 @@ export function createNavigationDrawerModel(
   const itemInset = () => (tokens.container.width() - tokens.activeIndicator.width()) / 2
   const isItemEntry = (entry: NavigationDrawerEntry): entry is NavigationDrawerItem =>
     !('kind' in entry)
-  const itemEntries = () => props.items.filter(isItemEntry)
+  // No `items` (the caller's `children` form) is an empty destination list: the roving group then
+  // has no stop, and binds no arrows.
+  const itemEntries = () => (props.items ?? []).filter(isItemEntry)
   /** ONE Tab stop (foundation/roving-focus): Up/Down move the focus, wrap stays off. */
   const roving = rovingFocus({
     count: () => itemEntries().length,

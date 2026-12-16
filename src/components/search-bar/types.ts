@@ -7,10 +7,15 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/SearchBarTokens.kt
  */
 
-import type { InputRef, JSX } from 'nsh'
+import type { InputRef, JSX, KeyEvent } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 export type SearchBarVariant = 'contained' | 'divided'
+/**
+ * `standard` (default): the 56dp bar. `compact`: the embedded pill — 40dp, level, flush in its host,
+ * 20dp icons — for a top app bar's title slot or a toolbar.
+ */
+export type SearchBarDensity = 'standard' | 'compact'
 /** A built-in icon name, caller-rendered element, or empty slot (`null`). */
 export type SearchBarIcon = IconSource | JSX.Element | null
 
@@ -37,6 +42,11 @@ export interface SearchBarProps {
   placeholder?: string
   /** `contained` (default, animated focus margins) or `divided` (flat margins). */
   variant?: SearchBarVariant
+  /**
+   * `standard` (default) or `compact`. The compact pill keeps the contained bar's slot rhythm on its
+   * smaller shell whatever the `variant`: no elevation, no margin (focus adds none), no morph.
+   */
+  density?: SearchBarDensity
   /** Leading icon. Defaults to a decorative search glyph. Pass `null` to hide it. */
   leadingIcon?: SearchBarIcon
   /** Trailing icon. Omit for auto-clear on a nonempty query, or pass `null` to suppress auto-clear. */
@@ -51,6 +61,18 @@ export interface SearchBarProps {
   disabled?: boolean
   /** Receives the native input ref for programmatic focus. */
   inputRef?: (node: InputRef) => void
+  /** The field is focused when the bar appears. */
+  autoFocus?: boolean
+  /**
+   * A hardware key went down on the focused field (desktop and web). The input keeps the keys that
+   * edit it and reports only the rest — a function key, Tab, Escape.
+   */
+  onKeyDown?: (e: KeyEvent) => void
+  /**
+   * The input's own key channel, on every platform: `key` is the typed text, `Backspace`, `Enter`
+   * or `Escape`, before the text changes.
+   */
+  onKeyPress?: (e: { key: string }) => void
   /** Optional avatar content, clipped to a 30dp circle inside a 48dp slot. */
   avatar?: JSX.Element
   /** The return key ("search") submits the query. */

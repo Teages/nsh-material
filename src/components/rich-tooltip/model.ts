@@ -1,7 +1,7 @@
 /**
  * RichTooltip's reactive read model: the visibility, hover and focus-within signals a trigger
- * writes, the anchor/pill frames the placement reads, and the effects that own the open slot, the
- * auto-hide timer, Escape and the show-time measurement. Every member is a closure over the SAME
+ * writes, the delayed hover and the disabled gate, the anchor/pill frames the placement reads, and
+ * the effects that own the open slot, the auto-hide timer, Escape and the show-time measurement. Every member is a closure over the SAME
  * props object — a read becomes a dependency in a style or JSX expression. Placement math stays
  * out: the wrapper calls `./layout` with these reads.
  *
@@ -24,6 +24,8 @@ export function createRichTooltipModel(props: RichTooltipProps) {
   // The wrapper paints only `md.sys` rows, so the model takes props alone (the pill binds its own).
   const visible = signal(false)
   const hovering = signal(false)
+  /** A hover reveal waiting out `delay`; the effect below owns its timer. */
+  const hoverPending = signal(false)
   // androidx's `receivedKeyboardFocus`: only a blur that follows a focus reveal dismisses.
   const focusRevealed = signal(false)
   // Focus-within: the wrapper, link and action are separate Tab stops, so a wrapper blur waits a turn.
@@ -32,20 +34,32 @@ export function createRichTooltipModel(props: RichTooltipProps) {
   const linkFocused = signal(false)
   /** The anchor's mid, for the caret (androidx `caretX` centers on the ANCHOR); undefined until layout. */
   const anchorMid = signal<number | undefined>(undefined)
-  const shown = () => (props.trigger === 'controlled'
-    ? props.open === true
-    : visible())
+  /** Off: nothing shows and no trigger answers, a controlled `open` included. */
+  const disabled = () => props.disabled === true
+  const shown = () => disabled()
+    ? false
+    : props.trigger === 'controlled'
+      ? props.open === true
+      : visible()
   const neutral = () => props.wrapper === 'neutral'
   // The anchor and pill frames feed the persistent tooltip's outside-press strips.
   const anchorPage = signal<RichTooltipFrame | undefined>(undefined)
   const pillPage = signal<RichTooltipFrame | undefined>(undefined)
   // A signal, not a `let`: the Overlay reads `anchor` from JSX after the first commit.
   const anchorRef = signal<ViewRef | undefined>(undefined)
-  /** What the show edge announces and the anchor's own action is labeled with. */
-  const announcement = () =>
-    props.headline != null
-      ? `${props.headline}, ${props.text}`
-      : props.text
+  /**
+   * What the show edge announces and the anchor's own action is labeled with: the headline and the
+   * body, either one alone, or — a `content` body with neither — the caller's `accessibilityLabel`.
+   * '' is nothing to read.
+   */
+  const announcement = () => {
+    if (props.headline != null) {
+      return props.text != null
+        ? `${props.headline}, ${props.text}`
+        : props.headline
+    }
+    return props.text ?? props.accessibilityLabel ?? ''
+  }
   // The pill mounts when shown and stays mounted until its fade-out finishes.
   const mounted = signal(false)
   effect(() => {
@@ -100,6 +114,8 @@ export function createRichTooltipModel(props: RichTooltipProps) {
   })
 
   const dismiss = () => {
+    // A hover reveal still waiting out its `delay` never comes after a hide.
+    hoverPending.set(false)
     visible.set(false)
     props.onDismiss?.()
   }
@@ -123,6 +139,50 @@ export function createRichTooltipModel(props: RichTooltipProps) {
       return
     const id = setTimeout(dismiss, props.autoHideMs ?? TOOLTIP_TRANSIENT_MS)
     cleanup(() => clearTimeout(id))
+  })
+
+  /** Reveals on every trigger but the hover; a disabled tooltip ignores it. */
+  const reveal = () => {
+    if (!disabled())
+      visible.set(true)
+  }
+  const hoverDelay = () => props.delay ?? 0
+  /**
+   * The pointer came over the anchor. Hub §Persistent: "Hovering doesn't trigger the tooltip" — so
+   * only a transient one; a `delay` makes it wait, otherwise the hover reveals at once.
+   */
+  const hoverEnter = () => {
+    hovering.set(true)
+    if (disabled() || persistent())
+      return
+    if (hoverDelay() > 0)
+      hoverPending.set(true)
+    else
+      visible.set(true)
+  }
+  /** The pointer left the anchor: a reveal still waiting out its `delay` is cancelled. */
+  const hoverLeave = () => {
+    hovering.set(false)
+    hoverPending.set(false)
+  }
+  // The delayed hover: its cleanup cancels the timer on a leave, a disable, a hide or unmount.
+  effect(() => {
+    if (!hoverPending())
+      return
+    const id = setTimeout(() => {
+      hoverPending.set(false)
+      if (!disabled() && hovering() && !persistent())
+        visible.set(true)
+    }, hoverDelay())
+    cleanup(() => clearTimeout(id))
+  })
+  // Disabling drops a reveal in flight and hides a shown tooltip. Not a hide REQUEST: the caller
+  // turned the tooltip off and needs no report.
+  effect(() => {
+    if (!disabled())
+      return
+    hoverPending.set(false)
+    visible.set(false)
   })
 
   // `when: "always"`: the default would drop Escape while any input holds the keyboard focus
@@ -160,6 +220,7 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     pillPage,
     visible,
     hovering,
+    hoverPending,
     focusRevealed,
     wrapperFocused,
     actionFocused,
@@ -167,10 +228,14 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     mounted,
     shown,
     neutral,
+    disabled,
     persistent,
     announcement,
     measureWrapper,
     dismiss,
+    reveal,
+    hoverEnter,
+    hoverLeave,
     dismissIfFocusLeft,
     actionFocus,
     actionBlur,

@@ -28,7 +28,7 @@ import { morphLayoutSpring } from './motion'
 import { SEARCH_BAR_TOKEN_NAME, SEARCH_BAR_TOKENS } from './tokens'
 
 export * from './tokens'
-export type { SearchBarIcon, SearchBarProps, SearchBarTrailingAction, SearchBarVariant } from './types'
+export type { SearchBarDensity, SearchBarIcon, SearchBarProps, SearchBarTrailingAction, SearchBarVariant } from './types'
 
 /** Renders the Material 3 query pill with an editable input and trailing actions. */
 export function SearchBar(props: SearchBarProps) {
@@ -39,7 +39,8 @@ export function SearchBar(props: SearchBarProps) {
   )
   const md = useMaterialTheme()
   const model = createSearchBarModel(props, tokens, md)
-  const contained = model.contained()
+  // The contained bar's margins morph on focus; the compact pill is flush and nothing moves.
+  const morphs = model.contained() && !model.compact()
 
   let prevFocused = false
   effect(() => {
@@ -47,7 +48,7 @@ export function SearchBar(props: SearchBarProps) {
     if (now === prevFocused)
       return
     prevFocused = now
-    if (contained && layoutAnimationAllowed())
+    if (morphs && layoutAnimationAllowed())
       LayoutAnimation.configureNext(morphLayoutSpring(md, tokens.contained.motion.spring()))
   })
 

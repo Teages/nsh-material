@@ -13,7 +13,7 @@ import type { SearchBarIcon } from './types'
 
 import { View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
-import { withAlpha } from '../../foundation/style'
+import { hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { stateLayerOpacityFrom } from '../../foundation/token/read'
 import { renderIconSlot } from './icon-slot'
@@ -53,6 +53,8 @@ export function SearchBarTrailingAction(props: SearchBarTrailingActionProps) {
     <View
       role="button"
       accessibilityLabel={props.accessibilityLabel}
+      // A target under the 48dp minimum (the compact pill's) reaches it with invisible hit slop.
+      hitSlop={hitSlopForTarget(props.target, props.target)}
       onPress={props.disabled || props.onPress === undefined
         ? undefined
         : ripple.wrapOnPress(props.onPress)}

@@ -52,7 +52,13 @@ export function isActionDescriptor(spec: TopAppBarActionItem): spec is TopAppBar
 }
 
 export interface TopAppBarProps {
-  title: string
+  /**
+   * The bar's title. A string is the page `header`, in the size's type scale. An element is the
+   * caller's own content in the title's place (a search field, a segmented row), placed as is: it
+   * is not measured, so the bar keeps its token height, and with `adaptiveActions` the actions
+   * are placed first and it takes the width left.
+   */
+  title: string | JSX.Element
   subtitle?: string
   /** A navigation icon NAME (the bar renders a 48dp button) or a caller element. */
   leading?: TopAppBarIcon

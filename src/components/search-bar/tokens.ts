@@ -102,6 +102,24 @@ export interface SearchBarTokenContract {
     }
     readonly motion: { readonly spring: SpringSpec }
   }
+  /**
+   * NOTE: the hub publishes ONE search-bar size (`container.height`, 56dp). `compact` is the house
+   * EMBEDDING density (`density="compact"`): a 40dp level pill flush in its host, its 20dp icons on
+   * 40dp targets (the target's hit slop restores the 48dp accessibility minimum). The slot spaces
+   * and gaps it does not list are the contained set's rows.
+   */
+  readonly compact: {
+    readonly container: {
+      readonly elevation: ElevationRow
+      readonly height: number
+    }
+    /** The pill's margin in its host; focus adds none. */
+    readonly margin: number
+    readonly icon: { readonly size: number }
+    /** The leading, trailing and avatar slots' target: the pill's own height. */
+    readonly action: { readonly targetSize: number }
+    readonly noActions: { readonly leadingSpace: number, readonly trailingSpace: number }
+  }
 }
 
 const STATE_KEY = { hover: 'hover', pressed: 'pressed' } as const
@@ -197,6 +215,16 @@ export const SEARCH_BAR_TOKENS: ComponentDefaults<SearchBarTokenContract> = {
     motion: {
       spring: md => md.sys.motion.spring.fast.spatial,
     },
+  },
+  compact: {
+    container: {
+      elevation: md => md.sys.elevation.level0,
+      height: 40,
+    },
+    margin: 0,
+    icon: { size: 20 },
+    action: { targetSize: 40 },
+    noActions: { leadingSpace: 12, trailingSpace: 12 },
   },
 }
 

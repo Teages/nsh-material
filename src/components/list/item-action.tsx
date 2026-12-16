@@ -49,13 +49,22 @@ export function ListItemActionButton(props: {
   return (
     <View
       // An undefined `ref`/handler is not a no-op in the engine ("no setter for property").
-      {...(props.itemRef === undefined
+      {...(props.itemRef === undefined && props.action.ref === undefined
         ? {}
-        : { ref: props.itemRef })}
+        : {
+            // The list's roving binding and the caller's anchor both take this one node.
+            ref: (node: ViewRef) => {
+              props.itemRef?.(node)
+              props.action.ref?.(node)
+            },
+          })}
       role="button"
       disabled={disabled()}
       focusable={props.tabStop}
       accessibilityLabel={props.action.accessibilityLabel}
+      accessibilityState={props.action.expanded === undefined
+        ? undefined
+        : { expanded: props.action.expanded }}
       testID={props.testID}
       onFocus={() => {
         focused.set(true)

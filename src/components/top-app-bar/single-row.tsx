@@ -1,6 +1,6 @@
 /**
- * The top app bar's single-row phase: the leading slot, the title cell and the trailing actions on
- * the small chrome height — one row.
+ * The top app bar's single-row phase: the leading slot, the title cell (the `header` text, or the
+ * caller's element title) and the trailing actions on the small chrome height — one row.
  *
  * References:
  * - .agents/skills/material-design/references/components/app-bars/
@@ -16,6 +16,7 @@ import { Text, View } from 'nsh'
 import { renderTopAppBarActions } from './actions'
 import { singleRowTitlePadding } from './layout'
 import { renderTopAppBarLeading } from './leading'
+import { renderTopAppBarTitle } from './title'
 
 export function TopAppBarSingleRow(props: { model: TopAppBarModel }) {
   const m = props.model
@@ -53,26 +54,29 @@ export function TopAppBarSingleRow(props: { model: TopAppBarModel }) {
       >
         {/* Collapsed uses the SMALL set's styles; the expanded flexible phase uses
             the size's own. Small/collapsed titles clamp to 1 line, flexible titles
-            wrap freely (hub: don't wrap small, don't truncate). */}
-        <Text
-          role="header"
-          style={[
-            m.titleType(m.collapsed()
-              ? 'small'
-              : m.size()),
-            {
-              color: m.titleColor(),
-              textAlign: m.props.centerAligned
-                ? 'center'
-                : undefined,
-              numberOfLines: m.collapsed() || (m.props.size ?? 'small') === 'small'
-                ? 1
-                : undefined,
-            },
-          ]}
-        >
-          {m.props.title}
-        </Text>
+            wrap freely (hub: don't wrap small, don't truncate). An element title is
+            the caller's own content, in the title's place. */}
+        {renderTopAppBarTitle(m, title => (
+          <Text
+            role="header"
+            style={[
+              m.titleType(m.collapsed()
+                ? 'small'
+                : m.size()),
+              {
+                color: m.titleColor(),
+                textAlign: m.props.centerAligned
+                  ? 'center'
+                  : undefined,
+                numberOfLines: m.collapsed() || (m.props.size ?? 'small') === 'small'
+                  ? 1
+                  : undefined,
+              },
+            ]}
+          >
+            {title}
+          </Text>
+        ))}
         {m.props.subtitle !== undefined
           ? (
               <Text
