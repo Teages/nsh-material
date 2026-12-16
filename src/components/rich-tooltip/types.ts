@@ -51,22 +51,31 @@ export interface RichTooltipProps {
   caret?: TooltipCaretPlacement
   /** Observes the caret's real rendered frame within the pill (the headless-evidence channel). */
   caretOnLayout?: (e: { bounds: Bounds }) => void
-  /** `"longpress"` (default) reveals on long press/hover/tap; `"controlled"` shows while `open`. */
-  trigger?: 'longpress' | 'controlled'
+  /**
+   * `"longpress"` (default) reveals on long press/hover/tap, and on the keyboard focus.
+   * `"hover"`: the pointer alone reveals. Only hover enter/leave are attached — no press, long
+   * press, focus or accessibility action on the wrapper — so a control inside keeps all of its own
+   * (the wrapper is neutral, whatever `wrapper` says).
+   * `"controlled"` shows while `open`.
+   */
+  trigger?: 'longpress' | 'hover' | 'controlled'
   /**
    * The anchor's name when the content has no readable text (an icon-only tile). Ignored by
-   * `"neutral"` and `"controlled"`, which leave the name to the control inside.
+   * `"neutral"`, `"hover"` and `"controlled"`, which leave the name to the control inside.
    */
   anchorLabel?: string
   /**
    * `"anchor"` (default): the wrapper is one accessibility element that offers the tooltip as a
    * labeled action. `"neutral"`: it stays out of the tree and the Tab order, so a control inside
-   * keeps its own role and focus (drive the reveal with `trigger="controlled"`).
+   * keeps its own role and focus (drive the reveal with `trigger="hover"` or `"controlled"`).
    */
   wrapper?: 'anchor' | 'neutral'
   /** Controlled visibility (read only when `trigger` is `"controlled"`). */
   open?: boolean
-  /** Every hide request: Escape, an action press, or another tooltip taking the slot. */
+  /**
+   * Every hide request: the pointer leaving a transient tooltip, Escape, an action press, the
+   * transient running out, or another tooltip taking the slot.
+   */
   onDismiss?: () => void
   /** Auto-hide delay in ms, default 1500; with a link or action the tooltip is persistent instead. */
   autoHideMs?: number

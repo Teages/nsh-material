@@ -41,7 +41,14 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     : props.trigger === 'controlled'
       ? props.open === true
       : visible()
-  const neutral = () => props.wrapper === 'neutral'
+  /**
+   * The wrapper is no accessibility element, no Tab stop and takes no tap of its own, so a control
+   * inside keeps its own: `wrapper="neutral"`, and `trigger="hover"`, whose wrapper is a pointer
+   * target alone whatever `wrapper` says.
+   */
+  const neutral = () => props.wrapper === 'neutral' || props.trigger === 'hover'
+  /** The default trigger, the unset `trigger` included: the wrapper's own touch channel is on. */
+  const longpress = () => props.trigger !== 'controlled' && props.trigger !== 'hover'
   // The anchor and pill frames feed the persistent tooltip's outside-press strips.
   const anchorPage = signal<RichTooltipFrame | undefined>(undefined)
   const pillPage = signal<RichTooltipFrame | undefined>(undefined)
@@ -113,10 +120,14 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     measureWrapper()
   })
 
+  /**
+   * Every hide but a disable: a hover reveal still waiting out its `delay` never comes after it,
+   * and no focus reveal is left in flight, so a blur that follows is inert.
+   */
   const dismiss = () => {
-    // A hover reveal still waiting out its `delay` never comes after a hide.
     hoverPending.set(false)
     visible.set(false)
+    focusRevealed.set(false)
     props.onDismiss?.()
   }
 
@@ -133,7 +144,9 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     (props.action != null || props.secondaryAction != null || props.link != null)
     && props.autoHideMs == null
 
-  // Transient auto-hide; the cleanup on re-run restarts or kills the timer on a mid-show flip.
+  // Transient auto-hide of the reveals that leave no pointer on the anchor (the long press, the
+  // keyboard focus, the AT action); the cleanup on re-run restarts or kills the timer on a mid-show
+  // flip.
   effect(() => {
     if (props.trigger === 'controlled' || !visible() || persistent() || hovering())
       return
@@ -141,7 +154,7 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     cleanup(() => clearTimeout(id))
   })
 
-  /** Reveals on every trigger but the hover; a disabled tooltip ignores it. */
+  /** Reveals on every channel but the pointer's (the long press, the focus, the AT action); a disabled tooltip ignores it. */
   const reveal = () => {
     if (!disabled())
       visible.set(true)
@@ -160,10 +173,16 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     else
       visible.set(true)
   }
-  /** The pointer left the anchor: a reveal still waiting out its `delay` is cancelled. */
+  /**
+   * The pointer left the anchor: a reveal still waiting out its `delay` is cancelled, and a shown
+   * transient tooltip hides at once (androidx `PointerEventType.Exit` → `state.dismiss()` unless
+   * `isPersistent`) — the 1500ms transient is the other channels', not a linger after the pointer.
+   */
   const hoverLeave = () => {
     hovering.set(false)
     hoverPending.set(false)
+    if (visible() && !persistent())
+      dismiss()
   }
   // The delayed hover: its cleanup cancels the timer on a leave, a disable, a hide or unmount.
   effect(() => {
@@ -228,6 +247,7 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     mounted,
     shown,
     neutral,
+    longpress,
     disabled,
     persistent,
     announcement,

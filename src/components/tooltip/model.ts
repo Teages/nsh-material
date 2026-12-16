@@ -15,7 +15,12 @@ import { cleanup, effect, keymap, signal } from 'nsh'
 import { modalDismissScope } from '../../foundation/modal-surface'
 import { holdTooltip } from './open-tooltips'
 
-/** androidx `TooltipDuration` 1500ms (hub: "disappear 1.5 seconds after navigating away"). */
+/**
+ * androidx `TooltipDuration` 1500ms: how long a reveal with no pointer on the anchor stays up — the
+ * touch long press, the keyboard focus and the AT action (hub: "disappear 1.5 seconds after
+ * navigating away"). A hover is not timed: the pill stays while the pointer rests and goes when it
+ * leaves (androidx `PointerEventType.Exit`).
+ */
 export const TOOLTIP_TRANSIENT_MS = 1500
 
 export function createTooltipModel(props: TooltipProps) {
@@ -40,7 +45,9 @@ export function createTooltipModel(props: TooltipProps) {
     if (shown())
       mounted.set(true)
   })
-  // Transient auto-hide: `cleanup` clears the timer on a hide, a hover flip or unmount.
+  // The transient auto-hide of the channels that leave no pointer on the anchor: a resting one
+  // suspends it, and its leave hides at once (so no timer starts then). `cleanup` clears the timer
+  // on a hide, a hover flip or unmount.
   effect(() => {
     if (props.trigger === 'controlled' || !visible() || hovering())
       return

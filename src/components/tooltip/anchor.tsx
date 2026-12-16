@@ -81,13 +81,20 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
           ? undefined
           : () => {
               m.hovering.set(true)
-              // Only the ENTER edge reveals; the OUT edge is the linger's, handled by the timer.
+              // The ENTER edge reveals; a resting pointer suspends the transient timer.
               m.visible.set(true)
             }
       }
       onMouseLeave={m.props.trigger === 'controlled'
         ? undefined
-        : () => m.hovering.set(false)}
+        : () => {
+            m.hovering.set(false)
+            // The OUT edge dismisses at once (androidx `PointerEventType.Exit` → `state.dismiss()`):
+            // the 1500ms transient is the other channels', not a linger after the pointer. No focus
+            // reveal is left in flight either, so the blur that follows is inert.
+            m.visible.set(false)
+            m.focusRevealed.set(false)
+          }}
       // The wrapper is a Tab stop because it takes presses, so its own focus reveals.
       onFocus={
         m.neutral() || m.props.trigger === 'controlled'

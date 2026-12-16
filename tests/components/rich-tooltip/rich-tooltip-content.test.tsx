@@ -59,15 +59,17 @@ test('content under a headline: the headline keeps its row above the caller\'s b
   expect(body!.y).toBe(headline!.y + headline!.height)
 })
 
-test('delay: no delay reveals on the hover at once; a delay reveals only once it has passed, and leaving before it cancels the reveal', async () => {
+test('delay: no delay reveals on the hover at once; a delay reveals only once it has passed, and leaving first cancels the reveal or hides at once', async () => {
   const app = await open(FIXTURE, { platform: 'web', clock: {} })
   // The control: without a `delay` the hover has revealed within a frame or two.
   await app.hover('id:rc-now-anchor')
   await app.clock!.runFor(50)
   expect(app.shows('id:rc-now-tooltip')).toBe(true)
+  // …and the pointer leaving is the hide, at once (androidx `PointerEventType.Exit` →
+  // `state.dismiss()`): 600ms carries the exit fade, where a 1500ms linger would still show it.
   await app.hover('id:rc-away')
-  await app.clock!.runFor(1800)
-  await app.waitFor('id:rc-now-tooltip', { state: 'gone' })
+  await app.clock!.runFor(600)
+  expect(app.shows('id:rc-now-tooltip')).toBe(false)
 
   // The delayed one: nothing before the delay…
   await app.hover('id:rc-delay-anchor')
@@ -76,10 +78,10 @@ test('delay: no delay reveals on the hover at once; a delay reveals only once it
   // …shown once it has passed…
   await app.clock!.runFor(DELAY / 2 + 50)
   await app.waitFor('id:rc-delay-tooltip')
-  // …and the hover's usual linger closes it.
+  // …and closed by the pointer leaving, at once like the undelayed one's.
   await app.hover('id:rc-away')
-  await app.clock!.runFor(1800)
-  await app.waitFor('id:rc-delay-tooltip', { state: 'gone' })
+  await app.clock!.runFor(600)
+  expect(app.shows('id:rc-delay-tooltip')).toBe(false)
 
   // The pointer leaving before the delay cancels the reveal: nothing comes, even past the delay…
   await app.hover('id:rc-delay-anchor')

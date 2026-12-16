@@ -1,7 +1,9 @@
 /**
- * The rich tooltip's pressable wrapper: one accessibility element that offers the tooltip as a
- * labeled action, the long-press/hover/focus/tap trigger channels that write the model, and the
- * keyboard focus indicator around the wrapped content.
+ * The rich tooltip's wrapper: on the default trigger and an `"anchor"` wrapper, one accessibility
+ * element that offers the tooltip as a labeled action, with the long-press/hover/focus/tap channels
+ * that write the model and the keyboard focus indicator around the wrapped content. A `"neutral"
+ * wrapper — or `trigger="hover"` — is a pointer (and touch long-press) target alone: no element, no
+ * Tab stop, no press of its own, so a control inside keeps all of its own.
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/
@@ -33,7 +35,8 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
         ? false
         : undefined}
       // androidx `anchorSemantics`: the AT channel for "Receive a tooltip message" — nsh's long
-      // press is a platform gesture, which iOS lists as no action.
+      // press is a platform gesture, which iOS lists as no action. A neutral wrapper has none (the
+      // control inside keeps its own actions), nor has a controlled or a hover-only tooltip.
       accessibilityActions={m.neutral() || m.props.trigger === 'controlled'
         ? undefined
         : [
@@ -54,11 +57,11 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
         m.anchorMid.set(bounds.size.width / 2)
         m.measureWrapper()
       }}
-      onLongPress={
-        m.props.trigger === 'controlled'
-          ? undefined
-          : m.reveal
-      }
+      // The touch long press reveals on the default trigger, whichever the wrapper: a neutral one
+      // keeps the channel, as the control inside has no long press of its own to reveal with.
+      onLongPress={m.longpress()
+        ? m.reveal
+        : undefined}
       onMouseEnter={m.props.trigger === 'controlled'
         ? undefined
         : m.hoverEnter}
@@ -99,8 +102,10 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
             ),
             ...richTooltipFocusRing(md),
           }}
+      // The wrapper's own press — the default trigger on an `"anchor"` wrapper. A neutral one takes
+      // no press, so the tap on a control inside is that control's alone.
       onPress={
-        m.props.trigger === 'controlled'
+        m.neutral() || m.props.trigger === 'controlled'
           ? undefined
           : () => {
               if (m.disabled())

@@ -6,7 +6,8 @@
  * (`view=action&action=undo`) rather than a fixture row. What is asserted is
  * the component's: both action slots firing once and dismissing, the
  * `trigger` gate (`open` alone, every hide request through `onDismiss`), the
- * `autoHideMs` window and the transient wrapper-tap convenience, the `caret`
+ * `autoHideMs` window and the transient wrapper-tap convenience of an `"anchor"`
+ * wrapper (a `"neutral"` one takes no tap: `./rich-tooltip.test.tsx`), the `caret`
  * field mounting the triangle per placement, and the platform press branches.
  * The persistence matrix (an action or a link with no `autoHideMs`), the single
  * open slot, the outside-press strips, the keyboard reveals and the caret's
@@ -98,11 +99,12 @@ test('controlled trigger: `open` alone shows it, every hide request reports thro
   expect(events(app, 'onDismiss')).toHaveLength(2)
 })
 
-test('autoHideMs: the wrapper tap closes a transient card early, otherwise its window does', async () => {
-  const app = await openTooltips({ autoHideMs: 750 })
+test('autoHideMs: an anchor wrapper\'s tap closes a transient card early, otherwise its window does', async () => {
+  // The playground's default wrapper is neutral, and a neutral one takes no tap.
+  const app = await openTooltips({ autoHideMs: 750, wrapper: 'anchor' })
   await app.longPress('id:subject')
   await app.waitFor(PILL)
-  // A tap on the anchor hides a transient card (the no-action convenience).
+  // A tap on the anchor wrapper hides a transient card (the no-action convenience).
   await app.press('id:subject')
   await app.waitFor(PILL, { state: 'gone' })
   // Revealed again, the explicit window runs out: push past the 750ms and the
@@ -127,17 +129,24 @@ test('caret: every placement mounts its triangle, `none` stays bare, and it clea
   }
 })
 
-test('platforms: the action fires on android and the anchor press closes on web', async () => {
+test('platforms: the action fires on android; on web the hover reveals and the pointer leaving closes at once', async () => {
   const android = await openTooltips({ action: 'undo', trigger: 'controlled', open: true }, { platform: 'android' })
   await android.waitFor('id:subject-anchor-action')
   await android.press('id:subject-anchor-action')
   await android.waitFor(PILL, { state: 'gone' })
   expect(events(android, 'onAction')).toHaveLength(1)
 
-  const web = await openTooltips({ autoHideMs: 750 }, { platform: 'web' })
+  // The default knobs: a transient card on a neutral wrapper, which takes no tap.
+  const web = await openTooltips({}, { platform: 'web' })
   // The hover reveal + the ink's hover-origin tracking must not throw.
   await web.hover('id:subject')
   await web.waitFor(PILL)
-  await web.press('id:subject')
-  await web.waitFor(PILL, { state: 'gone' })
+  // The pointer leaving the wrapper is the hide, at once (androidx
+  // `PointerEventType.Exit` → `state.dismiss()`): 600ms carries the exit fade,
+  // where the 1500ms transient would still show the card. The bar is the
+  // landing pad: an icon button's hover ink pumps frames, and app time with
+  // them, past that window on its own.
+  await web.hover('id:bar')
+  await web.clock!.runFor(600)
+  expect(web.shows(PILL)).toBe(false)
 })

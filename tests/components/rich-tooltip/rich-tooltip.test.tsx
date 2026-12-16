@@ -12,7 +12,9 @@
  * The prop combinations (the `trigger` gate's controlled path, the action
  * slots firing once and dismissing, the explicit `autoHideMs` window, the
  * `caret` field per placement, the platform press branches) are
- * `./rich-tooltip-playground.test.tsx`'s.
+ * `./rich-tooltip-playground.test.tsx`'s. `trigger="hover"` is no playground
+ * knob: the wrapper contract it turns on is asserted here, next to the neutral
+ * wrapper's.
  *
  * The md.comp.rich-tooltip rows (surface-container container, the on-surface-
  * variant type rows, the primary action with its per-state label/layer rows)
@@ -155,17 +157,21 @@ test('escape hides the persistent rich tooltip; the binding unbinds on hide', as
   expect(app.texts()).toContain('persistent actions:0 dynamic actions:0')
 })
 
-test('the transient rich tooltip reveals on hover and lingers (web)', async () => {
+test('the transient rich tooltip reveals on hover, and the pointer leaving dismisses it at once (web)', async () => {
   const app = await open('../../fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   // Hover reveals a TRANSIENT rich tooltip (hub §Behavior)…
   await app.hover('id:rt-transient')
   await app.waitFor('id:rt-transient-tooltip')
-  // …and leaving starts the 1.5s linger.
+  // …and leaving is the hide, at once: androidx BasicTooltip's
+  // `PointerEventType.Exit` → `state.dismiss()` for a non-persistent tooltip.
+  // (The hub's "1.5 seconds after navigating away" is kept as the 1500ms
+  // transient of the reveals that leave no pointer on the anchor — the touch
+  // long press, the keyboard focus.) 600ms carries the exit fade (the alpha
+  // spring is quick; the spatial scale axis settles ~250 ms), half a linger:
+  // had the old one run, the pill would still be up here.
   await app.hover('id:tt-hover-away')
-  // Manual clock: push past the 1.5s linger + the exit fades (the alpha
-  // spring is quick; the spatial scale axis settles ~250 ms).
-  await app.clock!.runFor(1800)
-  await app.waitFor('id:rt-transient-tooltip', { state: 'gone', timeout: 3500 })
+  await app.clock!.runFor(600)
+  expect(app.shows('id:rt-transient-tooltip')).toBe(false)
 })
 
 test('hover does NOT reveal a persistent actionable rich tooltip (hub ruling)', async () => {
@@ -398,7 +404,8 @@ test('a11y: the pill keeps its action exposed — no container-wide label, the a
   await app.waitFor('id:rt-persistent-action', { state: 'gone' })
 })
 
-/* ─── the neutral wrapper (the plain tooltip's contract on the rich pill) ─── */
+/* ─── the neutral wrapper, and the hover-only trigger (the plain tooltip's contract on the rich
+ * pill) ─── */
 
 test('the neutral wrapper is not a Tab stop: the control inside is, and no wrapper focus reveal fires', async () => {
   const app = await open('../../fixtures/rich-tooltip-neutral.tsx', { platform: 'macos', clock: {} })
@@ -421,8 +428,81 @@ test('the neutral wrapper still reveals a transient rich tooltip on hover while 
   // The press reaches the Button inside (its own handler), not the wrapper.
   await app.press('id:kb-rich-neutral-button')
   await app.waitFor('text:neutral presses:1')
-  // The wrapper's tap path never fired; the transient timer owns the hide.
+  // The wrapper has no tap path: the transient timer owns the hide.
   expect(app.shows('id:kb-rich-neutral-tooltip')).toBe(true)
+})
+
+/* The fixture's bare tiles sit on a surface that HEARS presses
+ * (`kb-rich-neutral-behind`): a press that no view in the tooltip takes falls
+ * through to it, and its counter is what says the wrapper took none. */
+test('the neutral wrapper takes no press of its own: the long press still reveals, and a tap on the bare tile falls through — it neither hides nor reveals', async () => {
+  const app = await open('../../fixtures/rich-tooltip-neutral.tsx', { clock: {} })
+  // The touch long press is the default trigger's on a neutral wrapper too.
+  await app.longPress('id:kb-rich-neutral-tile-anchor')
+  await app.waitFor('id:kb-rich-neutral-tile-tooltip')
+  // The tap goes THROUGH the wrapper to the surface behind, and hides nothing:
+  // 400ms is past the exit fade a wrapper tap would have started, and well
+  // short of the 1500ms transient that owns the hide.
+  await app.press('id:kb-rich-neutral-tile-anchor')
+  await app.waitFor('text:through presses:1')
+  await app.clock!.runFor(400)
+  expect(app.shows('id:kb-rich-neutral-tile-tooltip')).toBe(true)
+  await app.clock!.runFor(1600)
+  await app.waitFor('id:kb-rich-neutral-tile-tooltip', { state: 'gone', timeout: 3500 })
+  // A persistent one is not revealed by the tap either (the anchor wrapper's
+  // tap-to-reveal is off under a neutral wrapper)…
+  await app.press('id:kb-rich-neutral-pin-anchor')
+  await app.waitFor('text:through presses:2')
+  await app.clock!.runFor(300)
+  expect(app.shows('id:kb-rich-neutral-pin-tooltip')).toBe(false)
+  // …while the row is wired all the same: the long press reveals it, and its
+  // action runs and dismisses.
+  await app.longPress('id:kb-rich-neutral-pin-anchor')
+  await app.waitFor('id:kb-rich-neutral-pin-action')
+  await app.press('id:kb-rich-neutral-pin-action')
+  await app.waitFor('id:kb-rich-neutral-pin-action', { state: 'gone' })
+  await app.waitFor('text:pin actions:1')
+})
+
+/* `trigger="hover"`: the wrapper is neutral whatever `wrapper` says (the
+ * fixture's row keeps the default), so the pointer is the only channel. */
+test('`trigger="hover"`: a press, a long press and the Tab focus reveal nothing — the press falls through, the traversal passes over', async () => {
+  const app = await open('../../fixtures/rich-tooltip-neutral.tsx', { platform: 'macos', clock: {} })
+  // The tap is no view's in the tooltip: it reaches the surface behind.
+  await app.press('id:kb-rich-hover-anchor')
+  await app.waitFor('text:through presses:1')
+  await app.clock!.runFor(300)
+  expect(app.shows('id:kb-rich-hover-tooltip')).toBe(false)
+  // The long press reaches that surface too, which has no long press: the
+  // reveal the default trigger's wrapper would have made never comes.
+  await app.longPress('id:kb-rich-hover-anchor')
+  await app.clock!.runFor(600)
+  expect(app.shows('id:kb-rich-hover-tooltip')).toBe(false)
+  // The wrapper is no Tab stop: the traversal goes Button → the Button after
+  // the tiles, over it, and no focus reveal fires on the way.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:after presses:1')
+  await app.clock!.runFor(300)
+  expect(app.shows('id:kb-rich-hover-tooltip')).toBe(false)
+})
+
+test('`trigger="hover"`: the pointer reveals after the delay, and leaving dismisses at once (macos)', async () => {
+  const app = await open('../../fixtures/rich-tooltip-neutral.tsx', { platform: 'macos', clock: {} })
+  // The hover `delay` is honoured: nothing before it (the fixture's delay is 400ms)…
+  await app.hover('id:kb-rich-hover-anchor')
+  await app.clock!.runFor(200)
+  expect(app.shows('id:kb-rich-hover-tooltip')).toBe(false)
+  // …shown once it has passed…
+  await app.clock!.runFor(300)
+  await app.waitFor('id:kb-rich-hover-tooltip')
+  // …and the pointer leaving is the hide, at once (androidx `PointerEventType.Exit`
+  // → `state.dismiss()`): 600ms carries the exit fade, where a 1500ms linger
+  // would still show the pill.
+  await app.hover('id:kb-rich-hover-away')
+  await app.clock!.runFor(600)
+  expect(app.shows('id:kb-rich-hover-tooltip')).toBe(false)
 })
 
 /* ─── R21: link, two buttons, outside press, one-at-a-time, placement ─── */

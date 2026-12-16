@@ -247,8 +247,8 @@ function TooltipDemoApp() {
         }}
       >
         {/* The plain tooltip: long-press (or desktop hover) reveals
-            "Copy settings"; the transient timer (or a wrapper press)
-            hides it. */}
+            "Copy settings"; the transient timer, the pointer leaving (or a
+            wrapper press) hides it. */}
         <Tooltip label="Copy settings" testID="tt-plain">
           <Tile id="tt-plain-tile" glyph="P" />
         </Tooltip>
@@ -289,8 +289,9 @@ function TooltipDemoApp() {
         </RichTooltip>
 
         {/* The default transient rich tooltip (no action, no autoHideMs):
-            the 1500ms hub/androidx duration, and the hover-reveal/linger
-            surface (a TRANSIENT tooltip — hover reveals it). */}
+            the 1500ms hub/androidx duration for the touch long press, and the
+            hover-reveal surface (a TRANSIENT tooltip — hover reveals it, the
+            pointer leaving hides it). */}
         <RichTooltip text="Transient tooltip" testID="rt-transient">
           <Tile id="rt-transient-tile" glyph="R" />
         </RichTooltip>
@@ -313,8 +314,8 @@ function TooltipDemoApp() {
           <Tile id="rt-dynamic-tile" glyph="D" />
         </RichTooltip>
 
-        {/* The hover-out landing pad: hovering it ENDS the wrapper hover
-            and starts the linger timer. */}
+        {/* The hover-out landing pad: hovering it ENDS the wrapper hover,
+            which dismisses a transient tooltip at once. */}
         <View testID="tt-hover-away" class="h-12 w-24 items-center justify-center">
           <Text style={{ fontSize: 12, lineHeight: 16, color: '#000000' }}>away</Text>
         </View>

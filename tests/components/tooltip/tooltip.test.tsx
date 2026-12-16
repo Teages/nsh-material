@@ -1,8 +1,9 @@
 /**
  * PlainTooltip — the plain reveal paths on the real component (long press
- * everywhere, desktop hover), the 1500ms transient timing, the single open
- * slot, the caret's geometry/placement helpers and its laid-out frame, the
- * keyboard reveal, and the neutral wrapper's Tab contract.
+ * everywhere, desktop hover), the 1500ms transient timing of the reveals that
+ * leave no pointer on the anchor (the hover goes with the pointer instead), the
+ * single open slot, the caret's geometry/placement helpers and its laid-out
+ * frame, the keyboard reveal, and the neutral wrapper's Tab contract.
  *
  * The prop combinations (the `trigger` gate's controlled path, the `caret`
  * field per placement) are `./tooltip-playground.test.tsx`'s.
@@ -34,7 +35,7 @@ import {
 
 /* ─── the plain tooltip: hover reveal + transient timing ─── */
 
-test('the plain tooltip reveals on hover and lingers 1.5s after the pointer leaves (web)', async () => {
+test('the plain tooltip reveals on hover, stays while the pointer rests, and dismisses at once when the pointer leaves (web)', async () => {
   const app = await open('../../fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   expect(app.shows('id:tt-plain-tooltip')).toBe(false)
   // Hub §Behavior: "hover on the parent element on desktop".
@@ -45,25 +46,28 @@ test('the plain tooltip reveals on hover and lingers 1.5s after the pointer leav
   // the target region").
   await app.wait(600)
   expect(app.shows('id:tt-plain-tooltip')).toBe(true)
-  // Leaving the wrapper starts the 1.5s linger (hub: tooltips "disappear
-  // 1.5 seconds after navigating away from the target region" — androidx
-  // dismisses on Exit immediately; the hub wins).
+  // Leaving the wrapper dismisses at once: androidx BasicTooltip's
+  // `PointerEventType.Exit` → `state.dismiss()`. (The hub's "disappear 1.5
+  // seconds after navigating away" is kept as the 1500ms transient of the
+  // channels that leave no pointer on the anchor — the touch long press, the
+  // keyboard focus, below.) 600ms carries the exit fade (the alpha spring is
+  // quick; the spatial scale axis settles ~250 ms), half a linger: had the
+  // old one run, the pill would still be up here.
   await app.hover('id:tt-hover-away')
-  // Manual clock: the linger timer only runs as the clock moves it —
-  // push past the 1.5s linger + the exit fades (the alpha spring is quick;
-  // the spatial scale axis settles ~250 ms).
-  await app.clock!.runFor(1800)
-  await app.waitFor('id:tt-plain-tooltip', { state: 'gone', timeout: 3500 })
+  await app.clock!.runFor(600)
+  expect(app.shows('id:tt-plain-tooltip')).toBe(false)
 })
 
 test('a newly shown plain tooltip immediately closes any other open tooltip (web)', async () => {
   const app = await open('../../fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   await app.hover('id:tt-caret-above')
   await app.waitFor('id:tt-caret-above-tooltip')
-  await app.hover('id:tt-caret-below')
-  await app.waitFor('id:tt-caret-below-tooltip')
-  // The linger timer would keep the first pill up for 1.5s. Closing is
-  // immediate (guidelines §Behavior), so the exit starts without a clock step.
+  // The pointer RESTS on the first wrapper — it holds its own pill up and
+  // fires no leave — so only the single open slot can close it (guidelines
+  // §Behavior): the controlled tooltip its toggle shows takes the slot, and
+  // the exit starts without a clock step.
+  await app.press('id:tt-manual-toggle')
+  await app.waitFor('id:tt-manual-tooltip')
   await app.waitFor('id:tt-caret-above-tooltip', { state: 'gone', timeout: 3000 })
 })
 
@@ -94,7 +98,8 @@ test('the plain tooltip auto-hides after the 1500ms transient duration (touch)',
 
 test('the transient duration is the hub/androidx 1500ms', () => {
   // androidx BasicTooltipDefaults.TooltipDuration = 1500L + the hub's
-  // "disappear 1.5 seconds after navigating away".
+  // "disappear 1.5 seconds after navigating away": the long press, the
+  // keyboard focus and the AT action's window (a hover is not timed).
   expect(TOOLTIP_TRANSIENT_MS).toBe(1500)
 })
 
