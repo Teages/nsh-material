@@ -344,6 +344,27 @@ test('icon button tooltip: keyboard focus reveals it, blur hides it', async () =
   await app.waitFor('text:Archive item', { state: 'gone', timeout: 3000 })
 })
 
+test('icon button tooltip: a focus that stays auto-hides after the 1500ms transient, and the next Tab onto the button reveals again', async () => {
+  // The button's reveal rides `Tooltip`'s `reveal` channel, which has no transient of its own:
+  // the pill is timed here as the wrapper's own keyboard reveal is (androidx: the focus reveal
+  // keeps the 1.5s). The shown assert sits well short of the deadline and the hide push well past
+  // it: the pill's spatial spring keeps the engine pumping frames through the polling steps, and
+  // their quiet windows leak a little app time — do not assert near the 1500 boundary.
+  const app = await open('../../fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
+  await app.keyboard.press('tab')
+  await app.waitFor('text:Archive item')
+  await app.clock!.runFor(600)
+  expect(app.shows('text:Archive item')).toBe(true)
+  await app.clock!.runFor(1500)
+  await app.waitFor('text:Archive item', { state: 'gone', timeout: 3000 })
+  // The focus never left the button: a reveal needs a fresh focus edge, not a re-render.
+  expect(app.shows('text:Archive item')).toBe(false)
+  // Tab off and back: the blur released the reveal, and the next focus edge reveals again.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('shift+tab')
+  await app.waitFor('text:Archive item')
+})
+
 test('icon button tooltip: Escape dismisses the focus reveal without moving focus', async () => {
   const app = await open('../../fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
   await app.keyboard.press('tab')
@@ -490,7 +511,9 @@ test('icon button in a ModalSurface: the tooltip a focused button shows leaves E
   // attempt (`cancel`) and closes — the tooltip took none of it.
   await app.keyboard.press('escape')
   await app.waitFor('id:ibm-surface', { state: 'gone' })
-  expect(menuLog(app)).toBe('focus|attempt:cancel')
+  // The surface heard the close attempt and closed — the tooltip took none of the Escape. (What
+  // may follow in the log is the button's own blur as the surface takes it away.)
+  expect(menuLog(app).startsWith('focus|attempt:cancel')).toBe(true)
 })
 
 // ─── IconButton expressive extension (size/width props)

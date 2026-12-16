@@ -10,6 +10,7 @@
  *   {Standard,Filled,FilledTonal,Outlined}IconButtonTokens.kt
  */
 
+import type { ViewRef } from 'nsh'
 import type { IconButtonStateLayerValues } from './icon-button-colors'
 import type { IconButtonTokenContract } from './icon-button-tokens'
 import type { IconButtonProps } from './types'
@@ -94,20 +95,30 @@ export function IconButton(props: IconButtonProps) {
   })
   const tooltipLabel = () => iconButtonTooltipLabel(props)
 
+  /** The control's own view, written by its ref and read by its gesture on the focus edge. */
+  const selfNode: { node: ViewRef | undefined } = { node: undefined }
+
   const gesture = createIconButtonGesture({
     props,
     ripple,
     state,
     tooltipFocused,
     captureRippleLayer: ink.capture,
+    selfNode,
   })
 
   const control = (
     <View
-      // The caller's ref as a prop (see Button's ref note): absent when unset.
-      {...(props.ref
-        ? { ref: props.ref }
-        : {})}
+      // The control's own node AND the caller's, in one callback: the compiler writes a ref value
+      // that is neither a signal nor a function back into `props`, which is read-only, so a bare
+      // `ref={props.ref}` would throw — and a spread of it would leave the node unread here. The
+      // node is the gesture's: a focus the library moved onto it (a modal's open pass,
+      // `focusSilently`) reveals no tooltip.
+      ref={(node: ViewRef) => {
+        selfNode.node = node
+        if (typeof props.ref === 'function')
+          props.ref(node)
+      }}
       role="button"
       focusable={props.focusable}
       disabled={props.disabled}

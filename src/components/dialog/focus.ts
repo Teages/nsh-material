@@ -1,6 +1,9 @@
 /**
  * Dialog's focus layer: the open focus pass (the caller's `initialFocus`, else the first control,
- * else the surface) and the focus-trap sentinels' wrap targets.
+ * else the surface) and the focus-trap sentinels' wrap targets. The open pass focuses silently — it
+ * is the library's act, not a Tab, so a tooltip on the node it lands on reveals nothing for it —
+ * while the wraps are ordinary focuses: a Tab that cycles onto a control reveals its tooltip as any
+ * keyboard focus does.
  *
  * References:
  * - .agents/skills/material-design/references/components/dialogs/accessibility.md
@@ -12,6 +15,7 @@ import type { DialogModel, FullScreenDialogModel } from './model'
 import type { DialogAction, DialogProps } from './types'
 
 import { effect, setAccessibilityFocus } from 'nsh'
+import { focusSilently } from '../../foundation/focus'
 
 function requestedFocus(initial: DialogProps['initialFocus']): ViewRef | undefined {
   return typeof initial === 'function'
@@ -41,7 +45,7 @@ export function bindDialogOpenFocus(model: DialogModel) {
       // auto-focus). A `focusable={false}` node (the card fallback) ignores the
       // keyboard call and keeps the a11y one.
       setAccessibilityFocus(node)
-      node.focus()
+      focusSilently(node)
     }
   })
 }
@@ -73,7 +77,7 @@ export function bindFullScreenOpenFocus(model: FullScreenDialogModel) {
       ?? nodes.surface
     if (node) {
       setAccessibilityFocus(node)
-      node.focus()
+      focusSilently(node)
     }
   })
 }

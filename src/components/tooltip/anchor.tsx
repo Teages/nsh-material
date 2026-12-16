@@ -1,7 +1,8 @@
 /**
  * The plain tooltip's wrapper: the trigger channels (long press, hover, focus, the AT action) that
- * write the model, the keyboard focus indicator around the wrapped content, and the pill as its
- * child.
+ * write the model, the keyboard focus indicator around the wrapped content, and — when a caret asks
+ * for an anchor-relative frame — the pill as its child. The caret-less pill is the Overlay `./index`
+ * mounts beside this wrapper.
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/{specs,guidelines,accessibility}.md
@@ -38,6 +39,9 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
 
   return (
     <View
+      // The anchor the caret-less pill's Overlay places against: a signal, so the Overlay reads it
+      // from JSX after the first commit.
+      ref={node => m.anchorRef.set(node)}
       testID={m.props.testID}
       class={`relative ${m.props.class ?? ''}`}
       // A neutral wrapper is no focus stop, so it draws no ring: the wrapped control's own
@@ -76,25 +80,20 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
           ? undefined
           : () => m.visible.set(true)
       }
-      onMouseEnter={
-        m.props.trigger === 'controlled'
-          ? undefined
-          : () => {
-              m.hovering.set(true)
-              // The ENTER edge reveals; a resting pointer suspends the transient timer.
-              m.visible.set(true)
-            }
-      }
+      // The ENTER edge reveals after the hover `delay` (a hand-off from another tooltip skips it);
+      // a resting pointer suspends the transient timer. The OUT edge dismisses at once.
+      onMouseEnter={m.props.trigger === 'controlled'
+        ? undefined
+        : m.hoverEnter}
       onMouseLeave={m.props.trigger === 'controlled'
         ? undefined
-        : () => {
-            m.hovering.set(false)
-            // The OUT edge dismisses at once (androidx `PointerEventType.Exit` → `state.dismiss()`):
-            // the 1500ms transient is the other channels', not a linger after the pointer. No focus
-            // reveal is left in flight either, so the blur that follows is inert.
-            m.visible.set(false)
-            m.focusRevealed.set(false)
-          }}
+        : m.hoverLeave}
+      // A pointer going down on the wrapper or on a control inside it cancels a reveal still
+      // waiting out the delay and hides a hover pill, without claiming the press: the capture
+      // phase hears the down outside-in, and it still lands on the control inside.
+      onTouchStartCapture={m.props.trigger === 'controlled'
+        ? undefined
+        : m.hoverPressDown}
       // The wrapper is a Tab stop because it takes presses, so its own focus reveals.
       onFocus={
         m.neutral() || m.props.trigger === 'controlled'
@@ -125,7 +124,9 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
       }
     >
       {m.props.children}
-      <If when={m.mounted()}>
+      {/* A caret pill keeps its anchor-relative frame here; the caret-less one is the Overlay
+          `./index` mounts beside this wrapper. */}
+      <If when={m.mounted() && m.props.caret != null}>
         <TooltipPill
           {...m.props}
           shown={m.shown()}

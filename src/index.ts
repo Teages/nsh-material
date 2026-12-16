@@ -76,7 +76,8 @@ export * from './components/tooltip' // Tooltip, TOOLTIP_TOKENS
 export * from './components/top-app-bar' // TopAppBar, TOP_APP_BAR_TOKENS
 
 // Foundation — the shared primitives, by module: the interaction layer (the focus-trap stop, the
-// modal layer, the ink ripple, roving focus), style, motion, shape, icon and transitions
+// silent programmatic focus, the modal layer, the ink ripple, roving focus), style, motion, shape, icon and transitions
+export * from './foundation/focus' // focusSilently/consumeSilentFocus — a focus the library moves itself reveals no tooltip on the node it lands on
 export * from './foundation/focus-sentinel' // FocusTrapSentinel — the boxless Tab stop a modal's focus trap wraps on
 export * from './foundation/icon' // Icon, IconProps, IconName, IconSvg, IconSource, isIconSvg
 export * from './foundation/modal-surface' // ModalSurface + ModalSurfaceProps/ModalPlacement/ModalDismissReason, modalDismissScope — the native modal layer with close-attempt routing

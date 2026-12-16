@@ -3,6 +3,9 @@
  * - the standard dock is open-gated and close-dismissible;
  * - the modal overlay opens above the scrim and dismisses through the scrim,
  *   Escape and the always-present close affordance;
+ * - the modal open pass focuses the close button without popping its tooltip
+ *   (the Tab cycle back onto it reveals it), and the dock's `overflow: hidden`
+ *   does not cut the pill;
  * - the header anatomy (headline, leading icon, close) and bottom actions
  *   render, with disabled actions inert and enabled actions echoing state;
  * - the reactive leadingIcon slot re-resolves the header start padding;
@@ -63,10 +66,11 @@ test('modal: opens above the scrim and dismisses via scrim, Escape and close', a
   await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
   expect(app.texts()).toContain('open|dismiss')
 
-  // The initially focused close button's visible tooltip leaves Escape to the sheet.
+  // Escape. The open pass has already put the focus on the close button: no tooltip
+  // came with it (the next test), so no pill holds the Escape binding and the
+  // first Escape is the sheet's.
   await app.press('id:ss-modal-open')
-  await app.waitFor('id:ss-modal-close-tooltip-tooltip')
-  await app.clock!.runFor(900)
+  await app.waitFor('id:ss-modal-scrim')
   await app.keyboard.press('escape')
   await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
   expect(app.texts()).toContain('open|dismiss|open|dismiss')
@@ -77,6 +81,66 @@ test('modal: opens above the scrim and dismisses via scrim, Escape and close', a
   await app.press('id:ss-modal-close')
   await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
   expect(app.texts()).toContain('open|dismiss|open|dismiss|open|dismiss')
+})
+
+test('modal open focus: the close button holds it with no tooltip up; the Tab cycle back onto it reveals the tooltip, which auto-hides after the transient', async () => {
+  // issues/side-sheets.md #2: the pill that came with the initial focus held the newest Escape
+  // binding, and the first Escape only dismissed it. The open pass is the library's act, not a
+  // Tab — it reveals nothing; a keyboard focus edge still does.
+  const app = await open('../../fixtures/side-sheet.tsx', {
+    platform: 'web',
+    clock: {},
+    width: 900,
+    height: 1400,
+  })
+  await app.press('id:ss-modal-open')
+  await app.waitFor('id:ss-modal-scrim')
+  await app.clock!.runFor(300)
+  expect(app.shows('id:ss-modal-close-tooltip-tooltip')).toBe(false)
+  // The focus IS on the close button: one Tab round of the sheet's four stops (leading, close,
+  // Cancel, Save) lands on it again, a keyboard focus edge — and the tooltip reveals.
+  for (let i = 0; i < 4; i++) await app.keyboard.press('tab')
+  await app.waitFor('id:ss-modal-close-tooltip-tooltip')
+  expect(app.texts()).toContain('Close side sheet')
+  // The keyboard reveal is transient: up well short of the 1500ms, gone past it (not asserted
+  // near the boundary — the pill's spring keeps frames pumping through the polling steps).
+  await app.clock!.runFor(600)
+  expect(app.shows('id:ss-modal-close-tooltip-tooltip')).toBe(true)
+  await app.clock!.runFor(1500)
+  await app.waitFor('id:ss-modal-close-tooltip-tooltip', { state: 'gone', timeout: 3000 })
+  // The close button still holds the focus: Enter dismisses through it.
+  await app.keyboard.press('enter')
+  await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
+  expect(app.texts()).toContain('open|dismiss')
+})
+
+test('modal: the close button\'s tooltip is not cut by the dock and stays inside a narrow window (web)', async () => {
+  // issues/side-sheets.md #4: the dock clips its body (`overflow: hidden`) and the close button
+  // sits at its trailing edge, where a pill centered above it ran past the window and under the
+  // dock's top. The caret-less pill is an Overlay (`components/tooltip/index.tsx`): nothing cuts
+  // it, and it slides or flips to stay inside the window.
+  const WIDTH = 420
+  const app = await open('../../fixtures/side-sheet.tsx', {
+    platform: 'web',
+    clock: {},
+    width: WIDTH,
+    height: 900,
+  })
+  await app.press('id:ss-modal-open')
+  await app.waitFor('id:ss-modal-scrim')
+  // The hover reveals after its delay.
+  await app.hover('id:ss-modal-close')
+  await app.waitFor('id:ss-modal-close-tooltip-tooltip')
+  const pill = app.layout('id:ss-modal-close-tooltip-tooltip')!
+  const dock = app.layout('id:ss-modal')!
+  const close = app.layout('id:ss-modal-close')!
+  // The fixture's premise: the close button is at the dock's trailing edge, near its top.
+  expect(dock.x + dock.width).toBe(WIDTH)
+  expect(close.x + close.width).toBeGreaterThan(WIDTH - 60)
+  expect(pill.clipped).toBe(false)
+  expect(pill.x).toBeGreaterThanOrEqual(0)
+  expect(pill.x + pill.width).toBeLessThanOrEqual(WIDTH)
+  expect(pill.y).toBeGreaterThanOrEqual(0)
 })
 
 test('anatomy: headline, leading icon, close and bottom actions render; disabled actions are inert', async () => {

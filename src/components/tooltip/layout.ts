@@ -1,6 +1,6 @@
 /**
  * The plain Tooltip's pure placement math: the caret's edge, inset and triangle per placement and
- * the pill's anchor-relative frame. Numbers in, boxes out.
+ * the pill's anchor-relative frame (none while an Overlay places it). Numbers in, boxes out.
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/{specs,guidelines,accessibility}.md
@@ -10,8 +10,13 @@
 import type { DimensionValue, ViewStyle } from 'nsh'
 import type { TooltipCaretPlacement } from './types'
 
-/** androidx `SpacingBetweenTooltipAndAnchor` (4dp). */
-const ANCHOR_GAP = 4
+/** androidx `SpacingBetweenTooltipAndAnchor` (4dp): the pill's gap from the anchor, inline or portaled. */
+export const TOOLTIP_ANCHOR_GAP = 4
+/**
+ * The portaled pill's distance from the viewport's edges, which it slides or flips to keep (an
+ * engineering value: the hub publishes none — one 8dp house step, as the rich pill's margin).
+ */
+export const TOOLTIP_WINDOW_MARGIN = 8
 
 /** androidx `TooltipDefaults.caretSize`: the base across the pill edge, the protrusion. */
 export const TOOLTIP_CARET_WIDTH = 16
@@ -83,16 +88,22 @@ export function tooltipCaretGeometry(
   }
 }
 
-/** One placement's pill frame: the facing 4dp gap plus side centering from the pill's half height. */
+/**
+ * One placement's pill frame: the facing 4dp gap plus side centering from the pill's half height —
+ * or nothing at all while `portaled`, when the surrounding Overlay owns the frame and the pill
+ * stays in normal flow.
+ */
 export function tooltipPillPlacement(
   placement: TooltipCaretPlacement | undefined,
-  opts?: { align?: 'center' | 'leading', halfHeight?: number },
+  opts?: { align?: 'center' | 'leading', halfHeight?: number, portaled?: boolean },
 ): { class: string, style: ViewStyle } {
-  // NOTE: the pill mounts inside the anchor, and nsh orders `zIndex` among siblings only
+  if (opts?.portaled)
+    return { class: '', style: {} }
+  // NOTE: a caret pill mounts inside the anchor, and nsh orders `zIndex` among siblings only
   // (components/menu/surface.tsx) — the `z-50` here ranks the pill against the anchor's own children,
   // never against later content. A caller whose rows come after the anchor must lift the anchor's
   // container (date-picker/grid-weekdays.tsx), or its content paints over the tooltip.
-  const gap = ANCHOR_GAP
+  const gap = TOOLTIP_ANCHOR_GAP
   const center = {
     top: '50%' as const,
     transform: [

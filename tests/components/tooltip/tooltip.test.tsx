@@ -1,9 +1,13 @@
 /**
  * PlainTooltip — the plain reveal paths on the real component (long press
- * everywhere, desktop hover), the 1500ms transient timing of the reveals that
- * leave no pointer on the anchor (the hover goes with the pointer instead), the
- * single open slot, the caret's geometry/placement helpers and its laid-out
- * frame, the keyboard reveal, and the neutral wrapper's Tab contract.
+ * everywhere, desktop hover), the hover `delay` (a fresh hover waits it, a
+ * hand-off from another tooltip skips it, a leave or a press cancels it), the
+ * 1500ms transient timing of the reveals that leave no pointer on the anchor
+ * (the hover goes with the pointer instead), the single open slot, the
+ * caret-less pill's Overlay (no clipping ancestor cuts it, it stays inside the
+ * window — `./tooltip-clip.tsx`), the caret's geometry/placement helpers and
+ * its laid-out frame, the keyboard reveal, and the neutral wrapper's Tab
+ * contract.
  *
  * The prop combinations (the `trigger` gate's controlled path, the `caret`
  * field per placement) are `./tooltip-playground.test.tsx`'s.
@@ -28,10 +32,12 @@ import { expect, open, test } from 'nsh/test'
 import {
   TOOLTIP_CARET_HEIGHT,
   TOOLTIP_CARET_WIDTH,
+  TOOLTIP_HOVER_DELAY_MS,
   TOOLTIP_TRANSIENT_MS,
   tooltipCaretGeometry,
   tooltipPillPlacement,
 } from '../../../src/components/tooltip'
+import { TOOLTIP_WARM_WINDOW_MS } from '../../../src/components/tooltip/open-tooltips'
 
 /* ─── the plain tooltip: hover reveal + transient timing ─── */
 
@@ -94,13 +100,19 @@ test('the plain tooltip auto-hides after the 1500ms transient duration (touch)',
   await app.waitFor('id:tt-plain-tooltip', { state: 'gone', timeout: 3500 })
 })
 
-/* ─── the exported renderer constant ─── */
+/* ─── the exported renderer constants ─── */
 
 test('the transient duration is the hub/androidx 1500ms', () => {
   // androidx BasicTooltipDefaults.TooltipDuration = 1500L + the hub's
   // "disappear 1.5 seconds after navigating away": the long press, the
   // keyboard focus and the AT action's window (a hover is not timed).
   expect(TOOLTIP_TRANSIENT_MS).toBe(1500)
+})
+
+test('the default hover delay is 400ms: no pill flashes when a control slides under the pointer', () => {
+  // An engineering value (the hub and androidx publish none): the hover tests
+  // below read it as their clock step.
+  expect(TOOLTIP_HOVER_DELAY_MS).toBe(400)
 })
 
 /* ─── the caret (androidx surface — pure resolvers + real-frame probes) ─── */
@@ -208,6 +220,50 @@ test('caret placement: the pill frame follows the placement (pure resolvers)', (
   expect(tooltipPillPlacement('below', { align: 'leading' }).class).toBe(
     'absolute top-full z-50 left-0',
   )
+  // Portaled, the surrounding Overlay owns the frame: the pill stays in normal
+  // flow — no absolute class, no gap.
+  expect(tooltipPillPlacement(undefined, { portaled: true })).toEqual({
+    class: '',
+    style: {},
+  })
+})
+
+/* ─── the caret-less pill is an Overlay (no clipping ancestor) ─── */
+
+/*
+ * Its own fixture (`tooltip-clip.tsx`): a box that clips at the window's
+ * top-right corner, the side sheet's dock situation. The caret pill inside it
+ * is the control — it keeps its anchor-relative frame and the box cuts it — so
+ * the caret-less pill's clean frame is the Overlay's doing, not the fixture's.
+ */
+test('the caret-less pill escapes a clipping ancestor and stays inside the window, where a caret pill is cut (web)', async () => {
+  const WIDTH = 420
+  const app = await open('../../fixtures/tooltip-clip.tsx', {
+    platform: 'web',
+    clock: {},
+    width: WIDTH,
+  })
+  // The control: the caret pill keeps its anchor-relative frame above its tile, 12dp under the
+  // box's top — the box (and the window) cuts it.
+  await app.hover('id:tc-caret-anchor')
+  await app.waitFor('id:tc-caret-tooltip')
+  const caret = app.layout('id:tc-caret-tooltip')!
+  expect(caret.clipped).toBe(true)
+  await app.hover('id:tc-away')
+  await app.waitFor('id:tc-caret-tooltip', { state: 'gone', timeout: 3000 })
+  // The caret-less pill: an Overlay against the window — nothing cuts it, and it flipped below
+  // its tile and slid in from the trailing edge to stay inside the window (inline, centered on a
+  // tile 12dp from that edge, it would run past it — and start above the window's top).
+  await app.hover('id:tc-plain-anchor')
+  await app.waitFor('id:tc-plain-tooltip')
+  const pill = app.layout('id:tc-plain-tooltip')!
+  const anchor = app.layout('id:tc-plain-anchor')!
+  expect(pill.clipped).toBe(false)
+  expect(pill.x).toBeGreaterThanOrEqual(0)
+  expect(pill.x + pill.width).toBeLessThanOrEqual(WIDTH)
+  expect(pill.y).toBeGreaterThanOrEqual(0)
+  // Above the tile was no room (12dp): the pill went below it, on the window's side of the anchor.
+  expect(pill.y).toBeGreaterThanOrEqual(anchor.y + anchor.height)
 })
 
 test('ONE plain tooltip instance follows every caret placement flip after mount', async () => {
@@ -300,17 +356,103 @@ test('tabbing off the wrapper dismisses the focus reveal, and tabbing back is a 
  * works around the control, the control (not the wrapper) receives the press,
  * and the wrapper is not a Tab stop (no focus reveal fires).
  */
-test('the neutral wrapper reveals on hover but leaves the press to the control inside', async () => {
+test('the neutral wrapper reveals on hover, and a press on the control inside is the control\'s own and steps the shown pill aside', async () => {
   const app = await open('../../fixtures/tooltip.tsx', { platform: 'web', clock: {} })
   expect(app.shows('id:tt-neutral-tooltip')).toBe(false)
   await app.hover('id:tt-neutral')
   await app.waitFor('id:tt-neutral-tooltip')
   expect(app.texts()).toContain('Neutral tip')
   // The press reaches the Button, not the wrapper: the Button's own handler
-  // runs, and the wrapper's press-to-dismiss never does.
+  // runs (the wrapper's press-to-dismiss is not what hid the pill — a pointer
+  // going down on the wrapper or a control in it does, without claiming the
+  // press). 600ms carries the exit fade, where the 1500ms transient would
+  // still show the pill.
   await app.press('id:tt-neutral-button')
   await app.waitFor('text:neutral presses:1')
-  expect(app.shows('id:tt-neutral-tooltip')).toBe(true)
+  await app.clock!.runFor(600)
+  expect(app.shows('id:tt-neutral-tooltip')).toBe(false)
+})
+
+/* ─── the hover delay (a fresh hover waits it; a leave or a press cancels it) ─── */
+
+/* Its own fixture (`tooltip-hover.tsx`), on the manual clock: the delay is
+ * read as "not yet" before it and "shown" past it. */
+test('hover delay: nothing before the delay and the pill after it; leaving first cancels the reveal; `delay={0}` reveals at once (web)', async () => {
+  const app = await open('../../fixtures/tooltip-hover.tsx', { platform: 'web', clock: {} })
+  // A fresh hover waits the delay: nothing at 100ms — a control sliding under the pointer (a
+  // sheet's dock opening under it, a list scrolling) shows no pill…
+  await app.hover('id:th-delay-anchor')
+  await app.clock!.runFor(100)
+  expect(app.shows('id:th-delay-tooltip')).toBe(false)
+  // …shown once the delay has passed…
+  await app.clock!.runFor(TOOLTIP_HOVER_DELAY_MS)
+  await app.waitFor('id:th-delay-tooltip')
+  // …and closed by the pointer leaving, at once (androidx `PointerEventType.Exit` →
+  // `state.dismiss()`): 600ms carries the exit fade, where a 1500ms linger would still show it.
+  await app.hover('id:th-away')
+  await app.clock!.runFor(600)
+  expect(app.shows('id:th-delay-tooltip')).toBe(false)
+  // The pointer leaving before the delay cancels the reveal: nothing comes, even past the delay
+  // the pointer is back on the anchor within (well past the warm window: the last close was
+  // 600ms ago).
+  await app.hover('id:th-delay-anchor')
+  await app.clock!.runFor(200)
+  await app.hover('id:th-away')
+  await app.hover('id:th-delay-anchor')
+  await app.clock!.runFor(200)
+  expect(app.shows('id:th-delay-tooltip')).toBe(false)
+  await app.clock!.runFor(TOOLTIP_HOVER_DELAY_MS)
+  await app.waitFor('id:th-delay-tooltip')
+  // `delay={0}` opts out: the hover reveals at once.
+  await app.hover('id:th-away')
+  await app.hover('id:th-now-anchor')
+  await app.clock!.runFor(50)
+  expect(app.shows('id:th-now-tooltip')).toBe(true)
+})
+
+/* The delay is a FRESH hover's. A hover that follows another tooltip — while one
+ * is shown, or within the warm window after one closed — is the pointer moving
+ * on from one tooltip to the next (guidelines §Behavior's hand-off), and
+ * reveals at once. The window is the component's constant; the clock is the
+ * manual one, so the gap is exactly what the test says. */
+test('the delay is a fresh hover\'s: a hover within the warm window after another tooltip closed reveals at once; past the window the delay applies again (web)', async () => {
+  const app = await open('../../fixtures/tooltip-hover.tsx', { platform: 'web', clock: {} })
+  // Cold (nothing has shown on this screen): the delay applies.
+  await app.hover('id:th-delay-anchor')
+  await app.clock!.runFor(200)
+  expect(app.shows('id:th-delay-tooltip')).toBe(false)
+  await app.clock!.runFor(TOOLTIP_HOVER_DELAY_MS)
+  await app.waitFor('id:th-delay-tooltip')
+  // The hand-off: the pointer leaves and lands on the next anchor. The one before closed as the
+  // pointer left it — inside the warm window — so the next reveals AT ONCE, though it carries
+  // the same delay.
+  await app.hover('id:th-next-anchor')
+  await app.clock!.runFor(50)
+  expect(app.shows('id:th-next-tooltip')).toBe(true)
+  // Past the window: the pointer leaves (the tooltip closes) and the window runs out — the same
+  // hover on the next anchor is a fresh reveal again, and waits the delay like the first one did.
+  await app.hover('id:th-away')
+  await app.clock!.runFor(TOOLTIP_WARM_WINDOW_MS + 50)
+  await app.hover('id:th-next-anchor')
+  await app.clock!.runFor(200)
+  expect(app.shows('id:th-next-tooltip')).toBe(false)
+  await app.clock!.runFor(TOOLTIP_HOVER_DELAY_MS)
+  await app.waitFor('id:th-next-tooltip')
+})
+
+test('a pointer going down inside the delay cancels the reveal, and the press is the control\'s own (web)', async () => {
+  const app = await open('../../fixtures/tooltip-hover.tsx', { platform: 'web', clock: {} })
+  // A reveal in flight over the neutral wrapper's control…
+  await app.hover('id:th-control-button')
+  await app.clock!.runFor(200)
+  expect(app.shows('id:th-control-tooltip')).toBe(false)
+  // …and the press lands inside the delay. It fires the control (the capture phase heard the down
+  // without claiming it), the pending reveal is cancelled, and nothing opens once the delay would
+  // have passed — though the pointer still rests on the control.
+  await app.press('id:th-control-button')
+  await app.waitFor('text:presses:1')
+  await app.clock!.runFor(TOOLTIP_HOVER_DELAY_MS + 100)
+  expect(app.shows('id:th-control-tooltip')).toBe(false)
 })
 
 test('Escape dismisses a focus-revealed tooltip, and the following blur does not revive it', async () => {

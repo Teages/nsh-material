@@ -54,14 +54,25 @@ test('full-screen: the close icon and Escape both dismiss (no scrim to tap)', as
   expect(app.texts()).toContain('Saved: none')
 })
 
-test('one Escape dismisses while the initially focused close button shows its tooltip', async () => {
+test('the open pass focuses the close button with no tooltip up: Enter dismisses through it, and the first Escape reaches the dialog', async () => {
+  // The initial focus is the library's act, not a Tab: the tooltip a keyboard focus reveals stays
+  // down, so no pill holds the newest Escape binding (issues/dialogs.md #1: the first Escape used
+  // to only dismiss the pill).
   const app = await open(FIXTURE, { clock: {}, platform: 'web' })
   await app.press('id:dx-full-open')
-  await app.waitFor('id:fx-close-tooltip-tooltip')
-  await app.clock!.runFor(900)
-  await app.keyboard.press('escape')
+  await app.waitFor('id:fx')
+  await app.clock!.runFor(300)
+  expect(app.shows('id:fx-close-tooltip-tooltip')).toBe(false)
+  // The focus IS on the close button: Enter activates it.
+  await app.keyboard.press('enter')
   await app.waitFor('id:fx', { state: 'gone' })
   expect(app.texts()).toContain('full-open|full-dismiss')
+  // And the first Escape is the dialog's own.
+  await app.press('id:dx-full-open')
+  await app.waitFor('id:fx')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:fx', { state: 'gone' })
+  expect(app.texts()).toContain('full-open|full-dismiss|full-open|full-dismiss')
 })
 
 test('the keyboard opener can reopen the full-screen dialog after Escape', async () => {

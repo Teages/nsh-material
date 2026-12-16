@@ -1,6 +1,7 @@
 /**
  * IconButton's pointer layer: the same press/hover/focus handlers as Button's, plus the tooltip's
- * focus follow and the `expanded` gate on it.
+ * focus follow with its two gates — the `expanded` surface, and the silent focus a modal's open pass
+ * moves onto the control — and the control's own node the latter is read off.
  *
  * References:
  * - .agents/skills/material-design/references/components/icon-buttons/{specs,guidelines,accessibility}.md
@@ -10,12 +11,13 @@
  * - .agents/skills/material-implementation/source/androidx-material3/Ripple.kt
  */
 
-import type { GestureResponderEvent, PressEvent, Signal } from 'nsh'
+import type { GestureResponderEvent, PressEvent, Signal, ViewRef } from 'nsh'
 import type { RippleApi } from '../../foundation/ripple'
 import type { InteractionState } from './interaction'
 import type { IconButtonProps } from './types'
 
 import { cleanup, effect, untracked } from 'nsh'
+import { consumeSilentFocus } from '../../foundation/focus'
 
 /**
  * How long the returned-focus gate stays armed once `expanded` closes. It has to outlast the
@@ -35,6 +37,8 @@ export function createIconButtonGesture(input: {
   /** The control's own focus, which the neutral tooltip wrapper reveals on. */
   tooltipFocused: Signal<boolean>
   captureRippleLayer: () => void
+  /** The control's own view: the focus a modal or a surface moved onto it is read off it. */
+  selfNode: { node: ViewRef | undefined }
 }) {
   const { props, state, tooltipFocused } = input
 
@@ -103,9 +107,11 @@ export function createIconButtonGesture(input: {
     onFocus: () => {
       if (!props.disabled) {
         state.focused.set(true)
-        // The tooltip follows the control's focus, except on the two edges a surface owns:
-        // any edge while it is open, and the one with which it hands the focus back.
-        if (!props.expanded && !takeReturnedFocus())
+        // The tooltip follows the control's focus, except on the edges nobody navigated onto it:
+        // any edge while a surface it opened is open, the one with which the surface hands the
+        // focus back, and the focus the library moved here itself (a modal's open pass,
+        // `focusSilently`) — the control is focused for Tab and Enter all the same.
+        if (!props.expanded && !takeReturnedFocus() && !consumeSilentFocus(input.selfNode.node))
           tooltipFocused.set(true)
       }
       props.onFocus?.()

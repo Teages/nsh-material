@@ -26,7 +26,9 @@ export function TooltipPill(props: TooltipPillProps) {
   const pill = createSpringFade('fastEffects', md, { spatial: true })
   /** The plain Tooltip's own `md.comp.plain-tooltip.*` rows, bound to the nearest theme. */
   const tokens = useCompTokens<TooltipTokenContract>('plainTooltip', TOOLTIP_TOKENS)
+  // Portaled, the surrounding Overlay owns the frame: no anchor-relative class, no gap.
   const placement = () => tooltipPillPlacement(props.caret, {
+    portaled: props.portaled,
     align: 'center',
     halfHeight: TOOLTIP_MIN_HEIGHT / 2,
   })

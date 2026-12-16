@@ -7,7 +7,10 @@ both can instead be driven by the caller with `trigger="controlled"` and `open`.
 Only one tooltip shows at a time: another taking the slot asks the first one to
 hide through `onDismiss`. A rich tooltip with an action or a link is persistent
 until it is dismissed; without one it auto-hides after 1500ms by default, and a hover reveal
-ends when the pointer leaves instead. Keyboard
+ends when the pointer leaves instead. On desktop a hover reveals after a short delay
+(`delay`, 400ms by default), skipped when the pointer moves on from another tooltip that just
+closed. A caret-less pill is an overlay: no container clips it, and it stays inside the window.
+Keyboard
 focus stays on the control the tooltip describes.
 
 The caret that points at the anchor is opt-in — androidx's mechanic rather than a

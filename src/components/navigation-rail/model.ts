@@ -26,6 +26,7 @@ import type {
 } from './types'
 
 import { effect, LayoutAnimation, setAccessibilityFocus, signal } from 'nsh'
+import { focusSilently } from '../../foundation/focus'
 import { layoutAnimationAllowed } from '../../foundation/motion'
 import { rovingFocus } from '../../foundation/roving-focus'
 import {
@@ -93,7 +94,8 @@ export function createNavigationRailModel(
       : undefined
   }
   // Initial focus (accessibility.md §Initial focus): the built-in menu, else the
-  // caller's `headerRef`, else the first enabled destination.
+  // caller's `headerRef`, else the first enabled destination. Silent: the open pass is the
+  // library's act, not a Tab, so a tooltip on the node reveals nothing for it.
   let menuNode: ViewRef | undefined
   let firstItem: ViewRef | undefined
   let focusedInitial = false
@@ -109,7 +111,7 @@ export function createNavigationRailModel(
       return
     focusedInitial = true
     setAccessibilityFocus(node)
-    node.focus()
+    focusSilently(node)
   })
   /** The header menu's node (the initial focus order starts there). */
   const rememberMenu = (node: ViewRef) => {
