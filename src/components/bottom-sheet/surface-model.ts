@@ -149,7 +149,7 @@ export function createSheetSurfaceModel(props: SheetSurfaceProps, md: BaseTheme)
    */
   effect(() => {
     const target = baseFor(anchor())
-    if (!entered() || dragging())
+    if (!props.open || !entered() || dragging())
       return
     if (Math.abs(target - restMirror()) > 0.5)
       setRest(target)

@@ -13,11 +13,15 @@
  * cannot answer, plus the DEFINITION tree's own shape (pure data).
  */
 
+import type { SheetSurfaceModel } from '../../../src/components/bottom-sheet/surface-model'
+import type { SheetAnchor } from '../../../src/components/bottom-sheet/types'
 import type { CornerToken } from '../../../src/foundation/token/keys'
 
+import { signal } from 'nsh'
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { bottomSheetDragTarget } from '../../../src/components/bottom-sheet'
+import { createSheetSurfaceGesture } from '../../../src/components/bottom-sheet/gesture'
 import {
   BOTTOM_SHEET_TOKENS,
   sheetFocusIndicator,
@@ -433,4 +437,60 @@ test('a modal without its handle can be dismissed using the keyboard', async () 
   await app.keyboard.press('space')
   await app.waitFor('id:mn-scrim', { state: 'gone' })
   expect(app.texts()).toContain('open-nohandle|dismiss-nohandle')
+})
+
+test('drag-to-dismiss folds the released offset into y before clearing dragY (no snap-back frame)', () => {
+  const restMirror = signal(0)
+  const dragging = signal(true)
+  const anchor = signal<SheetAnchor>('expanded')
+  let yVal = 0
+  let dragVal = 180
+  let dismissSnapshot: { y: number, drag: number, restMirror: number, dragging: boolean } | null = null
+  const model = {
+    y: {
+      set: (v: number) => {
+        yVal = v
+      },
+      stop: async () => ({ value: yVal }),
+    },
+    dragY: {
+      set: (v: number) => {
+        dragVal = v
+      },
+    },
+    anchor,
+    anchors: () => ({ expanded: 0, hidden: 400 }),
+    baseFor: () => 0,
+    restMirror,
+    dragging,
+    requestDismiss: () => {
+      dismissSnapshot = {
+        y: yVal,
+        drag: dragVal,
+        restMirror: restMirror(),
+        dragging: dragging(),
+      }
+    },
+    settleOffset: async () => true,
+  } as unknown as SheetSurfaceModel
+
+  const gesture = createSheetSurfaceGesture(model)
+  gesture.panEnd({
+    origin: { x: 0, y: 0 },
+    translation: { x: 0, y: 180 },
+    value: { x: 0, y: 180 },
+    velocity: { x: 0, y: 300 },
+    cancelled: false,
+  })
+
+  // At the moment dismissal is requested, the visual offset (y + drag) is still 180 and
+  // `dragging` is still true so the rest-anchor effect cannot race the exit animation.
+  expect(dismissSnapshot).toEqual({
+    y: 180,
+    drag: 0,
+    restMirror: 180,
+    dragging: true,
+  })
+  // Once requestDismiss returns, dragging clears so a refused dismiss settles smoothly back.
+  expect(dragging()).toBe(false)
 })

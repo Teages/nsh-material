@@ -43,9 +43,9 @@ export function createSheetSurfaceGesture(model: SheetSurfaceModel) {
   }
 
   const panEnd = (e: PanEvent) => {
-    model.dragging.set(false)
     const released = e.value?.y ?? 0
     if (e.cancelled) {
+      model.dragging.set(false)
       void model.settleOffset(e.velocity.y)
       return
     }
@@ -56,10 +56,18 @@ export function createSheetSurfaceGesture(model: SheetSurfaceModel) {
       velocityY: e.velocity.y,
     })
     if (target === 'dismiss') {
+      // Fold the released drag into `y` before clearing `dragY` so the exit (or a
+      // refused-dismiss settle back to rest) starts from where the pointer let go,
+      // never snapping back to the resting anchor for a frame.
+      const visual = Math.max(0, model.restMirror() + released)
+      model.y.set(visual)
+      model.restMirror.set(visual)
       model.dragY.set(0)
       model.requestDismiss()
+      model.dragging.set(false)
       return
     }
+    model.dragging.set(false)
     if (target !== 'settle')
       setAnchor(target, released, e.velocity.y)
     else
