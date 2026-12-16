@@ -11,9 +11,10 @@
 
 import type { App } from 'nsh/test'
 import { expect, open, test } from 'nsh/test'
+import { TOOLTIP_WARM_WINDOW_MS } from '../../../src/components/tooltip/open-tooltips'
 
 const FIXTURE = '../../fixtures/rich-tooltip-content.tsx'
-/** The delayed row's `delay` (the fixture's). */
+/** The delayed rows' `delay` (the fixture's). */
 const DELAY = 400
 
 /** The fixture's counters (`c-rc`). */
@@ -99,6 +100,45 @@ test('delay: no delay reveals on the hover at once; a delay reveals only once it
   expect(app.shows('id:rc-delay-tooltip')).toBe(false)
   await app.clock!.runFor(DELAY / 2 + 50)
   await app.waitFor('id:rc-delay-tooltip')
+})
+
+/* The delay is a FRESH reveal's. A hover that follows another tooltip — while one is shown, or
+ * within the warm window after one closed — is the pointer moving on from one tooltip to the next
+ * (guidelines §Behavior's hand-off), and reveals at once. The window is the component's constant;
+ * the clock is the manual one, so the gap is exactly what the test says. */
+test('delay is a fresh reveal\'s: a hover within the warm window after another tooltip closed, or while one is shown, reveals at once; past the window the delay applies again', async () => {
+  const app = await open(FIXTURE, { platform: 'web', clock: {} })
+  // Cold (nothing has shown on this screen): the delay applies.
+  await app.hover('id:rc-delay-anchor')
+  await app.clock!.runFor(DELAY / 2)
+  expect(app.shows('id:rc-delay-tooltip')).toBe(false)
+  await app.clock!.runFor(DELAY / 2 + 50)
+  await app.waitFor('id:rc-delay-tooltip')
+  // The hand-off: the pointer leaves and lands on the next anchor. The one before closed as the
+  // pointer left it — inside the warm window — so the next reveals AT ONCE, though it carries the
+  // same delay.
+  await app.hover('id:rc-next-anchor')
+  await app.clock!.runFor(50)
+  expect(app.shows('id:rc-next-tooltip')).toBe(true)
+  // Past the window: the pointer leaves (the tooltip closes) and waits the window out — the same
+  // hover on the next anchor is a fresh reveal again, and waits the delay like the first one did.
+  await app.hover('id:rc-away')
+  await app.clock!.runFor(TOOLTIP_WARM_WINDOW_MS + 50)
+  await app.hover('id:rc-next-anchor')
+  await app.clock!.runFor(DELAY / 2)
+  expect(app.shows('id:rc-next-tooltip')).toBe(false)
+  await app.clock!.runFor(DELAY / 2 + 50)
+  await app.waitFor('id:rc-next-tooltip')
+  // While another is shown: the persistent tooltip a tap reveals stays up whatever the pointer
+  // does, and the hover that comes over a delayed anchor is warm through it alone — it reveals at
+  // once with no tooltip of its own having closed before.
+  await app.hover('id:rc-away')
+  await app.clock!.runFor(600)
+  await app.press('id:rc-tap')
+  await app.waitFor('id:rc-tap-action')
+  await app.hover('id:rc-delay-anchor')
+  await app.clock!.runFor(50)
+  expect(app.shows('id:rc-delay-tooltip')).toBe(true)
 })
 
 test('disabled: while off the hover reveals nothing, and a tooltip that is showing hides at once — with no hide reported, and no return when back on', async () => {

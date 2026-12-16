@@ -2,8 +2,8 @@
  * Test fixture for tests/components/search-bar/search-bar.test.tsx and
  * search-bar-density.test.tsx — the rows that hold what a playground cannot: the caller's
  * `trailingIconLabel`, the avatar slot, the `inputRef` node with a controller outside the bar, the
- * two densities side by side, and the field's `autoFocus` and key channels. The bar's prop
- * combinations are driven through `playgrounds/search/`
+ * two densities side by side, the field's `autoFocus` and key channels, and the clear's
+ * `focusOnClear`. The bar's prop combinations are driven through `playgrounds/search/`
  * (`tests/components/search-bar/search-bar-playground.test.tsx`).
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
@@ -170,6 +170,49 @@ function RefRow() {
 /** The fixture page's padding: a flush bar's edge sits exactly this far in from the window's. */
 const HOST_INSET = 16
 
+/**
+ * `focusOnClear`: the clear hands the focus back to the field by default, and leaves it where it
+ * was when the caller turns that off. Each bar's focus report is its caption; the typed character
+ * after the press is the other evidence.
+ */
+function ClearRow() {
+  const again = signal('')
+  const quiet = signal('')
+  const againFocused = signal(false)
+  const quietFocused = signal(false)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <SearchBar
+        testID="bar-clear-again"
+        value={again()}
+        placeholder="Search, clear and type on"
+        onChange={({ value }) => again.set(value)}
+        onFocusChange={focused => againFocused.set(focused)}
+      />
+      <Caption
+        id="caption-again-focused"
+        text={`again-focused:${againFocused()
+          ? 'yes'
+          : 'no'}`}
+      />
+      <SearchBar
+        testID="bar-clear-quiet"
+        value={quiet()}
+        placeholder="Search and clear without the keyboard"
+        focusOnClear={false}
+        onChange={({ value }) => quiet.set(value)}
+        onFocusChange={focused => quietFocused.set(focused)}
+      />
+      <Caption
+        id="caption-quiet-focused"
+        text={`quiet-focused:${quietFocused()
+          ? 'yes'
+          : 'no'}`}
+      />
+    </View>
+  )
+}
+
 function SearchBarDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -179,6 +222,7 @@ function SearchBarDemoApp() {
         <LabeledRow />
         <AvatarRow />
         <RefRow />
+        <ClearRow />
       </View>
     </Scroll>
   )

@@ -18,7 +18,7 @@ import type { RichTooltipProps } from './types'
 
 import { cleanup, effect, Keyboard, keymap, signal, windowSize } from 'nsh'
 import { TOOLTIP_TRANSIENT_MS } from '../tooltip'
-import { holdTooltip } from '../tooltip/open-tooltips'
+import { holdTooltip, isTooltipWarm } from '../tooltip/open-tooltips'
 
 export function createRichTooltipModel(props: RichTooltipProps) {
   // The wrapper paints only `md.sys` rows, so the model takes props alone (the pill binds its own).
@@ -162,16 +162,29 @@ export function createRichTooltipModel(props: RichTooltipProps) {
   const hoverDelay = () => props.delay ?? 0
   /**
    * The pointer came over the anchor. Hub §Persistent: "Hovering doesn't trigger the tooltip" — so
-   * only a transient one; a `delay` makes it wait, otherwise the hover reveals at once.
+   * only a transient one; a `delay` makes it wait, otherwise the hover reveals at once. The delay
+   * is a fresh reveal's: when another tooltip is shown or just closed (`isTooltipWarm`), the
+   * pointer is moving on from one tooltip to the next, and this one reveals at once too.
    */
   const hoverEnter = () => {
     hovering.set(true)
     if (disabled() || persistent())
       return
-    if (hoverDelay() > 0)
+    if (hoverDelay() > 0 && !isTooltipWarm())
       hoverPending.set(true)
     else
       visible.set(true)
+  }
+  /**
+   * A pointer went down on the anchor of the hover-only trigger (`trigger="hover"`). The press is
+   * the content's own — the wrapper takes none, so a control inside keeps it — and the tooltip
+   * steps out of its way at once: a shown one hides (as the pointer leaving hides it), and a reveal
+   * still waiting out its `delay` is cancelled, so none opens over the press.
+   */
+  const hoverPressDown = () => {
+    hoverPending.set(false)
+    if (visible() && !persistent())
+      dismiss()
   }
   /**
    * The pointer left the anchor: a reveal still waiting out its `delay` is cancelled, and a shown
@@ -256,6 +269,7 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     reveal,
     hoverEnter,
     hoverLeave,
+    hoverPressDown,
     dismissIfFocusLeft,
     actionFocus,
     actionBlur,

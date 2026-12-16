@@ -55,7 +55,8 @@ export interface RichTooltipProps {
    * `"longpress"` (default) reveals on long press/hover/tap, and on the keyboard focus.
    * `"hover"`: the pointer alone reveals. Only hover enter/leave are attached — no press, long
    * press, focus or accessibility action on the wrapper — so a control inside keeps all of its own
-   * (the wrapper is neutral, whatever `wrapper` says).
+   * (the wrapper is neutral, whatever `wrapper` says). A pointer going down inside hides the tooltip
+   * without taking the press.
    * `"controlled"` shows while `open`.
    */
   trigger?: 'longpress' | 'hover' | 'controlled'
@@ -73,13 +74,18 @@ export interface RichTooltipProps {
   /** Controlled visibility (read only when `trigger` is `"controlled"`). */
   open?: boolean
   /**
-   * Every hide request: the pointer leaving a transient tooltip, Escape, an action press, the
-   * transient running out, or another tooltip taking the slot.
+   * Every hide request: the pointer leaving a transient tooltip, a pointer going down under
+   * `"hover"`, Escape, an action press, the transient running out, or another tooltip taking the slot.
    */
   onDismiss?: () => void
   /** Auto-hide delay in ms, default 1500; with a link or action the tooltip is persistent instead. */
   autoHideMs?: number
-  /** Hover reveal delay in ms, default 0 (the hover reveals at once). The pointer leaving first cancels it. */
+  /**
+   * Hover reveal delay in ms, default 0 (the hover reveals at once). The pointer leaving first
+   * cancels it. A fresh reveal's only: skipped while another tooltip is shown and for a short
+   * moment after one closed (the pointer moving on from one tooltip to the next), and cancelled by
+   * a pointer going down.
+   */
   delay?: number
   /**
    * Off: the tooltip shows nothing (a controlled `open` included), ignores every trigger, and hides

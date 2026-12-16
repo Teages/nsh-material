@@ -31,8 +31,10 @@ export function SearchBarTrailing(props: { model: SearchBarModel }) {
           disabled={p.disabled}
           onPress={() => {
             p.onChange?.({ value: '' })
-            // NOTE: Clear returns focus to the input so typing can continue after the button press.
-            m.focusInput()
+            // NOTE: Clear returns focus to the input so typing can continue after the button press,
+            // unless the caller keeps the keyboard down (`focusOnClear={false}`).
+            if (p.focusOnClear !== false)
+              m.focusInput()
           }}
           testID={p.testID != null
             ? `${p.testID}-clear`

@@ -1,6 +1,7 @@
 /**
  * SearchBar — what a playground cannot hold: the caller's `trailingIconLabel`,
- * the avatar slot and the `inputRef` node a controller outside the bar focuses.
+ * the avatar slot, the `inputRef` node a controller outside the bar focuses, and
+ * the clear's `focusOnClear` (a focus test: the field the next key lands in).
  * The bar's prop combinations — the controlled query, the clear, submit and the
  * focus each leaves, the trailing slot and its actions, the disabled gate, the
  * variants and the platform branches — are driven through `playgrounds/search/`
@@ -46,4 +47,34 @@ test('inputRef: the host focuses the bar\'s own input through the ref', async ()
   // A focused field types (proves the ref reached the real input).
   await app.type('id:bar-ref-input', 'abc')
   expect(app.value('id:bar-ref-input')).toBe('abc')
+})
+
+test('focusOnClear: by default the clear hands the focus back to the field; `false` clears without raising it', async () => {
+  const app = await open('../../fixtures/search-bar.tsx', { clock: {} })
+  // `focusOnClear={false}`: typed in, then blurred by the return key (the control: the report
+  // says the field lost the focus)…
+  await app.type('id:bar-clear-quiet-input', 'cd')
+  await app.submit('id:bar-clear-quiet-input')
+  await app.waitFor('text:quiet-focused:no')
+  // …the clear empties the query, and no focus is reported: the next character lands nowhere.
+  await app.press('id:bar-clear-quiet-clear')
+  await app.waitFor('id:bar-clear-quiet-clear', { state: 'gone' })
+  expect(app.value('id:bar-clear-quiet-input')).toBe('')
+  expect(app.texts()).toContain('quiet-focused:no')
+  await app.keyboard.press('f')
+  await app.clock!.runFor(100)
+  expect(app.value('id:bar-clear-quiet-input')).toBe('')
+  expect(app.texts()).toContain('quiet-focused:no')
+  // The default: the same blur first…
+  await app.type('id:bar-clear-again-input', 'ab')
+  await app.submit('id:bar-clear-again-input')
+  await app.waitFor('text:again-focused:no')
+  // …and the clear empties the query AND hands the focus back: it is reported, and the next
+  // character lands in the field.
+  await app.press('id:bar-clear-again-clear')
+  await app.waitFor('id:bar-clear-again-clear', { state: 'gone' })
+  expect(app.value('id:bar-clear-again-input')).toBe('')
+  await app.waitFor('text:again-focused:yes')
+  await app.keyboard.press('e')
+  await app.waitUntil(() => app.value('id:bar-clear-again-input') === 'e')
 })

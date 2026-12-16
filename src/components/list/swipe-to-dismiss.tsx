@@ -18,10 +18,19 @@ import { springTo } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom, springConfigFrom } from '../../foundation/token/read'
+import { createSwipeSettle } from './swipe-settle'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
 
 /** androidx SwipeToDismissBoxDefaults.positionalThreshold. */
 const DISMISS_POSITIONAL_THRESHOLD = 56
+/**
+ * A release this long after the row's last move is at rest, not a fling: nsh's `PanResponder`
+ * keeps `vx` at its last sample while the pointer rests before lifting (a 60pt drag, a pause and a
+ * release still report the earlier speed), where Android's VelocityTracker — the fling source of
+ * androidx's SwipeToDismissBox — reads the last 100ms alone (`VelocityTracker.HORIZON`). Such a
+ * release projects its travel alone and launches the settle at velocity 0.
+ */
+export const SWIPE_VELOCITY_STALE_MS = 100
 /**
  * When the row's pan claims a touch inside a scroll view: 10pt along the row activates it, 16pt
  * across fails it (engineering values: the spec publishes none).
@@ -35,30 +44,15 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
   const x = createAnimatedValue(0)
   props.offsetRef?.(() => x.getValue())
   const width = signal(0)
-  // One settle at a time: a newer settle supersedes the previous spring's callback.
-  let settling: SwipeDismissDirection | 'back' | null = null
-  const settle = (to: number, velocity: number) => {
-    const target: SwipeDismissDirection | 'back'
-      = to === 0
-        ? 'back'
-        : to > 0
-          ? 'startToEnd'
-          : 'endToStart'
-    settling = target
-    // defaultSpatial, not fastSpatial: the settle is a NAVIGATION-grade motion, not a press
-    // shape-morph — an approximation of androidx's anchoredDraggable fling spring, whose
-    // parameters are not in the pinned snapshot.
-    void springTo(x, to, {
+  // One settle at a time, and only the spring that lands reports the dismissal (./swipe-settle).
+  // defaultSpatial, not fastSpatial: the settle is a NAVIGATION-grade motion, not a press
+  // shape-morph — an approximation of androidx's anchoredDraggable fling spring, whose
+  // parameters are not in the pinned snapshot.
+  const settle = createSwipeSettle(props, (to, velocity) =>
+    springTo(x, to, {
       velocity,
       ...springConfigFrom(md, 'defaultSpatial'),
-    }).then((finished) => {
-      if (settling !== target)
-        return
-      settling = null
-      if (finished && target !== 'back')
-        props.onDismiss?.(target)
-    })
-  }
+    }))
   /** The dismiss travel: the caller's (a number, or of the row's laid-out width), else androidx's 56dp. */
   const threshold = () => {
     const spec = props.threshold
@@ -70,7 +64,7 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
   }
   /** Lands the row at rest at once, retiring any pending settle. */
   const reset = () => {
-    settling = null
+    settle.reset()
     x.set(0)
   }
   // Disabling mid-gesture: a granted drag keeps receiving moves, so every later move restores.
@@ -81,11 +75,20 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
   })
   // The last move's dx: a release on web can report dx 0, which left the row half-open.
   let dragX = 0
+  // When the row last moved (the grant, then every move that moved it): the release velocity is
+  // the one of THAT moment, so a pointer that rested before lifting releases at rest.
+  let lastMoveAt = 0
   let ended = false
   const finishDrag = (reportedDx: number, velocity: number) => {
     if (ended)
       return
     ended = true
+    const rested = lastMoveAt > 0 && Date.now() - lastMoveAt >= SWIPE_VELOCITY_STALE_MS
+    lastMoveAt = 0
+    // The stale `vx` is no fling: the projection and the settle spring read a velocity of 0.
+    const release = rested
+      ? 0
+      : velocity
     if (props.disabled) {
       reset()
       dragX = 0
@@ -96,7 +99,7 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       : dragX
     dragX = 0
     // vx is points/s; the projection and the spring velocity share the unit.
-    const projected = dx + velocity * 0.2
+    const projected = dx + release * 0.2
     const projectedDirection: SwipeDismissDirection | null
       = projected > 0
         ? 'startToEnd'
@@ -112,12 +115,12 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
         = width() > 0
           ? width() + DISMISS_POSITIONAL_THRESHOLD
           : 1200
-      settle(projectedDirection === 'startToEnd'
+      settle.settle(projectedDirection === 'startToEnd'
         ? span
-        : -span, velocity)
+        : -span, release)
     }
     else {
-      settle(0, velocity)
+      settle.settle(0, release)
     }
   }
   // The responder claims only on a horizontally dominant MOVE — reads props at call time, so a
@@ -126,14 +129,15 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
   const responder = PanResponder.create({
     onStartShouldSetPanResponder: () => false,
     onMoveShouldSetPanResponder: (_, g) => {
-      if (props.disabled || settling)
+      if (props.disabled || settle.isSettling())
         return false
       return Math.abs(g.dx) >= 6 && Math.abs(g.dx) > Math.abs(g.dy)
     },
     onPanResponderGrant: () => {
       ended = false
       dragX = 0
-      if (settling)
+      lastMoveAt = Date.now()
+      if (settle.isSettling())
         reset()
     },
     onPanResponderMove: (_, g) => {
@@ -143,6 +147,9 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
         x.set(0)
         return
       }
+      // A move that moved the row renews its release velocity; one that left it where it was does not.
+      if (g.dx !== dragX)
+        lastMoveAt = Date.now()
       dragX = g.dx
       x.set(g.dx)
     },
@@ -159,8 +166,9 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
         return
       ended = true
       dragX = 0
+      lastMoveAt = 0
       if (!props.disabled)
-        settle(0, 0)
+        settle.settle(0, 0)
     },
   })
   return (

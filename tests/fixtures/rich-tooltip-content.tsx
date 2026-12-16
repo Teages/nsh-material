@@ -1,7 +1,8 @@
 /**
  * Test fixture for tests/components/rich-tooltip/rich-tooltip-content.test.tsx — the rich
  * tooltip's caller-facing body and trigger controls: a `content` body in place of the text, the
- * hover `delay`, and `disabled`. Lives in tests/fixtures/.
+ * hover `delay` (a fresh reveal's — a hand-off from another tooltip skips it), and `disabled`.
+ * Lives in tests/fixtures/.
  *
  * The controls sit FIRST: a pill opens below its anchor, so nothing a test has to press while a
  * tooltip shows may stand under one. Every tooltip shares the `dx-off` toggle, so a test can turn
@@ -113,7 +114,8 @@ function RichTooltipContentApp() {
       </RichTooltip>
 
       {/* The hover channels: no delay (the default), a delay, and a transient that can be turned
-          off while it shows. */}
+          off while it shows. A second delayed one follows the first: the pointer moving on from one
+          to the other is a hand-off (the next reveals at once), not a fresh reveal. */}
       <RichTooltip text="At once" disabled={off()} onDismiss={dismissed} testID="rc-now">
         <Tile id="rc-now" label="Now anchor" />
       </RichTooltip>
@@ -125,6 +127,15 @@ function RichTooltipContentApp() {
         testID="rc-delay"
       >
         <Tile id="rc-delay" label="Delay anchor" />
+      </RichTooltip>
+      <RichTooltip
+        text="Next after a delay"
+        delay={400}
+        disabled={off()}
+        onDismiss={dismissed}
+        testID="rc-next"
+      >
+        <Tile id="rc-next" label="Next anchor" />
       </RichTooltip>
       <RichTooltip
         text="Still up"

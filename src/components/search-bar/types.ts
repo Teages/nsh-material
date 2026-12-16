@@ -61,6 +61,12 @@ export interface SearchBarProps {
   disabled?: boolean
   /** Receives the native input ref for programmatic focus. */
   inputRef?: (node: InputRef) => void
+  /**
+   * Whether the built-in auto-clear button returns the focus to the input (default `true`), so
+   * typing can continue after the press. Pass `false` to clear without raising a soft keyboard —
+   * inside a mobile sheet, say.
+   */
+  focusOnClear?: boolean
   /** The field is focused when the bar appears. */
   autoFocus?: boolean
   /**

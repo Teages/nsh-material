@@ -15,6 +15,10 @@
  * (`kb-rich-neutral-behind`) counts what comes through, which is how a test
  * sees that the wrapper took none. It is no Tab stop itself, so a traversal
  * goes Button → the Button after the tiles, over every wrapper on the way.
+ *
+ * The hover-only trigger also wraps a CONTROL (a Button of its own, outside
+ * that surface): the Button keeps its press, and the tooltip steps aside for
+ * it — a pointer going down hides the tooltip and cancels a reveal in flight.
  */
 
 import { mount, signal, Text, View } from 'nsh'
@@ -27,6 +31,7 @@ const presses = signal(0)
 const through = signal(0)
 const pinActions = signal(0)
 const afterPresses = signal(0)
+const hoverPresses = signal(0)
 
 /** A bare 48pt tile: no press, focus or name of its own. */
 function Tile(props: { id: string, label: string }) {
@@ -106,6 +111,19 @@ function RichNeutralScreen() {
         onPress={() => afterPresses.update(n => n + 1)}
       />
       <Text testID="kb-rich-hover-after-presses">{`after presses:${afterPresses()}`}</Text>
+
+      {/* The hover-only trigger around a control of its own: the Button's press is the Button's, and
+          the tooltip gets out of its way. Its pill opens below, over nothing a test needs. */}
+      <RichTooltip text="Hover with a button" trigger="hover" delay={400} testID="kb-rich-hover-btn">
+        <Button
+          variant="outlined"
+          size="sm"
+          label="Hover button anchor"
+          testID="kb-rich-hover-btn-control"
+          onPress={() => hoverPresses.update(n => n + 1)}
+        />
+      </RichTooltip>
+      <Text testID="kb-rich-hover-btn-presses" style={ROW_TEXT}>{`hover button presses:${hoverPresses()}`}</Text>
     </View>
   )
 }

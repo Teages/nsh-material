@@ -3,7 +3,8 @@
  * element that offers the tooltip as a labeled action, with the long-press/hover/focus/tap channels
  * that write the model and the keyboard focus indicator around the wrapped content. A `"neutral"
  * wrapper — or `trigger="hover"` — is a pointer (and touch long-press) target alone: no element, no
- * Tab stop, no press of its own, so a control inside keeps all of its own.
+ * Tab stop, no press of its own, so a control inside keeps all of its own. Under the hover-only
+ * trigger a pointer going down anywhere inside hides the tooltip; the press itself is not taken.
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/
@@ -68,6 +69,13 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
       onMouseLeave={m.props.trigger === 'controlled'
         ? undefined
         : m.hoverLeave}
+      // The hover-only trigger steps aside for a press: a pointer going down on the anchor or a
+      // control in it hides the tooltip and cancels a reveal in flight. The capture phase hears the
+      // down outside-in without claiming it — the press still lands on the control inside, or falls
+      // through a bare tile to what is behind — so nothing else about the wrapper changes.
+      onTouchStartCapture={m.props.trigger === 'hover'
+        ? m.hoverPressDown
+        : undefined}
       // The wrapper is a Tab stop because it takes presses, so its own focus is the reveal channel.
       onFocus={
         m.neutral() || m.props.trigger === 'controlled'

@@ -505,6 +505,33 @@ test('`trigger="hover"`: the pointer reveals after the delay, and leaving dismis
   expect(app.shows('id:kb-rich-hover-tooltip')).toBe(false)
 })
 
+/* `trigger="hover"` steps aside for a press on the control it wraps: the press is the control's
+ * own (the wrapper claims none — a bare tile's tap falls through, above), and a pointer going down
+ * hides the tooltip. */
+test('`trigger="hover"`: a press on the control inside fires the control and hides the tooltip at once, and cancels a reveal still waiting out the delay', async () => {
+  const app = await open('../../fixtures/rich-tooltip-neutral.tsx', { platform: 'web', clock: {} })
+  // Shown after its delay…
+  await app.hover('id:kb-rich-hover-btn-control')
+  await app.waitFor('id:kb-rich-hover-btn-tooltip')
+  // …and the press on the control is the control's: it fires once, and the tooltip is gone at
+  // once — 600ms carries the exit fade, where the 1500ms transient would still show the pill.
+  await app.press('id:kb-rich-hover-btn-control')
+  await app.waitFor('text:hover button presses:1')
+  await app.clock!.runFor(600)
+  expect(app.shows('id:kb-rich-hover-btn-tooltip')).toBe(false)
+  // A reveal in flight: the pointer leaves and comes back, and the press lands inside the delay.
+  // The press fires, the pending reveal is cancelled, and nothing opens once the delay would have
+  // passed (600ms carries it: well past the fixture's 400ms delay).
+  await app.hover('id:kb-rich-hover-away')
+  await app.hover('id:kb-rich-hover-btn-control')
+  await app.clock!.runFor(200)
+  expect(app.shows('id:kb-rich-hover-btn-tooltip')).toBe(false)
+  await app.press('id:kb-rich-hover-btn-control')
+  await app.waitFor('text:hover button presses:2')
+  await app.clock!.runFor(600)
+  expect(app.shows('id:kb-rich-hover-btn-tooltip')).toBe(false)
+})
+
 /* ─── R21: link, two buttons, outside press, one-at-a-time, placement ─── */
 
 test('placement: default is below and extends right, flips above at the bottom edge, and snaps clamps to 8dp', () => {

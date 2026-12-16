@@ -21,14 +21,20 @@
  * composed accessible name and the expand group — are
  * `./list-playground.test.tsx`'s. Painted pixels are `screenshots/`'s to show,
  * not asserted.
+ *
+ * The swipe's dismissal REPORT is the settle's own rule (./swipe-settle.ts), driven here with a
+ * hand-resolved spring: the drag harness settles every step, so a spring stopped mid-flight by a
+ * newer settle is not a screen it can hold.
  */
 
 import type { ListTokenContract } from '../../../src/components/list/tokens'
+import type { SwipeDismissDirection } from '../../../src/components/list/types'
 
 import type { ComponentTokenTree } from '../../../src/foundation/token/component-tokens'
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { listFocusIndicator, listItemLines } from '../../../src/components/list'
+import { createSwipeSettle } from '../../../src/components/list/swipe-settle'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from '../../../src/components/list/tokens'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
@@ -227,4 +233,67 @@ test('focus indicator: the hub rows draw the 3dp ring 3dp inside the row; assign
     },
   } as ComponentTokenTree<ListTokenContract>
   expect(listFocusIndicator(off)).toEqual({})
+})
+
+test('swipe settle: only the fly-off spring that LANDS reports the dismissal — one stopped on the way reports nothing, and a newer same-side settle keeps its own report', async () => {
+  // The spring is the engine's promise, resolved by hand as it reports: `{ finished: true }` when
+  // a spring lands, `{ finished: false }` when something stopped it.
+  const flights: ((result: { finished: boolean }) => void)[] = []
+  const launches: [to: number, velocity: number][] = []
+  const reports: SwipeDismissDirection[] = []
+  const settle = createSwipeSettle(
+    {
+      onDismiss: direction => reports.push(direction),
+    },
+    (to, velocity) => {
+      launches.push([to, velocity])
+      return new Promise(resolve => flights.push(resolve))
+    },
+  )
+  /** The engine reports the oldest spring in flight; the turn lets its settle read the result. */
+  const reported = async (finished: boolean) => {
+    flights.shift()!({ finished })
+    await Promise.resolve()
+  }
+  // A fly-off that lands reports its side, once, and the settle is over.
+  settle.settle(-400, 600)
+  expect(settle.isSettling()).toBe(true)
+  await reported(true)
+  expect(reports).toEqual(['endToStart'])
+  expect(settle.isSettling()).toBe(false)
+  // The return home is a settle too (it holds a new claim while it runs) but never reports.
+  settle.settle(0, 0)
+  expect(settle.isSettling()).toBe(true)
+  await reported(true)
+  expect(reports).toEqual(['endToStart'])
+  // A fly-off stopped on the way — the engine's `{ finished: false }` — reports nothing.
+  settle.settle(400, 0)
+  await reported(false)
+  expect(reports).toEqual(['endToStart'])
+  expect(settle.isSettling()).toBe(false)
+  // A newer settle of the SAME side takes over: the stopped spring's late `{ finished: false }`
+  // neither reports nor retires the newer one, which reports once when it lands.
+  settle.settle(-400, 0)
+  settle.settle(-400, 0)
+  await reported(false)
+  expect(reports).toEqual(['endToStart'])
+  expect(settle.isSettling()).toBe(true)
+  await reported(true)
+  expect(reports).toEqual(['endToStart', 'endToStart'])
+  expect(settle.isSettling()).toBe(false)
+  // A landing at rest retires the settle in flight: its late `{ finished: true }` is inert.
+  settle.settle(-400, 0)
+  settle.reset()
+  await reported(true)
+  expect(reports).toEqual(['endToStart', 'endToStart'])
+  expect(settle.isSettling()).toBe(false)
+  // Every settle launched its spring with the target and velocity it was given.
+  expect(launches).toEqual([
+    [-400, 600],
+    [0, 0],
+    [400, 0],
+    [-400, 0],
+    [-400, 0],
+    [-400, 0],
+  ])
 })
