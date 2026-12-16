@@ -1,6 +1,7 @@
 /**
  * The standard sheet: a permanently visible inline dock, full width up to 640dp, with the peek's
- * collapsed/expanded anchors and its own drag.
+ * collapsed/expanded anchors and its own drag. The pinned `header` / `footer` slots sit around the
+ * body and count toward the dock's expanded height.
  *
  * References:
  * - .agents/skills/material-design/references/components/bottom-sheets/
@@ -22,6 +23,7 @@ import {
   sheetBodyBox,
   sheetContentInsets,
   sheetDockBox,
+  sheetPinnedBox,
 } from './layout'
 import { BOTTOM_SHEET_TOKENS } from './tokens'
 
@@ -31,6 +33,21 @@ export function StandardSheet(props: BottomSheetProps) {
   const tokens = useCompTokens<SheetBottomTokenContract>('sheet.bottom', BOTTOM_SHEET_TOKENS)
   const model = createDockModel(props, tokens)
   const gesture = createDockGesture(model)
+
+  /** The dock's parts by test id: `<testID>-<part>`. */
+  const partID = (part: string) => (props.testID
+    ? `${props.testID}-${part}`
+    : undefined)
+
+  /** The content column the anchored dock's body wraps, to measure the body's natural height. */
+  const body = (
+    <View
+      onLayout={({ bounds }) => model.bodyNatural.set(bounds.size.height)}
+      style={{ flexDirection: 'column' }}
+    >
+      {props.children}
+    </View>
+  )
 
   return (
     <View
@@ -58,30 +75,52 @@ export function StandardSheet(props: BottomSheetProps) {
         ? (
             <SheetDragHandle
               label={props.accessibilityLabel ?? 'Drag handle'}
-              testID={props.testID
-                ? `${props.testID}-handle`
-                : undefined}
+              testID={partID('handle')}
               onPress={model.handlePress}
             />
           )
         : null}
+      {/* The pinned slots keep their height; the anchored dock measures them, since its expanded
+          height has to fit the handle, both slots and the whole body. */}
+      {props.header != null
+        ? (
+            <View
+              testID={partID('header')}
+              onLayout={({ bounds }) => model.headerBlock.set(bounds.size.height)}
+              style={sheetPinnedBox()}
+            >
+              {props.header}
+            </View>
+          )
+        : null}
+      {/* The anchored dock's body scrolls inside the anchored height (a plain view when it does
+          not scroll). */}
       {model.anchored()
         ? (
-            <Scroll
-              testID={props.testID
-                ? `${props.testID}-body`
-                : undefined}
-              style={sheetBodyBox()}
-            >
-              <View
-                onLayout={({ bounds }) => model.bodyNatural.set(bounds.size.height)}
-                style={{ flexDirection: 'column' }}
-              >
-                {props.children}
-              </View>
-            </Scroll>
+            props.scrollable === false
+              ? (
+                  <View testID={partID('body')} style={sheetBodyBox()}>
+                    {body}
+                  </View>
+                )
+              : (
+                  <Scroll testID={partID('body')} style={sheetBodyBox()}>
+                    {body}
+                  </Scroll>
+                )
           )
         : props.children}
+      {props.footer != null
+        ? (
+            <View
+              testID={partID('footer')}
+              onLayout={({ bounds }) => model.footerBlock.set(bounds.size.height)}
+              style={sheetPinnedBox()}
+            >
+              {props.footer}
+            </View>
+          )
+        : null}
     </View>
   )
 }

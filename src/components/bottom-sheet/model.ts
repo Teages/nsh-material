@@ -13,7 +13,7 @@
 import type { BottomSheetProps, SheetAnchor } from './types'
 
 import { Keyboard, signal, windowSize } from 'nsh'
-import { sheetHasTwoAnchors, sheetPartialCap } from './geometry'
+import { sheetModalHasTwoAnchors, sheetPartialCap } from './geometry'
 
 export function createBottomSheetModel(props: BottomSheetProps) {
   const mounted = signal(false)
@@ -21,7 +21,16 @@ export function createBottomSheetModel(props: BottomSheetProps) {
   const anchor = signal<SheetAnchor>('partial')
   const naturalHeight = signal(0)
   const partialCap = () => sheetPartialCap(windowSize().height)
-  const twoAnchors = () => sheetHasTwoAnchors(naturalHeight(), partialCap())
+  // The rule the surface applies too: a sheet with the half anchor skipped has ONE anchor, however tall.
+  const twoAnchors = () => sheetModalHasTwoAnchors({
+    naturalHeight: naturalHeight(),
+    partialCap: partialCap(),
+    skipPartiallyExpanded: props.skipPartiallyExpanded,
+  })
+  /** The anchor a FRESH open starts at: the full height when the half anchor is skipped, else the house half. */
+  const initialAnchor = (): SheetAnchor => (props.skipPartiallyExpanded === true
+    ? 'expanded'
+    : 'partial')
 
   // One dismissal path for every attempt: the native layer's Escape, Android back and iOS
   // sheet swipe, and the family's own scrim press / drag / handle. `onDismiss` is the gate.
@@ -46,6 +55,7 @@ export function createBottomSheetModel(props: BottomSheetProps) {
     props,
     mounted,
     anchor,
+    initialAnchor,
     naturalHeight,
     requestDismiss,
     modal,

@@ -97,13 +97,19 @@ export interface IconButtonProps {
   selected?: boolean
   /** Ignores presses and applies the disabled container/content tokens. */
   disabled?: boolean
-  /** Reports `expanded` (`aria-expanded`) for a surface this control opens. */
+  /**
+   * Reports `expanded` (`aria-expanded`) for a surface this control opens. While it is
+   * `true` the button also reveals no tooltip: the open surface owns the keyboard and the
+   * focus, so neither a focus edge nor the focus the surface hands back as it closes pops a
+   * pill that would take the next Escape.
+   */
   expanded?: boolean
   /**
    * A hover/long-press tooltip; the wrapper is neutral (out of the a11y tree and
    * the Tab order), so this button stays the one element and the one stop.
+   * `false` turns the tooltip off entirely — `accessibilityLabel` still names the button.
    */
-  tooltip?: string
+  tooltip?: string | false
   /**
    * Whether the button is a keyboard focus stop; `false` lets an owner run the
    * stops itself (roving focus).

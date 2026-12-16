@@ -18,6 +18,7 @@ import type { IconSource } from '../../foundation/icon'
 import type { NavigationRailVariant } from '../navigation-rail'
 
 import { computed, View, windowSize } from 'nsh'
+import { WINDOW_SIZE_BREAKPOINTS } from '../../foundation/window-size-class'
 import { NavigationBar } from '../navigation-bar'
 import { NavigationDrawer } from '../navigation-drawer'
 import { NavigationRail } from '../navigation-rail'
@@ -83,9 +84,10 @@ export interface NavigationSuiteProps {
   testID?: string
 }
 
+/** The widths the presentation changes at: the medium and the expanded window size class. */
 export const NAVIGATION_SUITE_BREAKPOINTS = {
-  medium: 600,
-  expanded: 840,
+  medium: WINDOW_SIZE_BREAKPOINTS.medium,
+  expanded: WINDOW_SIZE_BREAKPOINTS.expanded,
 } as const
 
 export function navigationSuitePresentation(

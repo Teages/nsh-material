@@ -27,7 +27,9 @@
  * tests/fixtures/icon-button.tsx: the controlled toggle loop, the
  * caller-supplied selected icon, the measured size/width frame and its
  * post-mount re-resolution; the tooltip cases open
- * tests/fixtures/icon-button-tooltip.tsx.
+ * tests/fixtures/icon-button-tooltip.tsx, the `expanded` cases (an IconButton
+ * opening a Menu, or inside a public `ModalSurface`)
+ * tests/fixtures/icon-button-menu.tsx and tests/fixtures/icon-button-modal.tsx.
  */
 
 import type { ComponentOverrideTree, ThemeSource } from '../../../src'
@@ -364,6 +366,131 @@ test('icon button tooltip: the neutral wrapper is not a second Tab stop', async 
   await app.keyboard.press('tab')
   await app.keyboard.press('space')
   await app.waitFor('text:2')
+})
+
+test('icon button tooltip: `false` turns it off on every channel and the explicit label still names the button', async () => {
+  const app = await open('../../fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
+  expect(app.count('role:button[Lock]')).toBe(1)
+  // Positive controls, then the opt-out on the same channel. The pointer: the first button's
+  // pill comes up under the pointer, the third's never does.
+  await app.hover('id:ib-tip')
+  await app.waitFor('text:Archive item')
+  await app.hover('id:ib-silent')
+  await app.clock!.runFor(300)
+  expect(app.shows('id:ib-silent-tooltip-tooltip')).toBe(false)
+  // The keyboard: one Tab per row (the wrapper is no stop), so the third reaches the third
+  // button, which reveals nothing.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('tab')
+  await app.waitFor('text:Delete item')
+  await app.keyboard.press('tab')
+  await app.clock!.runFor(300)
+  expect(app.shows('id:ib-silent-tooltip-tooltip')).toBe(false)
+  // What is left is the control itself: it holds the focus Space activates.
+  await app.keyboard.press('space')
+  await app.waitFor('text:1')
+})
+
+/** The event log the `icon-button-menu` / `icon-button-modal` fixtures print (`log:` + events, `|`-joined). */
+function menuLog(app: { texts: () => string[] }): string {
+  return app.texts().find(text => text.startsWith('log:'))?.slice('log:'.length) ?? ''
+}
+
+/**
+ * A `text:` selector that matches once the fixture's log ENDS with these events, in order.
+ * The log joins with `|`, the regex's alternation: each separator is escaped here, in a
+ * template literal, so the pattern means the literal log (a bare `|` in a string literal
+ * would match any event and the wait would return at once).
+ */
+function logEndsWith(...events: string[]): string {
+  const literal = (event: string) => event.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return `text:/${events.map(literal).join('\\|')}$/`
+}
+
+test('icon button expanded: Escape closes a keyboard-opened menu, the focus it returns reveals no tooltip, and the next Escape is the screen\'s', async () => {
+  const app = await open('../../fixtures/icon-button-menu.tsx', { clock: {}, platform: 'macos' })
+  // Tab reaches the trigger; its focus reveals the tooltip (the pill, not its always-mounted
+  // wrapper).
+  await app.keyboard.press('tab')
+  await app.waitFor('text:Open the options menu')
+  expect(menuLog(app)).toBe('menu-focus')
+  // Enter opens the menu: with the surface open the trigger's tooltip is gone, and the menu's
+  // first row takes the focus (the trigger blurs).
+  await app.keyboard.press('enter')
+  await app.waitFor('id:mx-menu')
+  await app.waitFor('text:Open the options menu', { state: 'gone', timeout: 3000 })
+  expect(menuLog(app)).toBe('menu-focus|menu-blur')
+  // Escape closes the menu, and its exit hands the focus back to the trigger — a focus edge
+  // like any other, logged as one.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:mx-menu', { state: 'gone' })
+  await app.waitFor(logEndsWith('menu-focus', 'menu-blur', 'menu-dismiss', 'menu-focus'))
+  await app.clock!.runFor(300)
+  expect(app.shows('text:Open the options menu')).toBe(false)
+  // No tooltip is up, so none holds the newest Escape binding: the next Escape is the
+  // screen's own (a tooltip shown by the returned focus would only dismiss itself here).
+  await app.keyboard.press('escape')
+  expect(menuLog(app)).toBe('menu-focus|menu-blur|menu-dismiss|menu-focus|escape')
+  // The trigger still holds the focus the menu returned: Tab leaves it and Shift+Tab comes
+  // back, and that later focus edge reveals the tooltip as always.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('shift+tab')
+  await app.waitFor('text:Open the options menu')
+  expect(menuLog(app)).toBe('menu-focus|menu-blur|menu-dismiss|menu-focus|escape|menu-blur|menu-focus')
+})
+
+test('icon button expanded: an open surface hides the trigger\'s tooltip for good, on every focus edge, until it closes', async () => {
+  const app = await open('../../fixtures/icon-button-menu.tsx', { clock: {}, platform: 'macos' })
+  // Row B's trigger is the third stop: row A's trigger, the button after it, then this one.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('tab')
+  await app.waitFor('text:Toggle the star')
+  expect(menuLog(app)).toBe('menu-focus|menu-blur|expanded-focus')
+  // Space flips `expanded` on the focused trigger itself: nothing else changes — the focus
+  // never leaves — yet the tooltip leaves at once…
+  await app.keyboard.press('space')
+  await app.waitFor('text:Toggle the star', { state: 'gone', timeout: 3000 })
+  // …and closing it the same way brings nothing back: a reveal needs a fresh focus edge.
+  await app.keyboard.press('space')
+  await app.clock!.runFor(300)
+  expect(app.shows('text:Toggle the star')).toBe(false)
+  expect(menuLog(app)).toBe('menu-focus|menu-blur|expanded-focus')
+  // Re-opened: even a FRESH focus edge while the surface is open reveals nothing. Each key
+  // step is synced on the log (the focus move lands a frame later), not on the step's return.
+  await app.keyboard.press('space')
+  await app.keyboard.press('tab')
+  await app.waitFor(logEndsWith('expanded-blur'))
+  await app.keyboard.press('shift+tab')
+  await app.waitFor(logEndsWith('expanded-blur', 'expanded-focus'))
+  await app.clock!.runFor(300)
+  expect(app.shows('text:Toggle the star')).toBe(false)
+  // Closed from the trigger itself, it is an ordinary control again: the next focus edge
+  // reveals (the gate a closing surface arms is for the focus IT hands back, never this one).
+  await app.keyboard.press('space')
+  await app.clock!.runFor(100)
+  expect(app.shows('text:Toggle the star')).toBe(false)
+  await app.keyboard.press('tab')
+  await app.keyboard.press('shift+tab')
+  await app.waitFor('text:Toggle the star')
+  expect(menuLog(app)).toBe('menu-focus|menu-blur|expanded-focus|expanded-blur|expanded-focus|expanded-blur|expanded-focus')
+})
+
+test('icon button in a ModalSurface: the tooltip a focused button shows leaves Escape to the surface', async () => {
+  // The control's own Escape is the suite's ("Escape dismisses the focus reveal"); this is the
+  // other side, through the public layer an app builds its own modals on.
+  const app = await open('../../fixtures/icon-button-modal.tsx', { clock: {}, platform: 'web' })
+  await app.press('id:ibm-open')
+  await app.waitFor('id:ibm-surface')
+  // The button is the modal's one Tab stop: Tab focuses it and its tooltip reveals (the pill,
+  // not its always-mounted wrapper).
+  await app.keyboard.press('tab')
+  await app.waitFor('text:Change the panel')
+  // One Escape, with the tooltip up because the button is focused: the surface hears the close
+  // attempt (`cancel`) and closes — the tooltip took none of it.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:ibm-surface', { state: 'gone' })
+  expect(menuLog(app)).toBe('focus|attempt:cancel')
 })
 
 // ─── IconButton expressive extension (size/width props)

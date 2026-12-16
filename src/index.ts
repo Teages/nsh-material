@@ -75,9 +75,14 @@ export * from './components/tooltip' // Tooltip, TOOLTIP_TOKENS
 // Navigation & lists
 export * from './components/top-app-bar' // TopAppBar, TOP_APP_BAR_TOKENS
 
-// Foundation — style, motion, shape, icon, transitions
+// Foundation — the shared primitives, by module: the interaction layer (the focus-trap stop, the
+// modal layer, the ink ripple, roving focus), style, motion, shape, icon and transitions
+export * from './foundation/focus-sentinel' // FocusTrapSentinel — the boxless Tab stop a modal's focus trap wraps on
 export * from './foundation/icon' // Icon, IconProps, IconName, IconSvg, IconSource, isIconSvg
+export * from './foundation/modal-surface' // ModalSurface + ModalSurfaceProps/ModalPlacement/ModalDismissReason, modalDismissScope — the native modal layer with close-attempt routing
 export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, the reduced-motion policy (springTo/timingTo/noTransitionWhenReduced/layoutAnimationAllowed), PageTransition, directional/enter-exit/container/skeleton motion data
+export * from './foundation/ripple' // createRipple + RippleApi/PressedLayer — the Material ink ripple
+export * from './foundation/roving-focus' // rovingFocus/rovingWebHandoff + RovingFocus/RovingFocusOptions/RovingItemProps/… types, rovingFirstIndex/rovingLastIndex/rovingNextIndex
 export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
 export * from './foundation/style' // withAlpha/blend/shadowWithColor/elevationShadow/stateLayerBackground/springTransition/hitSlopForTarget — style math over token values
 // Foundation — theme: building themes (the shipped baseline, merge tools, scheme generation)
@@ -92,3 +97,5 @@ export * from './foundation/token/keys' // RoleName/ROLE_NAMES, RefKey/REF_TONES
 export * from './foundation/token/material-theme' // MaterialThemeProvider/useMaterialTheme/useMaterialThemeSource/createThemeSource/themeOf + BaseTheme/RefDefinition/SysDefinition/TokenNode/tokenPath/TOKEN_META (md.ref + md.sys nodes)
 export * from './foundation/token/read' // typeStyleFrom/cornerRadiusFrom/spacingFrom/springFrom/springConfigFrom/bezierFrom/easingFrom/durationFrom/stateLayerOpacityFrom — readers over a provided theme
 export * from './foundation/transition' // createPageTransition/createPresence/ContainerTransform/Skeleton controllers + primitives
+// Foundation — layout: the window's size class (the MD3 breakpoints)
+export * from './foundation/window-size-class' // WINDOW_SIZE_BREAKPOINTS, windowSizeClass, useWindowSizeClass + WindowSizeClass

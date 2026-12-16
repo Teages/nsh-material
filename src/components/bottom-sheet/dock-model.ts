@@ -13,7 +13,7 @@ import type { ComponentTokenTree } from '../../foundation/token/component-tokens
 import type { SheetBottomTokenContract } from './tokens'
 import type { BottomSheetProps } from './types'
 
-import { createAnimatedValue, signal } from 'nsh'
+import { createAnimatedValue, effect, signal } from 'nsh'
 import { sheetDragHandleBlock } from './data'
 import { sheetDockAnchors, sheetDockHeights, sheetHasTwoAnchors } from './geometry'
 
@@ -32,10 +32,26 @@ export function createDockModel(
   const internalExpanded = signal(false)
   const isExpanded = () => anchored() && (props.expanded ?? internalExpanded())
   const bodyNatural = signal(0)
+  /** The pinned slots' measured heights: they belong to the dock at every anchor, so its expanded height counts them. */
+  const headerBlock = signal(0)
+  const footerBlock = signal(0)
+  const pinnedBlock = () => headerBlock() + footerBlock()
   const handleBlock = sheetDragHandleBlock(tokens)
+  /**
+   * A slot removed while the dock stays mounted takes its measuring view with it, so nothing would
+   * write its block again: the absent slot is no block at all, never the height it last had.
+   */
+  effect(() => {
+    if (props.header === undefined)
+      headerBlock.set(0)
+  })
+  effect(() => {
+    if (props.footer === undefined)
+      footerBlock.set(0)
+  })
   /** Whether a partial anchor exists at all: androidx builds it only when `peekHeightPx != sheetHeight`. */
   const twoAnchors = () =>
-    anchored() && sheetHasTwoAnchors(handleBlock + bodyNatural(), peek() ?? 0)
+    anchored() && sheetHasTwoAnchors(handleBlock + pinnedBlock() + bodyNatural(), peek() ?? 0)
 
   const askExpanded = (next: boolean) => {
     if (!anchored() || next === isExpanded())
@@ -66,6 +82,7 @@ export function createDockModel(
   const shownHeight = () => sheetDockHeights({
     peek: peek() ?? 0,
     handleBlock,
+    pinnedBlock: pinnedBlock(),
     bodyNatural: bodyNatural(),
     expanded: isExpanded(),
     lift: lift(),
@@ -73,6 +90,7 @@ export function createDockModel(
   const dragAnchors = () => sheetDockAnchors({
     peek: peek() ?? 0,
     handleBlock,
+    pinnedBlock: pinnedBlock(),
     bodyNatural: bodyNatural(),
   })
   const currentOffset = () => (isExpanded()
@@ -83,6 +101,8 @@ export function createDockModel(
     anchored,
     isExpanded,
     bodyNatural,
+    headerBlock,
+    footerBlock,
     twoAnchors,
     askExpanded,
     handlePress,

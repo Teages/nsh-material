@@ -35,8 +35,30 @@ export interface BottomSheetProps {
   expanded?: boolean
   /** STANDARD only: a handle press or drag asked for the other anchor. */
   onExpandedChange?: (expanded: boolean) => void
-  /** The sheet's content, laid out below the drag handle. */
+  /**
+   * MODAL only: no half-height anchor (androidx `skipPartiallyExpanded`). The sheet opens at its
+   * full height, and every dismissal request — Escape, the scrim, the handle, a drag — closes
+   * it instead of first collapsing it to the house 50% position (guidelines §Visibility, which
+   * the caller opts out of here).
+   */
+  skipPartiallyExpanded?: boolean
+  /**
+   * MODAL only: the card's height cap, in points or a share of the window (the house 80% when
+   * omitted). Taller content scrolls inside it.
+   */
+  maxHeight?: number | `${number}%`
+  /** The sheet's content, laid out below the drag handle (and the `header`). */
   children?: JSX.Element
+  /** Pinned below the drag handle and above the scrolling body; it never scrolls with the body. */
+  header?: JSX.Element
+  /** Pinned below the scrolling body (the modal card keeps it above the home indicator). */
+  footer?: JSX.Element
+  /**
+   * Whether the body scrolls (default `true`). `false` renders the content in a plain view: for
+   * content that fits, or that brings its own scroller.
+   */
+  scrollable?: boolean
+  /** The parts get `<testID>-scrim` (modal), `-handle`, `-header`, `-body` and `-footer`. */
   testID?: string
   /** Extra classes for the sheet card, merged after the component's own. */
   class?: string

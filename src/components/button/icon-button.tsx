@@ -114,7 +114,9 @@ export function IconButton(props: IconButtonProps) {
       onPress={props.disabled || props.onPress === undefined
         ? undefined
         : ripple.wrapOnPress(props.onPress)}
-      accessibilityLabel={props.accessibilityLabel ?? (props.tooltip || undefined)}
+      accessibilityLabel={props.accessibilityLabel ?? (typeof props.tooltip === 'string' && props.tooltip !== ''
+        ? props.tooltip
+        : undefined)}
       accessibilityState={iconButtonAccessibilityState({
         selected: props.selected,
         expanded: props.expanded,
@@ -156,7 +158,9 @@ export function IconButton(props: IconButtonProps) {
       <Tooltip
         label={tooltipLabel() ?? ''}
         wrapper="neutral"
-        reveal={tooltipFocused()}
+        // A surface this control opens (`expanded`) owns the keyboard: no focus reveal while it
+        // shows. (`tooltipFocused` is cleared there too — see ./icon-button-gesture.)
+        reveal={tooltipFocused() && !props.expanded}
         testID={props.testID
           ? `${props.testID}-tooltip`
           : undefined}

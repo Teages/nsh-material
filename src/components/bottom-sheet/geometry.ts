@@ -137,6 +137,19 @@ export function sheetHasTwoAnchors(naturalHeight: number, partialCap: number): b
   return naturalHeight > partialCap + SHEET_ANCHOR_EPSILON
 }
 
+/**
+ * Whether the MODAL settles between two anchors: androidx builds the partial one only when it
+ * differs from the expanded one, and `skipPartiallyExpanded` drops it whatever the height
+ * (`rememberModalBottomSheetState`: the enabled values are Hidden and Expanded alone).
+ */
+export function sheetModalHasTwoAnchors(input: {
+  naturalHeight: number
+  partialCap: number
+  skipPartiallyExpanded?: boolean
+}): boolean {
+  return !input.skipPartiallyExpanded && sheetHasTwoAnchors(input.naturalHeight, input.partialCap)
+}
+
 /** The modal's anchor set, in the OFFSET space `bottomSheetDragTarget` reads. */
 export interface SheetModalAnchors {
   expanded: number
@@ -180,12 +193,17 @@ export interface SheetDockHeights {
   shown: number
 }
 
-/** The dock's heights: the peek, the natural content height and the lift clamped between them. */
+/**
+ * The dock's heights: the peek, the natural content height (handle, pinned slots and body) and
+ * the lift clamped between them.
+ */
 export function sheetDockHeights(input: {
   /** The collapsed (peek) height; an unanchored dock passes 0. */
   peek: number
   /** The handle's block (the 32×4 pill inside its 22/22 wrapper). */
   handleBlock: number
+  /** The pinned `header`'s and `footer`'s heights together (0 without them). */
+  pinnedBlock?: number
   /** The body's measured content height. */
   bodyNatural: number
   expanded: boolean
@@ -193,7 +211,7 @@ export function sheetDockHeights(input: {
   lift: number
 }): SheetDockHeights {
   const collapsed = input.peek
-  const expanded = Math.max(collapsed, input.handleBlock + input.bodyNatural)
+  const expanded = Math.max(collapsed, input.handleBlock + (input.pinnedBlock ?? 0) + input.bodyNatural)
   const resting = input.expanded
     ? expanded
     : collapsed
@@ -208,12 +226,14 @@ export function sheetDockHeights(input: {
 export function sheetDockAnchors(input: {
   peek: number
   handleBlock: number
+  /** The pinned `header`'s and `footer`'s heights together (0 without them). */
+  pinnedBlock?: number
   bodyNatural: number
 }): { expanded: number, partial: number } {
   const open = 0
   const peekValue = input.peek
   return {
     expanded: open,
-    partial: Math.max(open, input.handleBlock + input.bodyNatural - peekValue),
+    partial: Math.max(open, input.handleBlock + (input.pinnedBlock ?? 0) + input.bodyNatural - peekValue),
   }
 }

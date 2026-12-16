@@ -16,7 +16,7 @@ export const SHEET_MIN_PARK = 400
 
 /** The hub's measurements table: full width up to 640dp. */
 export const SHEET_MAX_WIDTH = 640
-/** House cap: the hub caps the INITIAL position only; no detent machinery. */
+/** House cap: the hub caps the INITIAL position only; no detent machinery. A caller's `maxHeight` replaces it. */
 export const SHEET_MAX_HEIGHT = '80%'
 /** House continuity: the legacy 16dp content inset (androidx pads nothing). */
 const CONTENT_PADDING_H = 16
@@ -70,8 +70,11 @@ export function sheetDockBox(height?: number): ViewStyle {
   }
 }
 
-/** The modal card's frame: a bottom-anchored, full-width card; the surface adds the transforms. */
-export function sheetModalCardBox(): ViewStyle {
+/**
+ * The modal card's frame: a bottom-anchored, full-width card capped at `maxHeight` (the house
+ * cap when omitted); the surface adds the transforms.
+ */
+export function sheetModalCardBox(maxHeight: number | `${number}%` = SHEET_MAX_HEIGHT): ViewStyle {
   return {
     flexDirection: 'column',
     position: 'absolute',
@@ -82,12 +85,12 @@ export function sheetModalCardBox(): ViewStyle {
     maxWidth: SHEET_MAX_WIDTH,
     marginLeft: 'auto',
     marginRight: 'auto',
-    maxHeight: SHEET_MAX_HEIGHT,
+    maxHeight,
     transformOrigin: 'top',
   }
 }
 
-/** The card's inner column: the sentinels, the handle and the scrolling body, counter-scaled together. */
+/** The card's inner column: the sentinels, the handle, the pinned slots and the scrolling body, counter-scaled together. */
 export function sheetModalContentBox(): ViewStyle {
   return {
     flexDirection: 'column',
@@ -97,7 +100,14 @@ export function sheetModalContentBox(): ViewStyle {
   }
 }
 
-/** The body's scroll box inside the card (the handle above it stays pinned). */
+/** A pinned slot (the `header`, the `footer`): it keeps its height inside a capped or anchored card — the body is what gives. */
+export function sheetPinnedBox(): ViewStyle {
+  return {
+    flexShrink: 0,
+  }
+}
+
+/** The body's scroll box inside the card (the handle and the pinned slots around it stay put). */
 export function sheetBodyBox(): ViewStyle {
   return {
     flexGrow: 1,

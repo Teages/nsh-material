@@ -49,7 +49,7 @@ export function BottomSheet(props: BottomSheetProps) {
     if (!model.modal() || !props.open)
       return
     if (!untracked(() => model.mounted())) {
-      model.anchor.set('partial')
+      model.anchor.set(model.initialAnchor())
       model.naturalHeight.set(0)
       model.mounted.set(true)
     }

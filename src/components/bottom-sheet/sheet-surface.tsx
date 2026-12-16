@@ -1,6 +1,6 @@
 /**
  * The modal surface: the scrim, the bottom-anchored card with its entrance stretch, the focus
- * sentinels around the handle and the scrolling body. Mounted fresh per open.
+ * sentinels around the handle, the pinned slots and the scrolling body. Mounted fresh per open.
  *
  * References:
  * - .agents/skills/material-design/references/components/bottom-sheets/
@@ -13,7 +13,7 @@ import type { ViewRef } from 'nsh'
 import type { SheetBottomTokenContract } from './tokens'
 import type { SheetSurfaceProps } from './types'
 
-import { effect, Scroll, setAccessibilityFocus, signal, View } from 'nsh'
+import { effect, safeArea, Scroll, setAccessibilityFocus, signal, View } from 'nsh'
 import { FocusTrapSentinel } from '../../foundation/focus-sentinel'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -25,6 +25,7 @@ import {
   sheetContentInsets,
   sheetModalCardBox,
   sheetModalContentBox,
+  sheetPinnedBox,
 } from './layout'
 import { SheetScrim } from './scrim'
 import { createSheetSurfaceModel } from './surface-model'
@@ -65,12 +66,15 @@ export function SheetSurface(props: SheetSurfaceProps) {
     focusFirstStop()
   })
 
+  /** The sheet's parts by test id: `<testID>-<part>`. */
+  const partID = (part: string) => (props.testID
+    ? `${props.testID}-${part}`
+    : undefined)
+
   return (
     <>
       <SheetScrim
-        testID={props.testID
-          ? `${props.testID}-scrim`
-          : undefined}
+        testID={partID('scrim')}
         style={model.scrim.style}
         withHandle={model.hasHandle()}
         nodeRef={node => scrimNode.set(node)}
@@ -85,9 +89,12 @@ export function SheetSurface(props: SheetSurfaceProps) {
         class={props.class}
         style={[
           {
-            ...sheetModalCardBox(),
+            ...sheetModalCardBox(props.maxHeight),
             ...sheetContainerSurface(md, tokens, tokens.docked.modal.container.elevation()),
             ...sheetContentInsets(),
+            // The home indicator's inset: the card's surface runs under it, its content stops
+            // above it (0 where the surface has none — nothing changes there).
+            paddingBottom: safeArea().bottom,
             transform: [
               {
                 translateY: model.appliedOffset(),
@@ -119,24 +126,41 @@ export function SheetSurface(props: SheetSurfaceProps) {
             ? (
                 <SheetDragHandle
                   label={props.accessibilityLabel ?? 'Drag handle'}
-                  testID={props.testID
-                    ? `${props.testID}-handle`
-                    : undefined}
+                  testID={partID('handle')}
                   nodeRef={node => handleNode.set(node)}
                   onPress={model.handlePress}
                 />
               )
             : null}
-          {/* The body scrolls inside the anchored height: the handle above it stays pinned and
-              reachable, and a drag started on the sheet still takes the pan. */}
-          <Scroll
-            testID={props.testID
-              ? `${props.testID}-body`
-              : undefined}
-            style={sheetBodyBox()}
-          >
-            {props.children}
-          </Scroll>
+          {/* The pinned slots keep their height: the body between them is what gives. On this
+              card (the pan's host) a drag started on the header drags the sheet. */}
+          {props.header != null
+            ? (
+                <View testID={partID('header')} style={sheetPinnedBox()}>
+                  {props.header}
+                </View>
+              )
+            : null}
+          {/* The body scrolls inside the anchored height: the handle and the slots around it stay
+              pinned and reachable, and a drag started on the sheet still takes the pan. */}
+          {props.scrollable === false
+            ? (
+                <View testID={partID('body')} style={sheetBodyBox()}>
+                  {props.children}
+                </View>
+              )
+            : (
+                <Scroll testID={partID('body')} style={sheetBodyBox()}>
+                  {props.children}
+                </Scroll>
+              )}
+          {props.footer != null
+            ? (
+                <View testID={partID('footer')} style={sheetPinnedBox()}>
+                  {props.footer}
+                </View>
+              )
+            : null}
           {model.hasHandle()
             ? <FocusTrapSentinel onFocus={focusFirstStop} />
             : null}

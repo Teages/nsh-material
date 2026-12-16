@@ -30,8 +30,8 @@ import {
 } from '../../foundation/motion'
 import {
   sheetAnchorOffset,
-  sheetHasTwoAnchors,
   sheetModalAnchors,
+  sheetModalHasTwoAnchors,
   sheetPartialCap,
 } from './geometry'
 import { SHEET_MIN_PARK } from './layout'
@@ -52,13 +52,19 @@ export function createSheetSurfaceModel(props: SheetSurfaceProps, md: BaseTheme)
   const hasHandle = () => props.dragHandle !== false
 
   // The anchors: `partial` is the 50% cap the sheet opens at, `expanded` its natural content
-  // height under the house 80% cap. The STATE lives with the owner so `requestDismiss` can read it.
+  // height under the house 80% cap — one anchor alone when `skipPartiallyExpanded` drops the
+  // half (the owner's `requestDismiss` reads the same rule). The STATE lives with the owner so
+  // `requestDismiss` can read it.
   const anchor = props.anchor
   const naturalHeight = props.naturalHeight
   // (The per-open seed lives in the owner's open effect: an effect here ran after the first
   // layout and clobbered the measurement.)
   const partialCap = () => sheetPartialCap(windowSize().height)
-  const twoAnchors = () => sheetHasTwoAnchors(naturalHeight(), partialCap())
+  const twoAnchors = () => sheetModalHasTwoAnchors({
+    naturalHeight: naturalHeight(),
+    partialCap: partialCap(),
+    skipPartiallyExpanded: props.skipPartiallyExpanded,
+  })
   const anchors = () => sheetModalAnchors({
     naturalHeight: naturalHeight(),
     partialCap: partialCap(),
