@@ -192,7 +192,7 @@ function DemoApp() {
     ),
   )
 
-  const destinations = computed<NavigationBarItem[]>(() => [
+  const destinations = computed((): NavigationBarItem[] => [
     {
       id: 'today',
       label: 'Today',

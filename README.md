@@ -24,7 +24,7 @@ with the app). Import everything from the specifier:
 import { Button, Card, Icon, SPRING_FAST_SPATIAL } from 'nsh-material'
 ```
 
-Requires the nsh CLI 0.9 line.
+Requires the nsh CLI 0.10 line.
 
 ### What it brings into your app
 

@@ -125,10 +125,22 @@ export function createCarouselModel<T = unknown>(
     return carouselItemAlpha(current, index, scrollPosition())
   }
 
-  // Follow the selection for callers that display it (e.g. a caption).
-  effect(() => {
-    const index = selectedIndex()
+  // Follow the selection for callers that display it (e.g. a caption). Writing through
+  // `setSelectedIndex` reports synchronously before any following callback (such as `onItemPress`)
+  // even when nsh batches effects until an event handler returns; the effect handles initial mount.
+  let lastReportedIndex: number | undefined
+  const reportIndex = (index: number) => {
+    if (index === lastReportedIndex)
+      return
+    lastReportedIndex = index
     props.onIndexChange?.(index)
+  }
+  const setSelectedIndex = (index: number) => {
+    selectedIndex.set(index)
+    reportIndex(index)
+  }
+  effect(() => {
+    reportIndex(selectedIndex())
   })
 
   const moveTo = (index: number, animated: boolean) => {
@@ -162,7 +174,7 @@ export function createCarouselModel<T = unknown>(
     if (next < 0 || next >= props.items.length)
       return
     focusedIndex.set(next)
-    selectedIndex.set(next)
+    setSelectedIndex(next)
     armKeyboardPin(next)
     // Instant, not eased: the focus() scroll-into-view below cancels a smooth scroll before it moves.
     moveTo(next, false)
@@ -188,7 +200,7 @@ export function createCarouselModel<T = unknown>(
     if (measuredWidth() === 0)
       return
     const next = geometry()
-    selectedIndex.set(next.focalIndex)
+    setSelectedIndex(next.focalIndex)
     scrollPosition.set(next.initialOffset)
     scrollHost.node?.scrollTo({ x: next.initialOffset, animated: false })
   })
@@ -202,7 +214,7 @@ export function createCarouselModel<T = unknown>(
     const next = geometry()
     if (firstMeasurement) {
       // Only the FIRST measurement picks the initial focal item (a centred hero starts on its large item).
-      selectedIndex.set(next.focalIndex)
+      setSelectedIndex(next.focalIndex)
       scrollPosition.set(next.initialOffset)
       return
     }
@@ -228,7 +240,7 @@ export function createCarouselModel<T = unknown>(
     }
     const next = carouselSelectedIndex(current, event.offset.x)
     if (next !== selectedIndex())
-      selectedIndex.set(next)
+      setSelectedIndex(next)
     // TODO(nsh-web): no native `snapToOffsets` there, so a release between slots snaps here instead.
     const target = current.itemSnapOffsets[next]
     if (target !== undefined && Math.abs(target - event.offset.x) > 0.5)
@@ -251,7 +263,7 @@ export function createCarouselModel<T = unknown>(
       return
     const next = carouselSelectedIndex(current, offset)
     if (next !== selectedIndex())
-      selectedIndex.set(next)
+      setSelectedIndex(next)
   }
 
   const pressItem = (item: T, index: number) => {
@@ -264,7 +276,7 @@ export function createCarouselModel<T = unknown>(
       keyboardPinTimer = undefined
     }
     if (index !== selectedIndex()) {
-      selectedIndex.set(index)
+      setSelectedIndex(index)
       moveTo(index, true)
     }
     props.onItemPress?.(item, index)
