@@ -44,7 +44,7 @@ export default defineConfig({
     nav: SECTIONS.map(section => ({ text: section.title, link: `/${section.id}/` })),
     sidebar,
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/Teages/nsh-md3e' },
+      { icon: 'github', link: 'https://github.com/Teages/nsh-material' },
     ],
     outline: [2, 3],
   },

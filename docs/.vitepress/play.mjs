@@ -52,7 +52,7 @@ try {
       '--target',
       'web',
       '--id',
-      'com.example.nshmd3e.runtime',
+      'com.example.nshmaterial.runtime',
       '--name',
       'nsh-material-runtime',
       '-o',

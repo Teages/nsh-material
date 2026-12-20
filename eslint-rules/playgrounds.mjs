@@ -356,7 +356,7 @@ const renderTestId = {
 }
 
 export default {
-  meta: { name: 'nsh-md3e-playgrounds' },
+  meta: { name: 'nsh-material-playgrounds' },
   rules: {
     'entry-type-imports': entryTypeImports,
     'no-sibling-entry-imports': noSiblingEntryImports,

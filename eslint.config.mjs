@@ -1,6 +1,6 @@
 import antfu from '@antfu/eslint-config'
-import nshMd3e from './eslint-rules/index.mjs'
-import nshMd3ePlaygrounds from './eslint-rules/playgrounds.mjs'
+import nshMaterial from './eslint-rules/index.mjs'
+import nshMaterialPlaygrounds from './eslint-rules/playgrounds.mjs'
 
 export default antfu({
   ignores: [
@@ -105,26 +105,26 @@ export default antfu({
   },
 }, {
   // Path-scoped repository boundary and nsh/MD3E correctness rules.
-  name: 'nsh-md3e/rules',
-  plugins: { 'nsh-md3e': nshMd3e },
+  name: 'nsh-material/rules',
+  plugins: { 'nsh-material': nshMaterial },
   rules: {
-    'nsh-md3e/family-graph': 'error',
-    'nsh-md3e/foundation-independent': 'error',
-    'nsh-md3e/import-allowlist': 'error',
-    'nsh-md3e/layout-animation-guard': 'error',
-    'nsh-md3e/manual-clock': 'error',
-    'nsh-md3e/no-prop-destructuring': 'error',
-    'nsh-md3e/no-src-import': 'error',
-    'nsh-md3e/no-theme-token-import': 'error',
+    'nsh-material/family-graph': 'error',
+    'nsh-material/foundation-independent': 'error',
+    'nsh-material/import-allowlist': 'error',
+    'nsh-material/layout-animation-guard': 'error',
+    'nsh-material/manual-clock': 'error',
+    'nsh-material/no-prop-destructuring': 'error',
+    'nsh-material/no-src-import': 'error',
+    'nsh-material/no-theme-token-import': 'error',
   },
 }, {
   // Playground contract rules.
-  name: 'nsh-md3e-playgrounds/rules',
-  plugins: { 'nsh-md3e-playgrounds': nshMd3ePlaygrounds },
+  name: 'nsh-material-playgrounds/rules',
+  plugins: { 'nsh-material-playgrounds': nshMaterialPlaygrounds },
   rules: {
-    'nsh-md3e-playgrounds/entry-type-imports': 'error',
-    'nsh-md3e-playgrounds/no-sibling-entry-imports': 'error',
-    'nsh-md3e-playgrounds/render-scope': 'error',
-    'nsh-md3e-playgrounds/render-test-id': 'error',
+    'nsh-material-playgrounds/entry-type-imports': 'error',
+    'nsh-material-playgrounds/no-sibling-entry-imports': 'error',
+    'nsh-material-playgrounds/render-scope': 'error',
+    'nsh-material-playgrounds/render-test-id': 'error',
   },
 })

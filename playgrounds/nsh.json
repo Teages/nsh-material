@@ -1,6 +1,6 @@
 {
-  "name": "nsh-md3e-playgrounds",
-  "id": "com.example.nshmd3e.playgrounds",
+  "name": "nsh-material-playgrounds",
+  "id": "com.example.nshmaterial.playgrounds",
   "version": "1.0.0",
   "build": 1,
   "entry": "App.tsx",

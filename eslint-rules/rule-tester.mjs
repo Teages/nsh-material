@@ -40,12 +40,12 @@ export function lintRule(name, rule, code, filename, options = []) {
     {
       files: ['**/*.{ts,tsx,mjs}'],
       plugins: {
-        'nsh-md3e': {
+        'nsh-material': {
           rules: { [name]: rule },
         },
       },
       rules: {
-        [`nsh-md3e/${name}`]: ['error', ...options],
+        [`nsh-material/${name}`]: ['error', ...options],
       },
       languageOptions,
     },

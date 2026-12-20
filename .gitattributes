@@ -1,11 +1,10 @@
-# What `nsh add github:Teages/nsh-md3e` installs is the git archive of a tag
+# What `nsh add github:Teages/nsh-material` installs is the git archive of a tag
 # (`git archive` honours `export-ignore`): the nshm is the repository root, its
 # code is `src/`, and everything else here is development-only.
 /.agents export-ignore
 /docs export-ignore
 /examples export-ignore
-/issues export-ignore
-/playground export-ignore
+/playgrounds export-ignore
 /screenshots export-ignore
 
 /tests export-ignore
@@ -17,6 +16,7 @@
 
 /package.json export-ignore
 /eslint.config.mjs export-ignore
+/eslint-rules export-ignore
 /pnpm-lock.yaml export-ignore
 
 /README.md export-ignore

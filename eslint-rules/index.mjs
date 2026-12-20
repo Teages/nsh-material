@@ -446,7 +446,7 @@ const noPropDestructuring = {
 }
 
 export default {
-  meta: { name: 'nsh-md3e' },
+  meta: { name: 'nsh-material' },
   rules: {
     'family-graph': familyGraph,
     'foundation-independent': foundationIndependent,

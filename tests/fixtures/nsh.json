@@ -1,6 +1,6 @@
 {
-  "name": "nsh-md3e-library-fixtures",
-  "id": "com.example.nshmd3e.fixtures.library",
+  "name": "nsh-material-library-fixtures",
+  "id": "com.example.nshmaterial.fixtures.library",
   "version": "1.0.0",
   "build": 1
 }

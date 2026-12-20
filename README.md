@@ -9,8 +9,8 @@ The library owns its tokens: every color, corner, text style and spacing length 
 ## Install
 
 ```sh
-nsh add github:Teages/nsh-md3e          # the newest tag
-nsh add github:Teages/nsh-md3e@^0.1     # or a version requirement
+nsh add github:Teages/nsh-material          # the newest tag
+nsh add github:Teages/nsh-material@^0.1     # or a version requirement
 ```
 
 That is the whole install: the module is TSX source that nsh compiles itself
@@ -457,3 +457,9 @@ Honest list — things the library does not do:
   `src/color/` keep their own license (`src/color/LICENSE`).
 * Versioning is additive: props and exports gain optional members, types widen,
   and a rename keeps the old name as a `@deprecated` alias.
+
+## License
+
+This project is licensed under the MIT License — see [LICENSE](LICENSE).
+Third-party Apache-2.0 attributions for the vendored Material color utilities
+and AndroidX shape data are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

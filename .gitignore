@@ -3,6 +3,7 @@ target/
 .zcode/
 artifacts/
 node_modules/
+issues/
 
 # The Material skills (material-design, material-implementation) are not
 # vendored: their content is synced by the skills CLI
