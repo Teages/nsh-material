@@ -37,6 +37,11 @@ rmSync(tmp, { recursive: true, force: true })
 mkdirSync(tmp, { recursive: true })
 
 try {
+  // VitePress imports `playgrounds/registry`, whose tsconfig extends the
+  // nsh-generated `playgrounds/.nsh/tsconfig.json`; generate it on fresh checkouts.
+  if (!existsSync(join(playgrounds, '.nsh', 'tsconfig.json')))
+    nsh(['check', playgrounds])
+
   // The link root: an entry that imports every playground's entry module, so
   // the packaged runtime holds every native export their bundles import.
   const linkRoot = join(playgrounds, 'kit', 'link-root.tsx')
