@@ -2,6 +2,7 @@
 # (`git archive` honours `export-ignore`): the nshm is the repository root, its
 # code is `src/`, and everything else here is development-only.
 /.agents export-ignore
+/.github export-ignore
 /docs export-ignore
 /examples export-ignore
 /playgrounds export-ignore
@@ -22,3 +23,4 @@
 /README.md export-ignore
 /skills-lock.json export-ignore
 /tsconfig.json export-ignore
+/wrangler.jsonc export-ignore

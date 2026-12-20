@@ -1,0 +1,64 @@
+name: Deploy Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - playgrounds/**
+      - docs/**
+      - nsh.json
+      - package.json
+      - pnpm-lock.yaml
+      - wrangler.jsonc
+      - .github/workflows/deploy-docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-docs
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Cloudflare credentials
+        id: cf-auth
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Cloudflare deployment (CLOUDFLARE_API_TOKEN secret is not set)."
+          fi
+      - uses: actions/checkout@v7
+        if: steps.cf-auth.outputs.configured == 'true'
+      - uses: native-shell/setup-nsh@v1
+        if: steps.cf-auth.outputs.configured == 'true'
+        with:
+          version: '0.10'
+          components: web
+      - uses: pnpm/action-setup@v6
+        if: steps.cf-auth.outputs.configured == 'true'
+        with:
+          version: 12.16.1
+      - uses: actions/setup-node@v7
+        if: steps.cf-auth.outputs.configured == 'true'
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.cf-auth.outputs.configured == 'true'
+      - run: pnpm docs:build
+        if: steps.cf-auth.outputs.configured == 'true'
+      - uses: cloudflare/wrangler-action@v4
+        if: steps.cf-auth.outputs.configured == 'true'
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: pnpm

@@ -14,7 +14,7 @@ The vendored Material color utilities under `src/color/` are derived from
 (2026-10-19).
 
 - **License:** Apache License 2.0 (full text in [`src/color/LICENSE`](src/color/LICENSE))
-- **Copyright:** Copyright 2021 Google LLC (and other files Copyright 2021–2023 Google LLC)
+- **Copyright:** Copyright 2021 Google LLC (and other files Copyright 2021–2026 Google LLC)
 - **Provenance:** See `src/color/index.ts` and the license header in individual source files.
 
 Only the non-test modules needed by the public color-scheme API are vendored;
