@@ -11,12 +11,12 @@
 import type { NavigationRailTokenContract } from './tokens'
 import type { NavigationRailProps } from './types'
 
-import { Keyboard, View } from 'nsh'
+import { computed, Keyboard, signal, View } from 'nsh'
 import { createSpringFade } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { RAIL_SCRIM_Z } from './constants'
-import { bindRailPanelExit, createRailPanelMotion } from './motion'
+import { bindRailPanelExit, createRailSlide, createRailSlideChannel, railStretchScale } from './motion'
 import { NavigationRailSurface } from './surface'
 import { NAVIGATION_RAIL_TOKEN_NAME, NAVIGATION_RAIL_TOKENS } from './tokens'
 
@@ -35,16 +35,21 @@ export function NavigationRailOverlay(props: NavigationRailProps & {
   const scrim = createSpringFade('defaultEffects', md)
   // The widest container row parks the panel fully off the start edge.
   const w = tokens.expanded.container.width.maximum()
-  const panel = createRailPanelMotion(md, w)
+  // The panel's ONE channel: born parked, sprung in and out in place (DefaultSpatial both ways).
+  const panel = createRailSlide(createRailSlideChannel(w), md, w)
+  /** The panel's measured rest width: the stretch's extent (the park `w` only until measured). */
+  const panelWidth = signal(0)
 
   bindRailPanelExit({
     panel,
     scrim,
-    md,
-    width: w,
     shown: () => props.shown,
     onExited: () => props.onExited(),
   })
+
+  // The stretch follows the slide from the panel's trailing edge, so the DefaultSpatial
+  // overshoot never uncovers the scrim at its leading one.
+  const stretch = computed(() => railStretchScale(panel.x, panelWidth() || w))
 
   // Escape/back/swipe are the native modal layer's attempts; the overlay owns the scrim press.
   return (
@@ -88,7 +93,18 @@ export function NavigationRailOverlay(props: NavigationRailProps & {
         variant="expanded"
         modalSurface
         overlay
-        panelStyle={panel.style}
+        panelStyle={{
+          transformOrigin: 'right',
+          transform: [
+            { translateX: panel.x },
+            { scaleX: stretch().surface },
+          ],
+        }}
+        contentScale={() => stretch().content}
+        onPanelLayout={({ bounds }) => {
+          if (bounds.size.width !== panelWidth())
+            panelWidth.set(bounds.size.width)
+        }}
       />
     </>
   )

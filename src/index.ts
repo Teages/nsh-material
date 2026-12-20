@@ -81,7 +81,7 @@ export * from './foundation/focus' // focusSilently/consumeSilentFocus — a foc
 export * from './foundation/focus-sentinel' // FocusTrapSentinel — the boxless Tab stop a modal's focus trap wraps on
 export * from './foundation/icon' // Icon, IconProps, IconName, IconSvg, IconSource, isIconSvg
 export * from './foundation/modal-surface' // ModalSurface + ModalSurfaceProps/ModalPlacement/ModalDismissReason, modalDismissScope — the native modal layer with close-attempt routing
-export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, the reduced-motion policy (springTo/timingTo/noTransitionWhenReduced/layoutAnimationAllowed), PageTransition, directional/enter-exit/container/skeleton motion data
+export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, the reduced-motion policy (springTo/timingTo/noTransitionWhenReduced/layoutAnimationAllowed), createOverlayTimeline (a modal overlay's show/hide bookkeeping), PageTransition, directional/enter-exit/container/skeleton motion data
 export * from './foundation/ripple' // createRipple + RippleApi/PressedLayer — the Material ink ripple
 export * from './foundation/roving-focus' // rovingFocus/rovingWebHandoff + RovingFocus/RovingFocusOptions/RovingItemProps/… types, rovingFirstIndex/rovingLastIndex/rovingNextIndex
 export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes

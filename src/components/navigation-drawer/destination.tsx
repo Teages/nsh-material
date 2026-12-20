@@ -31,7 +31,7 @@ export function NavigationDrawerDestination(props: {
     <View
       ref={(node) => {
         m.rovingItem.ref(node)
-        props.model.itemNodes[m.itemIndex()] = node
+        props.model.reportItemNode(m.itemIndex(), node)
       }}
       role="tab"
       disabled={m.disabled()}

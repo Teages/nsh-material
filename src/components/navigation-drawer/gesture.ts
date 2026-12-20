@@ -10,43 +10,44 @@
  *   NavigationDrawerTokens.kt
  */
 
-import type { Motion, PanEvent } from 'nsh'
-import type { BaseTheme } from '../../foundation/token/material-theme'
+import type { PanEvent } from 'nsh'
+import type { DrawerSlide } from './motion'
 
 import { Keyboard } from 'nsh'
-import {
-  springPresetFrom,
-  springTo,
-  SWIPE_DISMISS_DISTANCE,
-  SWIPE_DISMISS_VELOCITY,
-} from '../../foundation/motion'
+import { SWIPE_DISMISS_DISTANCE, SWIPE_DISMISS_VELOCITY } from '../../foundation/motion'
 
-/** The sheet's pan-end handler bound to the slide's own channel. */
+/** The panel's pan-end handler, bound to the slide's own channel. */
 export function bindDrawerPanDismiss(input: {
-  panel: Motion
+  panel: DrawerSlide
   /** The sheet's width: the dismiss distance is a fraction of it. */
   width: number
-  md: BaseTheme
+  /** Whether the drawer shows: the exit owns the channel once it does not. */
+  open: () => boolean
   onDismiss: () => void
 }): (e: PanEvent) => void {
   // NOTE: the swipe thresholds are engineering approximations (the spec sets no
   // numbers). Only the CLOSING direction can dismiss (a leftward fling or a drag
   // past the distance walks the scrim-tap path); anything less springs back with
-  // the release velocity, and the exit below starts from the channel's current value.
+  // the release velocity. A dismissing fling hands that velocity to the exit, which
+  // then starts from where the channel was released instead of jumping.
   return (e) => {
-    const settle = () =>
-      springTo(input.panel.translateX, 0, {
-        ...springPresetFrom(input.md, 'defaultSpatial'),
-        velocity: e.velocity.x,
-      })
-    if (e.cancelled)
-      return settle()
+    const velocity = Number.isFinite(e.velocity.x)
+      ? e.velocity.x
+      : undefined
+    if (!input.open())
+      return
     const dragged = (e.value?.x ?? 0) < -input.width * SWIPE_DISMISS_DISTANCE
-    if (dragged || e.velocity.x < -SWIPE_DISMISS_VELOCITY) {
+    if (!e.cancelled && (dragged || (velocity ?? 0) < -SWIPE_DISMISS_VELOCITY)) {
+      if (velocity !== undefined)
+        input.panel.fling(velocity)
       Keyboard.dismiss()
       input.onDismiss()
+      // A caller that kept the drawer open (no `onDismiss`, or a refused one) gets the
+      // panel back from where it was released — at rest speed: the fling pointed away.
+      if (input.open())
+        input.panel.settle()
       return
     }
-    settle()
+    void input.panel.settle(velocity)
   }
 }

@@ -12,7 +12,7 @@
  *   {NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  */
 
-import type { ViewStyle } from 'nsh'
+import type { AnimatedNode, ViewStyle } from 'nsh'
 import type { NavigationRailAlignment } from './types'
 
 /** The absolute fill a rail overlay layer sits in. */
@@ -193,5 +193,24 @@ export function navigationRailHeaderSlotBox(expanded: boolean): ViewStyle {
     justifyContent: expanded
       ? 'flex-start'
       : 'center',
+  }
+}
+
+/**
+ * The overlay panel's content column: the header over the scrolling destinations, counter-scaled
+ * to the surface's overshoot stretch (the surface grows from its trailing edge; this shrinks by
+ * the exact reciprocal, so the rows keep their width). It takes the place the Scroll had as the
+ * root's own flex child: `flex: 1` with `minHeight: 0` lets the list shrink.
+ */
+export function navigationRailOverlayContentBox(counterScale: AnimatedNode | number): ViewStyle {
+  return {
+    alignSelf: 'stretch',
+    flex: 1,
+    minHeight: 0,
+    alignItems: 'center',
+    transformOrigin: 'right',
+    transform: [
+      { scaleX: counterScale },
+    ],
   }
 }

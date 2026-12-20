@@ -21,7 +21,7 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { RAIL_PANEL_Z } from './constants'
 import { navigationRailHeader } from './header'
 import { NavigationRailItem } from './item'
-import { navigationRailContainerShape, navigationRailJustifyContent } from './layout'
+import { navigationRailContainerShape, navigationRailJustifyContent, navigationRailOverlayContentBox } from './layout'
 import { createNavigationRailModel } from './model'
 import { NAVIGATION_RAIL_TOKEN_NAME, NAVIGATION_RAIL_TOKENS } from './tokens'
 
@@ -38,11 +38,55 @@ export function NavigationRailSurface(props: NavigationRailSurfaceProps) {
   const md = useMaterialTheme()
   const m = createNavigationRailModel(props, tokens, md)
 
+  // The content column: the header over the scrolling destinations. The overlay's copy sits in
+  // the counter-scale box of the surface's overshoot stretch — a stable element whose STYLE
+  // alone re-binds as the stretch's extent is measured: a conditional CHILD would build the
+  // column again once the panel reports its width, dropping the focus the open pass just placed.
+  // Decided once, here in the body.
+  const content = (
+    <>
+      {navigationRailHeader(m)}
+      {/* Destinations scroll only when a header pushes the last item past the rail
+          (the page keeps them fixed while the body scrolls). minHeight 0 lets the
+          flex child shrink on the web, where the default minimum is the content. */}
+      <Scroll
+        scrollbar={false}
+        style={{
+          alignSelf: 'stretch',
+          flex: 1,
+          minHeight: 0,
+        }}
+        contentStyle={{
+          flexGrow: 1,
+          alignItems: 'stretch',
+          justifyContent: navigationRailJustifyContent(m.alignment),
+          rowGap: m.itemGap(),
+        }}
+      >
+        <Each of={m.rail.items} key={item => item.id}>
+          {(item, index) => (
+            <NavigationRailItem item={item} index={index} model={m} />
+          )}
+        </Each>
+      </Scroll>
+    </>
+  )
+  const column = props.overlay === true
+    ? (
+        <View style={navigationRailOverlayContentBox(props.contentScale?.() ?? 1)}>
+          {content}
+        </View>
+      )
+    : content
+
   return (
     <View
       role="tablist"
       testID={m.rail.testID}
-      onLayout={m.rail.onLayout}
+      onLayout={(e) => {
+        m.rail.onLayout?.(e)
+        props.onPanelLayout?.(e)
+      }}
       class={m.rail.class}
       // No pressable container: a pressable tablist root is ONE accessibility
       // element on iOS and would hide the destinations.
@@ -84,30 +128,9 @@ export function NavigationRailSurface(props: NavigationRailSurfaceProps) {
         m.rail.style,
       ]}
     >
-      {navigationRailHeader(m)}
-      {/* Destinations scroll only when a header pushes the last item past the rail
-          (the page keeps them fixed while the body scrolls). minHeight 0 lets the
-          flex child shrink on the web, where the default minimum is the content. */}
-      <Scroll
-        scrollbar={false}
-        style={{
-          alignSelf: 'stretch',
-          flex: 1,
-          minHeight: 0,
-        }}
-        contentStyle={{
-          flexGrow: 1,
-          alignItems: 'stretch',
-          justifyContent: navigationRailJustifyContent(m.alignment),
-          rowGap: m.itemGap(),
-        }}
-      >
-        <Each of={m.rail.items} key={item => item.id}>
-          {(item, index) => (
-            <NavigationRailItem item={item} index={index} model={m} />
-          )}
-        </Each>
-      </Scroll>
+      {/* The overlay's column is the counter-scaled box above; the inline presentations keep it
+          as the root's own children. */}
+      {column}
     </View>
   )
 }

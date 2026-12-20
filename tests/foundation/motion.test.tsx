@@ -42,6 +42,7 @@ import {
   withDirection,
 } from '../../src'
 import {
+  createOverlayTimeline,
   layoutAnimationAllowed,
   noTransitionWhenReduced,
   springTo,
@@ -287,6 +288,129 @@ describe('reduced motion policy', () => {
   test('layout animations are allowed only when motion is', () => {
     expect(layoutAnimationAllowed(true)).toBe(false)
     expect(layoutAnimationAllowed(false)).toBe(true)
+  })
+})
+
+/**
+ * A hand-driven overlay: the flag flips by hand, each hide starts two axes (the panel's exit,
+ * the scrim's fade) that resolve when the test says, and the timeline's own calls are recorded
+ * in order.
+ */
+function overlayHarness() {
+  const calls: string[] = []
+  let shown = false
+  const pending: Array<(result: { finished: boolean }) => void> = []
+  const timeline = createOverlayTimeline({
+    shown: () => shown,
+    show: () => {
+      calls.push('show')
+    },
+    hide: () => {
+      calls.push('hide')
+      return [0, 1].map(() => new Promise<{ finished: boolean }>((resolve) => {
+        pending.push(resolve)
+      }))
+    },
+    onExited: () => {
+      calls.push('exited')
+    },
+  })
+  /** Resolves the OLDEST unfinished axis with `finished`, then lets the timeline run on. */
+  const settle = async (finished: boolean) => {
+    pending.shift()?.({ finished })
+    for (let turn = 0; turn < 4; turn++)
+      await Promise.resolve()
+  }
+  return {
+    calls,
+    sync: timeline.sync,
+    up: () => {
+      shown = true
+    },
+    down: () => {
+      shown = false
+    },
+    settle,
+  }
+}
+
+describe('overlay timeline (createOverlayTimeline)', () => {
+  test('the first pass with the flag up is the entrance; a pass while it stays up shows again and never hides', () => {
+    const h = overlayHarness()
+    h.up()
+    h.sync()
+    h.sync()
+    expect(h.calls).toEqual(['show', 'show'])
+  })
+
+  test('an exit reports the unmount only once BOTH of its axes finished', async () => {
+    const h = overlayHarness()
+    h.up()
+    h.sync()
+    h.down()
+    h.sync()
+    expect(h.calls).toEqual(['show', 'hide'])
+    // The panel's exit is done; the scrim is still fading: the overlay stays mounted.
+    await h.settle(true)
+    expect(h.calls).toEqual(['show', 'hide'])
+    await h.settle(true)
+    expect(h.calls).toEqual(['show', 'hide', 'exited'])
+  })
+
+  test('a pass over the flag while the exit runs starts no second exit', async () => {
+    const h = overlayHarness()
+    h.up()
+    h.sync()
+    h.down()
+    h.sync()
+    h.sync()
+    await h.settle(true)
+    h.sync()
+    expect(h.calls).toEqual(['show', 'hide'])
+  })
+
+  test('a re-show mid-exit owns the overlay: the stale exit never reports, and the next close is a new exit', async () => {
+    const h = overlayHarness()
+    h.up()
+    h.sync()
+    h.down()
+    h.sync()
+    // The exit is in flight (its axes unfinished) when the overlay is shown again.
+    h.up()
+    h.sync()
+    expect(h.calls).toEqual(['show', 'hide', 'show'])
+    // The interrupted exit's springs report that something else moved them.
+    await h.settle(false)
+    await h.settle(false)
+    expect(h.calls).toEqual(['show', 'hide', 'show'])
+    // Closing again is a new exit, and only that one unmounts.
+    h.down()
+    h.sync()
+    await h.settle(true)
+    await h.settle(true)
+    expect(h.calls).toEqual([
+      'show',
+      'hide',
+      'show',
+      'hide',
+      'exited',
+    ])
+  })
+
+  test('an exit another move interrupted hides AGAIN from where the channels were left, until it finishes', async () => {
+    const h = overlayHarness()
+    h.up()
+    h.sync()
+    h.down()
+    h.sync()
+    // Still closed, but the panel's spring was stopped: the overlay cannot unmount yet.
+    await h.settle(false)
+    await h.settle(true)
+    expect(h.calls).toEqual(['show', 'hide', 'hide'])
+    await h.settle(true)
+    expect(h.calls).toEqual(['show', 'hide', 'hide'])
+    await h.settle(true)
+    expect(h.calls).toEqual(['show', 'hide', 'hide', 'exited'])
   })
 })
 

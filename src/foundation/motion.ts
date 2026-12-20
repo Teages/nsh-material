@@ -168,6 +168,59 @@ export function layoutAnimationAllowed(
   return !reduced
 }
 
+/**
+ * An overlay's show/hide timeline over ONE "shown" flag — the exit bookkeeping every modal
+ * overlay shares (the modal navigation drawer, the dismissible navigation rail). Bind it from an
+ * effect over the flag (`effect(timeline.sync)`); the overlay mounts fresh per open, so the first
+ * pass with the flag up is the entrance.
+ *
+ * - `show` runs on every pass with the flag up: the entrance, or a re-show that retargets the
+ *   panel's one channel and the scrim's one fade from where an exit had them.
+ * - `hide` runs once per close: the panel's exit and the scrim's fade-out, started together. The
+ *   exit ends once every one of them finished; a `{ finished: false }` means something else moved
+ *   that channel. A re-show (a newer pass) owns the overlay then and the stale exit never
+ *   reports; anything else merely interrupted the exit, which hides again from where the channels
+ *   were left. So `onExited` — the unmount — follows only the LATEST, FINISHED exit.
+ */
+export function createOverlayTimeline(input: {
+  /** Whether the overlay shows; `false` runs the exit. */
+  shown: () => boolean
+  /** Shows it: the panel's entrance and the scrim's fade-in. */
+  show: () => void
+  /** Hides it: starts the panel's exit and the scrim's fade-out, each resolving `{ finished }`. */
+  hide: () => Promise<{ finished: boolean }>[]
+  /** Reports the finished exit (the overlay unmounts then). */
+  onExited: () => void
+}): { sync: () => void } {
+  // `exiting` marks an exit in flight; `seq` numbers the shows, so only the LATEST exit unmounts.
+  let exiting = false
+  const seq = { n: 0 }
+  return {
+    sync() {
+      if (input.shown()) {
+        seq.n++
+        exiting = false
+        input.show()
+        return
+      }
+      if (exiting)
+        return
+      exiting = true
+      const s = seq.n
+      void (async () => {
+        for (;;) {
+          const axes = await Promise.all(input.hide())
+          if (s !== seq.n || input.shown())
+            return
+          if (axes.every(axis => axis.finished))
+            break
+        }
+        input.onExited()
+      })()
+    },
+  }
+}
+
 /** The easing type nsh accepts for timings and transitions. */
 type Easing = import('nsh').Easing
 

@@ -12,16 +12,17 @@
  *   NavigationDrawerTokens.kt
  */
 
-import type { JSX } from 'nsh'
+import type { JSX, ViewRef } from 'nsh'
 import type { NavigationDrawerModel } from './model'
 import type { NavigationDrawerTokenContract } from './tokens'
 import type { NavigationDrawerProps } from './types'
 
-import { effect, Scroll, setAccessibilityFocus, Text, View } from 'nsh'
+import { Scroll, Text, View } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { Divider } from '../divider'
 import { NavigationDrawerDestination } from './destination'
+import { bindDrawerOpenFocus } from './focus'
 import {
   navigationDrawerDestinationColumnBox,
   navigationDrawerFooterBox,
@@ -86,8 +87,10 @@ function renderBody(props: NavigationDrawerProps, model: NavigationDrawerModel):
 
 /** The body (the caller's `children` or the destination list) plus the optional headline/header/footer, shared by all variants. */
 export function NavigationDrawerContent(props: NavigationDrawerProps & {
-  /** Modal overlay only: move the screen reader to the first item on mount. */
+  /** Modal overlay only: the open pass moves the focus onto the sheet's first element. */
   focusFirstOnMount?: boolean
+  /** Modal overlay only: the sheet's own container (the open pass's last fallback). */
+  surfaceNode?: () => ViewRef | undefined
 }) {
   const tokens = useCompTokens<NavigationDrawerTokenContract>(
     NAVIGATION_DRAWER_TOKEN_NAME,
@@ -95,23 +98,15 @@ export function NavigationDrawerContent(props: NavigationDrawerProps & {
   )
   const md = useMaterialTheme()
   const model = createNavigationDrawerModel(props, tokens, md)
-  let focusedFirst = false
   /**
-   * accessibility.md §Initial focus: the first navigation item. The overlay mounts fresh
-   * per open, so this pass is the open edge; the target is the roving group's active item.
+   * accessibility.md §Initial focus: the first navigation item — the caller's `initialFocus`
+   * when it names one, the sheet itself when there is none (the caller's `children`).
    */
-  effect(() => {
-    if (!props.focusFirstOnMount || focusedFirst)
-      return
-    // A drawer with no destination (the caller's `children`, or no items) has no first item.
-    const active = model.roving.active()
-    const node = active < 0
-      ? undefined
-      : model.itemNodes[active]
-    if (node === undefined)
-      return
-    focusedFirst = true
-    setAccessibilityFocus(node)
+  bindDrawerOpenFocus({
+    enabled: () => props.focusFirstOnMount === true,
+    initialFocus: () => props.initialFocus,
+    activeItem: model.activeItemNode,
+    surface: () => props.surfaceNode?.(),
   })
   return (
     <>

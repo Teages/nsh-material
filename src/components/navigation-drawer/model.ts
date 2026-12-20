@@ -23,6 +23,7 @@ import type {
   NavigationDrawerProps,
 } from './types'
 
+import { signal } from 'nsh'
 import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 
 export function createNavigationDrawerModel(
@@ -53,6 +54,21 @@ export function createNavigationDrawerModel(
     itemEntries().findIndex(entry => entry.id === item.id)
   /** The row nodes, by item index (the open edge focuses the roving group's active one). */
   const itemNodes: (ViewRef | undefined)[] = []
+  /** Bumped when a row reports its node: the open edge's pass waits for the active row's. */
+  const itemNodesChanged = signal(0)
+  /** A row reports its node. */
+  const reportItemNode = (index: number, node: ViewRef) => {
+    itemNodes[index] = node
+    itemNodesChanged.set(itemNodesChanged() + 1)
+  }
+  /** The active destination's node — the roving group's ONE Tab stop — once its row reported it. */
+  const activeItemNode = () => {
+    itemNodesChanged()
+    const active = roving.active()
+    return active < 0
+      ? undefined
+      : itemNodes[active]
+  }
 
   return {
     props,
@@ -64,6 +80,8 @@ export function createNavigationDrawerModel(
     itemProps: handoff.itemProps,
     itemIndex,
     itemNodes,
+    reportItemNode,
+    activeItemNode,
   }
 }
 

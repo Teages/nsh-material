@@ -10,7 +10,7 @@
  *   NavigationDrawerTokens.kt
  */
 
-import type { Bounds, JSX } from 'nsh'
+import type { Bounds, JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 export type NavigationDrawerVariant = 'modal' | 'standard' | 'dismissible'
@@ -68,8 +68,17 @@ export interface NavigationDrawerProps {
   headline?: string
   /** Slot at the bottom of the drawer (legacy). */
   footer?: JSX.Element
-  /** Modal only: called on the scrim tap, Escape, or a dismissing drag. */
+  /**
+   * Modal only: called on the scrim tap, Escape, the system back, the iOS sheet swipe, or a
+   * dismissing drag. Omitted = every attempt is refused.
+   */
   onDismiss?: () => void
+  /**
+   * Modal only: the element the open pass moves the focus to (a function is read at open; pass a
+   * getter when the node does not exist yet). Default: the destination list's active item; a body
+   * of `children` without it lands the screen reader on the sheet itself.
+   */
+  initialFocus?: ViewRef | (() => ViewRef | undefined)
   /**
    * The drawer's name (androidx's `paneTitle`, default "Navigation menu"). The sheet
    * is a `navigation` region: a `tablist` would become ONE iOS element and hide its items.

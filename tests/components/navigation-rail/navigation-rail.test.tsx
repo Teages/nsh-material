@@ -16,7 +16,8 @@
  * `accessibilityLabel` a destination is spoken by, the badge's composed name
  * (and the zero-count badge that contributes none), the caller header slot and
  * its FAB, the keyboard paths (the group's ONE Tab stop, the arrows, the
- * overlay's initial focus and its focus scope), the `dismissible` gate the
+ * overlay's initial focus, its Tab cycle and its focus scope), the overlay
+ * slide's spring rows (the pinned modal rail spec), the `dismissible` gate the
  * caller opens, the responsive window-size-class switch through a real
  * viewport resize, the alignment's and hitSlop's pure rows, the compile-time
  * override surface, and the roving's disabled skip. Geometry claims use the
@@ -27,22 +28,28 @@
  * orientation branches) are `./navigation-rail-playground.test.tsx`'s.
  */
 
-import type { AnimatedNode } from 'nsh'
+import type { AnimatedNode, AnimatedValue } from 'nsh'
+import type { AccessibilityNode, App } from 'nsh/test'
 import type { NavigationRailTokenContract } from '../../../src/components/navigation-rail/tokens'
+import type { SpringPreset } from '../../../src/foundation/motion'
 import type { ComponentOverrides } from '../../../src/foundation/token/define-theme'
 
 import { expect, open, test } from 'nsh/test'
-import { createThemeSource, lightSys, materialRef } from '../../../src'
+import { createThemeSource, lightSys, materialRef, themeOf } from '../../../src'
 import { navigationRailJustifyContent } from '../../../src/components/navigation-rail'
+import { createRailSlide } from '../../../src/components/navigation-rail/motion'
 import {
   NAVIGATION_RAIL_TOKEN_NAME,
   NAVIGATION_RAIL_TOKENS,
 } from '../../../src/components/navigation-rail/tokens'
+import { springPresetFrom } from '../../../src/foundation/motion'
 import { hitSlopForTarget } from '../../../src/foundation/style'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
+/** The same layers as a reading theme, for the motion rules. */
+const MD = themeOf(BASE)
 
 /** The rail's own definition tree, addressed by the hub namespace. */
 function railTokens() {
@@ -325,4 +332,96 @@ test('modal: the background is not a Tab stop while the overlay is open (macOS)'
   for (let i = 0; i < 8; i++)
     await app.keyboard.press('tab')
   expect(app.texts()).toContain('bg-focus:no')
+})
+
+/** The destination the `rail`'s destination group reports as selected, by its name. */
+function selectedDestination(app: App, rail: string): string | undefined {
+  const walk = (node: AccessibilityNode): string | undefined => {
+    if (node.role === 'tab' && node.selected)
+      return node.name
+    for (const child of node.children) {
+      const found = walk(child)
+      if (found !== undefined)
+        return found
+    }
+    return undefined
+  }
+  const tree = app.accessibility(`id:${rail}`)
+  return tree === null
+    ? undefined
+    : walk(tree)
+}
+
+test('overlay Tab cycle (macOS): the caller\'s header and the destination group wrap into each other, and a re-open takes the open pass again', async () => {
+  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {}, platform: 'macos' })
+  await app.press('id:rh-open')
+  await app.waitFor('id:rh-scrim')
+  // The open pass: the header's FAB (the first interactive item, no menu here).
+  await app.keyboard.press('enter')
+  await app.waitFor('text:header presses:1')
+  // Forward: the destination group is the overlay's next (and last) stop; Enter on it selects.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  await app.waitUntil(() => selectedDestination(app, 'rh') === 'Inbox')
+  expect(app.texts()).toContain('bg-focus:no')
+  // Past the group, Tab wraps to the header; Shift+Tab from the header wraps back to the group.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:header presses:2')
+  await app.keyboard.press('shift+tab')
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitUntil(() => selectedDestination(app, 'rh') === 'Starred')
+  expect(app.texts()).toContain('bg-focus:no')
+  // Closed, then opened again: a fresh overlay, a fresh open pass.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:rh-scrim', { state: 'gone' })
+  await app.press('id:rh-open')
+  await app.waitFor('id:rh-scrim')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:header presses:3')
+})
+
+/** A channel that records what moved it: a `set` lands at once, a `spring` states its row. */
+function recordingChannel() {
+  const moves: Array<{ to: number, set: boolean, spring?: SpringPreset }> = []
+  const channel = {
+    set(to: number) {
+      moves.push({ to, set: true })
+    },
+    spring(to: number, spring: SpringPreset) {
+      moves.push({ to, set: false, spring })
+      return Promise.resolve({ finished: true })
+    },
+  } as unknown as AnimatedValue
+  return { moves, channel }
+}
+
+test('the overlay slide: DefaultSpatial to the dock AND back to the park (the pinned modal rail spec); reduced motion lands at once', async () => {
+  // WideNavigationRail.kt:745 + WideNavigationRailState.kt:166-224: `expand()` and `collapse()`
+  // share one spec, DefaultSpatial — the row is read from the theme, never typed.
+  const { moves, channel } = recordingChannel()
+  const slide = createRailSlide(channel, MD, 360, () => false)
+  await slide.enter()
+  await slide.exit()
+  expect(moves).toEqual([
+    {
+      to: 0,
+      set: false,
+      spring: springPresetFrom(MD, 'defaultSpatial'),
+    },
+    {
+      to: -360,
+      set: false,
+      spring: springPresetFrom(MD, 'defaultSpatial'),
+    },
+  ])
+  const reduced = recordingChannel()
+  const still = createRailSlide(reduced.channel, MD, 360, () => true)
+  await still.enter()
+  await still.exit()
+  expect(reduced.moves).toEqual([
+    { to: 0, set: true },
+    { to: -360, set: true },
+  ])
 })

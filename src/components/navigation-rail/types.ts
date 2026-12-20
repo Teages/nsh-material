@@ -12,7 +12,7 @@
  *   {NavigationRailCollapsed,NavigationRailExpanded,NavigationRailVerticalItem,NavigationRailHorizontalItem}Tokens.kt
  */
 
-import type { Bounds, JSX, ViewRef } from 'nsh'
+import type { AnimatedNode, Bounds, JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 export type NavigationRailVariant = 'collapsed' | 'expanded'
@@ -131,6 +131,14 @@ export interface NavigationRailSurfaceProps {
   modalSurface?: boolean
   /** The overlay presentation (absolute dock above the scrim). */
   overlay?: boolean
-  /** The slide motion's animated style (the overlay's panel enter/exit). */
+  /** The slide motion's animated style: the overlay panel's enter/exit, stretched from its trailing edge. */
   panelStyle?: any
+  /**
+   * The overlay only: the content's counter-scale to the panel's overshoot stretch, read where
+   * the box's style binds (1 while the panel has no width to stretch), so the rows keep their
+   * width while the surface widens.
+   */
+  contentScale?: () => AnimatedNode | number
+  /** Reports the surface's own frame after each layout that changes it (besides the caller's `onLayout`). */
+  onPanelLayout?: (e: { bounds: Bounds }) => void
 }

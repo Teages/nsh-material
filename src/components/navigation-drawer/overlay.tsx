@@ -1,6 +1,6 @@
 /**
  * The modal navigation drawer's overlay: the dismissal scrim and the docked sheet, mounted fresh
- * per open so the panel always animates in, through its exit.
+ * per open so the panel always slides in, through its exit.
  *
  * References:
  * - .agents/skills/material-design/references/components/navigation-drawer/
@@ -10,54 +10,72 @@
  *   NavigationDrawerTokens.kt
  */
 
-import type { JSX } from 'nsh'
+import type { ViewRef } from 'nsh'
 import type { NavigationDrawerTokenContract } from './tokens'
 import type { NavigationDrawerProps } from './types'
 
-import { Keyboard, View } from 'nsh'
+import { signal, View } from 'nsh'
 import { createSpringFade } from '../../foundation/motion'
 import { withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { NavigationDrawerContent } from './content'
 import { navigationDrawerEndRadius } from './data'
 import { bindDrawerPanDismiss } from './gesture'
 import { navigationDrawerEndShape } from './layout'
-import { bindDrawerPanelExit, createDrawerPanelMotion, drawerStretchScale } from './motion'
+import {
+  bindDrawerPanelExit,
+  createDrawerSlide,
+  createDrawerSlideChannel,
+  drawerStretchScale,
+} from './motion'
 import { NAVIGATION_DRAWER_TOKEN_NAME, NAVIGATION_DRAWER_TOKENS } from './tokens'
 
-/** The mounted overlay's props: the drawer's own (content via `children`) plus the unmount report. */
+/** The mounted overlay's props: the drawer's own plus the presenter's phase, dismissal path and the unmount report. */
 export type NavigationDrawerOverlayProps = NavigationDrawerProps & {
-  children?: JSX.Element
+  /** The presenter's one dismissal path (the scrim press takes it here). */
+  dismiss: () => void
+  /** The presentation phase (the presenter's `overlay()`): the modal variant AND open. */
+  shown: boolean
+  /** Reports the finished exit (the overlay unmounts then). */
   onExited: () => void
 }
 
-/** The modal overlay: scrim + docked sheet, mounted fresh per open (so it always animates in). */
+/** The modal overlay: scrim + docked sheet, mounted fresh per open (so it always slides in). */
 export function NavigationDrawerOverlay(props: NavigationDrawerOverlayProps) {
   const tokens = useCompTokens<NavigationDrawerTokenContract>(
     NAVIGATION_DRAWER_TOKEN_NAME,
     NAVIGATION_DRAWER_TOKENS,
   )
-  const open = () => props.open ?? true
+  // The presenter's phase, not the caller's `open` alone: a sheet whose `variant` left "modal"
+  // while it stayed open is no longer shown, and exits like a dismissed one.
+  const shown = () => props.shown
   const w = props.width ?? tokens.container.width()
   const md = useMaterialTheme()
   // One opacity spring (the enter/exit screen pairings snap an opacity).
   const scrim = createSpringFade('defaultEffects', md)
-  const panel = createDrawerPanelMotion(md, w)
+  // The panel's ONE channel: born parked, slid in, dragged and slid out in place (androidx's
+  // anchoredDraggable offset: DefaultSpatial opens, FastEffects closes).
+  const panel = createDrawerSlide(createDrawerSlideChannel(w), md, w)
+  /** The sheet's own node: the open pass's last fallback (a `children` body names no item). */
+  const surfaceNode = signal<ViewRef | undefined>(undefined)
   const panEnd = bindDrawerPanDismiss({
     panel,
     width: w,
-    md,
-    onDismiss: () => props.onDismiss?.(),
+    open: shown,
+    onDismiss: () => props.dismiss(),
   })
 
   bindDrawerPanelExit({
     panel,
     scrim,
-    md,
-    width: w,
-    open,
+    open: shown,
     onExited: () => props.onExited(),
   })
+
+  // The stretch follows the same channel, so the DefaultSpatial overshoot widens the sheet
+  // from its trailing edge instead of uncovering the scrim at the leading one.
+  const stretch = drawerStretchScale(panel.x, w)
 
   return (
     <>
@@ -86,17 +104,22 @@ export function NavigationDrawerOverlay(props: NavigationDrawerOverlayProps) {
           },
           scrim.style,
         ]}
-        onPress={() => {
-          Keyboard.dismiss()
-          props.onDismiss?.()
-        }}
+        onPress={props.dismiss}
       />
       <View
+        ref={node => surfaceNode.set(node)}
         role="navigation"
         accessibilityLabel={props.label ?? 'Navigation menu'}
         testID={props.testID}
-        // Pan bound to the slide's own channel, so a grab mid-slide takes over from there.
-        pan={{ x: panel.translateX }}
+        // The sheet is a named CONTAINER, not a stop: it takes no presses, so neither Tab nor a
+        // press makes it one (a pressable container would be ONE element on iOS and hide the
+        // destinations), and it takes no `focusable` prop: `false` would keep a press inside from
+        // taking the keyboard focus off a field.
+        // Pan bound to the slide's own channel, so a grab mid-slide takes over from there; the
+        // exit owns the channel once the sheet is no longer shown.
+        pan={shown()
+          ? { x: panel.x }
+          : undefined}
         onPanEnd={panEnd}
         class={props.class}
         style={[
@@ -114,13 +137,12 @@ export function NavigationDrawerOverlay(props: NavigationDrawerOverlayProps) {
             ...navigationDrawerEndShape(navigationDrawerEndRadius(md, tokens)),
             overflow: 'hidden',
           },
-          // The motion's channels plus the overshoot stretch.
+          // The slide plus the overshoot stretch, from the trailing edge.
           {
-            opacity: panel.style.opacity,
             transformOrigin: 'right',
             transform: [
-              ...panel.style.transform,
-              { scaleX: drawerStretchScale(panel, w).surface },
+              { translateX: panel.x },
+              { scaleX: stretch.surface },
             ],
           },
           props.style,
@@ -134,11 +156,11 @@ export function NavigationDrawerOverlay(props: NavigationDrawerOverlayProps) {
             flexShrink: 1,
             transformOrigin: 'right',
             transform: [
-              { scaleX: drawerStretchScale(panel, w).content },
+              { scaleX: stretch.content },
             ],
           }}
         >
-          {props.children}
+          <NavigationDrawerContent {...props} focusFirstOnMount surfaceNode={surfaceNode} />
         </View>
       </View>
     </>
