@@ -18,6 +18,7 @@ import { layoutAnimationAllowed } from '../../foundation/motion'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { NavigationDrawerContent } from './content'
 import { NavigationDrawerDock } from './dock'
+import { bindDrawerEscape } from './keys'
 import { drawerDismissibleLayout } from './motion'
 import { NavigationDrawerOverlay } from './overlay'
 
@@ -63,6 +64,7 @@ export function NavigationDrawer(props: NavigationDrawerProps) {
     Keyboard.dismiss()
     props.onDismiss?.()
   }
+  bindDrawerEscape(overlay, dismiss)
 
   return (
     <>

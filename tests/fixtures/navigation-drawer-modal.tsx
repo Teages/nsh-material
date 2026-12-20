@@ -17,7 +17,7 @@
 import type { ViewRef } from 'nsh'
 import type { NavigationDrawerEntry } from '../../src/index'
 import { keymap, mount, signal, Text, View } from 'nsh'
-import { NavigationDrawer } from '../../src/index'
+import { NavigationDrawer, TextField } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 const TEXT = { fontSize: 14, lineHeight: 20, color: '#000000' }
@@ -73,6 +73,8 @@ function NavigationDrawerModalApp() {
   const childrenOpen = signal(false)
   const focusOpen = signal(false)
   const gatedOpen = signal(false)
+  const inputOpen = signal(false)
+  const filter = signal('')
   // The fifth sheet: open the whole time, while its `variant` leaves "modal" and comes back.
   const flipVariant = signal<'modal' | 'dismissible'>('modal')
   const flipOpen = signal(false)
@@ -88,6 +90,8 @@ function NavigationDrawerModalApp() {
     itemsOpen.set(true)
     log('open-items')
   })
+  // The app's earlier global Escape: a showing modal drawer must take the key before it.
+  keymap.bind('escape', () => log('global-escape'), { when: 'always' })
 
   const close = (open: typeof itemsOpen, msg: string) => () => {
     open.set(false)
@@ -149,6 +153,15 @@ function NavigationDrawerModalApp() {
           onPress={() => {
             gatedOpen.set(true)
             log('open-gated')
+          }}
+        />
+        <Row
+          id="dx-input"
+          label="Open form"
+          log={log}
+          onPress={() => {
+            inputOpen.set(true)
+            log('open-input')
           }}
         />
 
@@ -238,6 +251,22 @@ function NavigationDrawerModalApp() {
         onChange={id => log(`picked-${id}`)}
         testID="mg"
       />
+
+      {/* 6 — a `children` body with a form field: Escape with the field focused still dismisses. */}
+      <NavigationDrawer
+        open={inputOpen()}
+        onDismiss={close(inputOpen, 'dismiss-input')}
+        testID="mt"
+      >
+        <View style={{ height: 24 }} />
+        <TextField
+          variant="outlined"
+          label="Filter"
+          value={filter()}
+          onChange={({ value }) => filter.set(value)}
+          testID="mt-field"
+        />
+      </NavigationDrawer>
     </View>
   )
 }

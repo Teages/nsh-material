@@ -14,7 +14,7 @@
 import type { ViewRef } from 'nsh'
 import type { NavigationRailItem } from '../../src/index'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
+import { keymap, mount, Scroll, signal, Text, View } from 'nsh'
 import { Badge, badgeAnnouncement, Fab, NavigationRail } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
@@ -77,6 +77,7 @@ function NavigationRailDemoApp() {
   const disabledOpen = signal(false)
   const disabledPicked = signal('none')
   const bgFocused = signal(false)
+  const globalEscapes = signal(0)
   // The caller-supplied header (row #3): the caller names its own element and
   // hands the rail that ref; the rail orders it menu → header → first item.
   const headerOpen = signal(false)
@@ -119,6 +120,8 @@ function NavigationRailDemoApp() {
     },
   ]
   const responsiveFrame = signal('0x0')
+  // The app's earlier global Escape: a showing modal rail must take the key before it.
+  keymap.bind('escape', () => globalEscapes.update(n => n + 1), { when: 'always' })
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -488,6 +491,9 @@ function NavigationRailDemoApp() {
           {`bg-focus:${bgFocused()
             ? 'yes'
             : 'no'}`}
+        </Text>
+        <Text testID="global-escapes" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+          {`global-escapes:${globalEscapes()}`}
         </Text>
 
         {/* Colors resolver probes (icon/indicator/state ride these, not the

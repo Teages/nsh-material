@@ -160,6 +160,30 @@ test('open pass: a `children` body without `initialFocus` opens onto its first c
 
 // ------------------------------------------------------------------ the close attempts
 
+test('Escape outranks an earlier global binding while the drawer shows, and yields it back after the exit', async () => {
+  const app = await open(FIXTURE, { clock: {}, ...SHEET, platform: 'macos' })
+  await app.press('id:dx-items')
+  await app.waitFor('id:mi-scrim')
+  await app.keyboard.press('escape')
+  await logged(app, 'pressed-dx-items|open-items|dismiss-items')
+  await app.waitFor('id:mi-scrim', { state: 'gone' })
+  // The drawer's binding is gone with the overlay: the app's own Escape fires again.
+  await app.keyboard.press('escape')
+  await logged(app, 'pressed-dx-items|open-items|dismiss-items|global-escape')
+})
+
+test('Escape with a focused form field inside the drawer\'s children dismisses the modal drawer (macOS and Windows)', async () => {
+  for (const platform of ['macos', 'windows'] as const) {
+    const app = await open(FIXTURE, { clock: {}, ...SHEET, platform })
+    await app.press('id:dx-input')
+    await app.waitFor('id:mt-scrim')
+    await app.type('id:mt-field', 'a')
+    await app.keyboard.press('escape')
+    await logged(app, 'pressed-dx-input|open-input|dismiss-input')
+    await app.waitFor('id:mt-scrim', { state: 'gone' })
+  }
+})
+
 test('the system back is the native layer\'s close attempt: it takes onDismiss and the sheet leaves', async () => {
   const app = await open(FIXTURE, { clock: {}, ...SHEET, platform: 'android' })
   await app.press('id:dx-items')

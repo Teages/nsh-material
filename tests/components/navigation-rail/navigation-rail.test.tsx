@@ -376,6 +376,10 @@ test('overlay Tab cycle (macOS): the caller\'s header and the destination group 
   // Closed, then opened again: a fresh overlay, a fresh open pass.
   await app.keyboard.press('escape')
   await app.waitFor('id:rh-scrim', { state: 'gone' })
+  // The overlay took Escape over the app's earlier global binding; once gone, the app's fires.
+  expect(app.texts()).toContain('global-escapes:0')
+  await app.keyboard.press('escape')
+  await app.waitFor('text:global-escapes:1')
   await app.press('id:rh-open')
   await app.waitFor('id:rh-scrim')
   await app.keyboard.press('enter')

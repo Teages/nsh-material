@@ -4,8 +4,9 @@
  *
  * The family is split by layer: `types` (props + unions), `data` (resolvers over the token tree),
  * `layout` (pure placement math), `model`/`item-model` (signals + the reads they combine with),
- * `motion` (the width's layout animation and the overlay panel timeline) and one file per rendered
- * layer (`rail`, `surface`, `overlay`, `header`, `menu`, `item`, `item-horizontal`,
+ * `motion` (the width's layout animation and the overlay panel timeline), `keys` (the
+ * focus-independent Escape binding) and one file per rendered layer (`rail`, `surface`, `overlay`,
+ * `header`, `menu`, `item`, `item-horizontal`,
  * `item-vertical`, `indicator`, `badge`, `icons`). This file preserves the family's public surface.
  *
  * References:

@@ -13,6 +13,7 @@ import type { NavigationRailOrientation, NavigationRailProps } from './types'
 
 import { effect, Keyboard, signal, windowSize } from 'nsh'
 import { ModalSurface } from '../../foundation/modal-surface'
+import { bindRailEscape } from './keys'
 import { NavigationRailOverlay } from './overlay'
 import { NavigationRailSurface } from './surface'
 
@@ -50,6 +51,7 @@ export function NavigationRail(props: NavigationRailProps) {
     Keyboard.dismiss()
     props.onDismiss?.()
   }
+  bindRailEscape(overlay, dismiss)
   const expandedInline = () =>
     responsive
       ? windowClass() === 'expanded'

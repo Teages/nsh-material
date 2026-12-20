@@ -10,7 +10,7 @@
 
 import type { AnimatedColor, SideSheetIcon, SideSheetTokenContract } from '../../src/index'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
+import { keymap, mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS, SideSheet, useCompTokens, withAlpha } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
@@ -79,6 +79,7 @@ function SideSheetDemoApp() {
   const modalOpen = signal(false)
   const blockedOpen = signal(false)
   const backgroundFocused = signal(false)
+  const globalEscapes = signal(0)
   // Runtime leadingIcon toggle on ONE mounted SideSheet (never remounted):
   // undefined → "settings" → undefined. The header onLayout caption makes
   // the reactive 24/16 start-padding shift observable headlessly.
@@ -88,6 +89,8 @@ function SideSheetDemoApp() {
   const events = signal<string[]>([])
   const bump = (id: string) => counts.update(c => ({ ...c, [id]: (c[id] ?? 0) + 1 }))
   const log = (msg: string) => events.update(e => [...e, msg])
+  // The app's earlier global Escape: a showing modal sheet must take the key before it.
+  keymap.bind('escape', () => globalEscapes.update(n => n + 1), { when: 'always' })
 
   return (
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -247,6 +250,9 @@ function SideSheetDemoApp() {
             </Text>
             <Text testID="ss-events" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {events().join('|')}
+            </Text>
+            <Text testID="ss-global-escapes" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`global-escapes:${globalEscapes()}`}
             </Text>
           </View>
 

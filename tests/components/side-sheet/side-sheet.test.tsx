@@ -74,6 +74,10 @@ test('modal: opens above the scrim and dismisses via scrim, Escape and close', a
   await app.keyboard.press('escape')
   await app.waitFor('id:ss-modal-scrim', { state: 'gone' })
   expect(app.texts()).toContain('open|dismiss|open|dismiss')
+  // The sheet took Escape over the app's earlier global binding; once gone, the app's fires.
+  expect(app.texts()).toContain('global-escapes:0')
+  await app.keyboard.press('escape')
+  await app.waitFor('text:global-escapes:1')
 
   // Close icon button.
   await app.press('id:ss-modal-open')

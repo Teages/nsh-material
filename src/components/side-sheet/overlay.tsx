@@ -18,6 +18,7 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { SideSheetContent } from './content'
 import { SideSheetDock } from './dock'
 import { bindSideSheetOpenFocus } from './focus'
+import { bindSideSheetEscape } from './keys'
 import { sideSheetPanelBox } from './layout'
 import { createSideSheetOverlayModel } from './model'
 import { bindSideSheetExit } from './motion'
@@ -31,6 +32,7 @@ export function SideSheetOverlay(props: SideSheetOverlayProps) {
   const model = createSideSheetOverlayModel(props, { tokens, md })
 
   bindSideSheetOpenFocus(model)
+  bindSideSheetEscape(model)
   bindSideSheetExit(model)
 
   return (
