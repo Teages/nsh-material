@@ -1,19 +1,19 @@
 {
-  "version": 2,
   "skills": {
     "material-design": {
-      "source": "Teages/material-docs",
       "commit": "0095b318d9fee8c5179e8123d85a5cf1f1f578cc",
-      "sourceType": "github",
+      "computedHash": "06f100672fc88bf5744aadee8e251df665f12d76e0afd933857c0a1a59af5b4b",
       "skillPath": "skills/material-design/SKILL.md",
-      "computedHash": "06f100672fc88bf5744aadee8e251df665f12d76e0afd933857c0a1a59af5b4b"
+      "source": "Teages/material-docs",
+      "sourceType": "github"
     },
     "material-implementation": {
-      "source": "Teages/material-docs",
       "commit": "35e4ff6b3e37f3d3fc551de87268b18b0a276e91",
-      "sourceType": "github",
+      "computedHash": "2c21d63ff998e5012eba10f77379c87217d5445380ce34d2ee1dd90425259603",
       "skillPath": "skills/material-implementation/SKILL.md",
-      "computedHash": "2c21d63ff998e5012eba10f77379c87217d5445380ce34d2ee1dd90425259603"
+      "source": "Teages/material-docs",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
