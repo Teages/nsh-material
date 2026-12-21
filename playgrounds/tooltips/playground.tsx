@@ -18,7 +18,7 @@
 import type { TooltipCaretPlacement } from 'nsh-material'
 
 import { signal, Text, View } from 'nsh'
-import { Icon, RichTooltip, Tooltip, typeStyleFrom, useMaterialTheme } from 'nsh-material'
+import { Icon, RichTooltip, stateLayerBackground, Tooltip, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, number, text, toggle } from '../kit'
 import { entry } from './entry'
 
@@ -37,7 +37,7 @@ const ACTIONS = ['none', 'undo'] as const
 export const playground = definePlayground(entry, {
   knobs: {
     kind: choice(KINDS, 'plain', { remount: true }),
-    trigger: choice(TRIGGERS, 'longpress'),
+    trigger: choice(TRIGGERS, 'controlled'),
     wrapper: choice(WRAPPERS, 'neutral'),
     caret: choice(CARETS, 'none'),
     open: toggle(false, { remount: true }),
@@ -66,6 +66,18 @@ export const playground = definePlayground(entry, {
         open.set(false)
       ctx.emit('onDismiss')
     }
+    const focusRing = () => {
+      const thickness = md.sys.state.focusIndicator.thickness()
+      const offset = md.sys.state.focusIndicator.outerOffset()
+      if (thickness === null || offset === null)
+        return {}
+      return {
+        outlineWidth: thickness,
+        outlineColor: md.sys.color.secondary(),
+        outlineOffset: offset,
+        outlineStyle: 'solid' as const,
+      }
+    }
     const anchor = (
       <View
         role="button"
@@ -73,6 +85,14 @@ export const playground = definePlayground(entry, {
         style={{
           borderRadius: 9999,
           backgroundColor: md.sys.color.secondaryContainer(),
+        }}
+        focusVisibleStyle={{
+          backgroundColor: stateLayerBackground(
+            md.sys.color.secondaryContainer(),
+            md.sys.color.onSecondaryContainer(),
+            md.sys.state.focus.stateLayerOpacity(),
+          ),
+          ...focusRing(),
         }}
         onPress={controlled()
           ? press

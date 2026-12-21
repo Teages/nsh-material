@@ -18,7 +18,7 @@ test('a controlled tooltip follows the press on its anchor', async () => {
 })
 
 test('a gesture-driven tooltip is revealed by holding the anchor', async () => {
-  const app = await openPlayground('./App.tsx')
+  const app = await openPlayground('./App.tsx', { trigger: 'longpress' })
   await app.longPress('id:subject')
   await app.waitFor('text:Loved it')
 })

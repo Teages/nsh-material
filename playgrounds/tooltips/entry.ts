@@ -95,6 +95,7 @@ export const entry = {
       description: 'The plain tooltip\'s own reveal channel, without a gesture.',
       source: 'catalog',
       knob: 'reveal',
+      set: { trigger: 'longpress' },
     },
   ],
 } satisfies Entry

@@ -1,7 +1,7 @@
 /**
  * The plain tooltip's CLIPPING fixture (`tests/components/tooltip/tooltip.test.tsx`): a caret-less
  * and a caret pill over anchors at the window's top-right corner, inside a box that clips
- * (`overflow: hidden`) — the side sheet's close button's situation (issues/side-sheets.md #4: the
+ * (`overflow: hidden`) — the side sheet's close button's situation (issues/side-sheets.md #2: the
  * dock clips its body, and the close button sits at the trailing edge). The caret-less pill is an
  * Overlay placed against the window: not cut, inside the window. The caret pill keeps its
  * anchor-relative frame inside the box and is cut — the control that proves the box clips and the

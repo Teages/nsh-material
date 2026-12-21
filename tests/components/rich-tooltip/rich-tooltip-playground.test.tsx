@@ -32,9 +32,20 @@ const CARETS = [
 
 const PILL = 'id:subject-anchor-tooltip'
 
-function openTooltips(params: Record<string, unknown> = {}, options: { platform?: 'android' | 'web' | 'macos' } = {}): Promise<App> {
+function openTooltips(params: Record<string, unknown> = {}, options: { height?: number, platform?: 'android' | 'web' | 'macos', width?: number } = {}): Promise<App> {
   return openPlayground('tooltips', { kind: 'rich', ...params }, options)
 }
+
+test('default placement: the caret-less card sits below and to the right of its anchor (bottom-right, web)', async () => {
+  const app = await openTooltips({ trigger: 'controlled', open: true }, { platform: 'web', width: 1200, height: 900 })
+  await app.waitFor(PILL)
+  const pill = app.layout(PILL)!
+  const anchor = app.layout('id:subject')!
+  // The design page's default: the pill's left edge at the parent's right edge, below the parent.
+  expect(pill.x).toBe(anchor.x + anchor.width)
+  expect(pill.y).toBeGreaterThanOrEqual(anchor.y + anchor.height)
+  expect(pill.clipped).toBe(false)
+})
 
 test('both action slots: each fires exactly once and dismisses the tooltip it sits in', async () => {
   const cases = [
@@ -101,7 +112,7 @@ test('controlled trigger: `open` alone shows it, every hide request reports thro
 
 test('autoHideMs: an anchor wrapper\'s tap closes a transient card early, otherwise its window does', async () => {
   // The playground's default wrapper is neutral, and a neutral one takes no tap.
-  const app = await openTooltips({ autoHideMs: 750, wrapper: 'anchor' })
+  const app = await openTooltips({ autoHideMs: 750, wrapper: 'anchor', trigger: 'longpress' })
   await app.longPress('id:subject')
   await app.waitFor(PILL)
   // A tap on the anchor wrapper hides a transient card (the no-action convenience).
@@ -136,8 +147,8 @@ test('platforms: the action fires on android; on web the hover reveals and the p
   await android.waitFor(PILL, { state: 'gone' })
   expect(events(android, 'onAction')).toHaveLength(1)
 
-  // The default knobs: a transient card on a neutral wrapper, which takes no tap.
-  const web = await openTooltips({}, { platform: 'web' })
+  // The gestured transient card on the default neutral wrapper, which takes no tap.
+  const web = await openTooltips({ trigger: 'longpress' }, { platform: 'web' })
   // The hover reveal + the ink's hover-origin tracking must not throw.
   await web.hover('id:subject')
   await web.waitFor(PILL)

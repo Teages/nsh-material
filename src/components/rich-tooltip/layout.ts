@@ -5,6 +5,9 @@
  * References:
  * - .agents/skills/material-design/references/components/tooltips/guidelines.md
  *   §Rich tooltips (bottom-right default, avoid off-screen, 8dp adjustment steps)
+ *
+ * NOTE: the caret-less default below-right is the design page's placement (see ./placement.ts);
+ * the in-anchor caret/leading frame stays anchor-relative by design.
  * - .agents/skills/material-implementation/source/androidx-material3/Tooltip.kt
  */
 

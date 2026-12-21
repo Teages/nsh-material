@@ -29,6 +29,7 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
     <View
       ref={node => m.anchorRef.set(node)}
       testID={m.props.testID}
+      class="relative"
       accessible={m.neutral()
         ? false
         : undefined}
@@ -131,6 +132,22 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
       }
     >
       {m.props.children}
+      {/* The zero-width, full-height strip at the anchor's trailing edge: the caret-less pill's
+          Overlay anchor, so its default position is the parent's bottom-right corner (x at the
+          anchor's right edge, y below its bottom) while still following the anchor's layout. */}
+      <View
+        ref={node => m.cornerRef.set(node)}
+        accessible={false}
+        focusable={false}
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          right: 0,
+          width: 0,
+          pointerEvents: 'none',
+        }}
+      />
     </View>
   )
 }

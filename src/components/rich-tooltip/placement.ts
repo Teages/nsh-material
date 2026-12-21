@@ -1,11 +1,17 @@
 /**
- * The rich tooltip's default placement rule: below the parent, leading edge first, shifted or
- * flipped to stay on screen and snapped to the 8dp grid — the measured form of the Overlay's
- * preference, pure data-in/data-out so the rule is testable without a renderer.
+ * The rich tooltip's default placement rule: below and to the right of the parent (the pill's left
+ * edge at the anchor's trailing edge — the design page's bottom-right corner), shifted to the left
+ * side or flipped above to stay on screen and snapped to the 8dp grid — the measured form of the
+ * Overlay's preference, pure data-in/data-out so the rule is testable without a renderer.
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/guidelines.md
  *   §Rich tooltips (bottom-right default, avoid off-screen, 8dp adjustment steps)
+ * - .agents/skills/material-implementation/source/androidx-material3/Tooltip.kt
+ *   `rememberRichTooltipPositionProvider` (deprecated: prefers above and left-aligned)
+ *
+ * NOTE: the default follows the design page's bottom-right placement, not AndroidX's deprecated
+ * above/left-aligned provider; the flip, slide and snap guards are this family's house rule.
  */
 
 /** A page-space rectangle (the anchor/pill measured frames). */
@@ -33,9 +39,9 @@ export interface RichTooltipPlacementResult {
 }
 
 /**
- * House values: the page asks for the bottom-right default and 8dp adjustment steps but publishes
- * neither the anchor gap nor a window margin — the gap reuses the plain tooltip's 4dp, and the
- * margin plus snap are one 8dp house step.
+ * House values: the page asks for the 8dp adjustment steps but publishes neither the anchor gap
+ * nor a window margin — the gap reuses the plain tooltip's 4dp, and the margin plus snap are one
+ * 8dp house step.
  */
 export const RICH_TOOLTIP_ANCHOR_GAP = 4
 export const RICH_TOOLTIP_WINDOW_MARGIN = 8
@@ -57,9 +63,10 @@ function fitOrSnap(value: number, min: number, max: number): number {
 }
 
 /**
- * Prefers below and the leading edge, shifts to the trailing edge when the leading one would leave
- * the window, flips above only when below cannot fit, and snaps only once off the window. A pill
- * taller than the window takes the roomier side and clamps.
+ * Prefers below and to the right of the parent (the pill's left edge at the anchor's right edge),
+ * shifts to the left side when the right one would leave the window, flips above only when below
+ * cannot fit, and snaps only once off the window. A pill taller than the window takes the roomier
+ * side and clamps.
  */
 export function richTooltipPlacement(
   input: RichTooltipPlacementInput,
@@ -67,12 +74,15 @@ export function richTooltipPlacement(
   const { anchor, pill, window } = input
   const margin = RICH_TOOLTIP_WINDOW_MARGIN
   const maxX = Math.max(margin, window.width - pill.width - margin)
-  const leadingX = anchor.x
-  const trailingX = anchor.x + anchor.width - pill.width
-  const leadingFits = leadingX >= margin && leadingX <= maxX
-  const preferredX = leadingFits
-    ? leadingX
-    : trailingX
+  const rightX = anchor.x + anchor.width
+  const leftX = anchor.x - pill.width
+  const rightFits = rightX >= margin && rightX <= maxX
+  const leftFits = leftX >= margin && leftX <= maxX
+  const preferredX = rightFits
+    ? rightX
+    : leftFits
+      ? leftX
+      : rightX
   const x = fitOrSnap(preferredX, margin, maxX)
 
   const below = anchor.y + anchor.height + RICH_TOOLTIP_ANCHOR_GAP

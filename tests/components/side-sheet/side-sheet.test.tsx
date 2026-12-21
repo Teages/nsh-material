@@ -88,9 +88,9 @@ test('modal: opens above the scrim and dismisses via scrim, Escape and close', a
 })
 
 test('modal open focus: the close button holds it with no tooltip up; the Tab cycle back onto it reveals the tooltip, which auto-hides after the transient', async () => {
-  // issues/side-sheets.md #2: the pill that came with the initial focus held the newest Escape
-  // binding, and the first Escape only dismissed it. The open pass is the library's act, not a
-  // Tab — it reveals nothing; a keyboard focus edge still does.
+  // The pill that came with the initial focus held the newest Escape binding, and the first
+  // Escape only dismissed it. The open pass is the library's act, not a Tab — it reveals nothing;
+  // a keyboard focus edge still does.
   const app = await open('../../fixtures/side-sheet.tsx', {
     platform: 'web',
     clock: {},
@@ -119,7 +119,7 @@ test('modal open focus: the close button holds it with no tooltip up; the Tab cy
 })
 
 test('modal: the close button\'s tooltip is not cut by the dock and stays inside a narrow window (web)', async () => {
-  // issues/side-sheets.md #4: the dock clips its body (`overflow: hidden`) and the close button
+  // issues/side-sheets.md #2: the dock clips its body (`overflow: hidden`) and the close button
   // sits at its trailing edge, where a pill centered above it ran past the window and under the
   // dock's top. The caret-less pill is an Overlay (`components/tooltip/index.tsx`): nothing cuts
   // it, and it slides or flips to stay inside the window.
@@ -145,6 +145,34 @@ test('modal: the close button\'s tooltip is not cut by the dock and stays inside
   expect(pill.x).toBeGreaterThanOrEqual(0)
   expect(pill.x + pill.width).toBeLessThanOrEqual(WIDTH)
   expect(pill.y).toBeGreaterThanOrEqual(0)
+})
+
+test('a11y: the shown close tooltip does not duplicate the close control\'s accessible name (web)', async () => {
+  // issues/side-sheets.md #1: the tooltip text entered the anchor's accessible name and the tree
+  // carried a second Close side sheet node while the pill was up. The pill is hidden from the
+  // accessibility tree and the neutral anchor is out of it, leaving one named close button.
+  const app = await open('../../fixtures/side-sheet.tsx', {
+    platform: 'web',
+    clock: {},
+    width: 900,
+    height: 1400,
+  })
+  await app.press('id:ss-modal-open')
+  await app.waitFor('id:ss-modal-scrim')
+  await app.hover('id:ss-modal-close')
+  await app.waitFor('id:ss-modal-close-tooltip-tooltip')
+  const close = app.accessibility('id:ss-modal-close')
+  expect(close?.role).toBe('button')
+  expect(close?.name).toBe('Close side sheet')
+  expect(app.count('id:ss-modal >> role:button[Close side sheet]')).toBe(1)
+  // Walk the modal tree: no extra role-less node carries the tooltip label.
+  const tree = app.accessibility('id:ss-modal')!
+  const duplicateLabels = (node: typeof tree): number =>
+    (node.role === undefined && (node.label === 'Close side sheet' || node.name === 'Close side sheet')
+      ? 1
+      : 0)
+    + node.children.reduce((total, child) => total + duplicateLabels(child), 0)
+  expect(duplicateLabels(tree)).toBe(0)
 })
 
 test('anatomy: headline, leading icon, close and bottom actions render; disabled actions are inert', async () => {

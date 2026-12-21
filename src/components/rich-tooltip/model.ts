@@ -54,6 +54,8 @@ export function createRichTooltipModel(props: RichTooltipProps) {
   const pillPage = signal<RichTooltipFrame | undefined>(undefined)
   // A signal, not a `let`: the Overlay reads `anchor` from JSX after the first commit.
   const anchorRef = signal<ViewRef | undefined>(undefined)
+  /** The zero-width strip at the anchor's trailing edge the caret-less pill hangs from (bottom-right). */
+  const cornerRef = signal<ViewRef | undefined>(undefined)
   /**
    * What the show edge announces and the anchor's own action is labeled with: the headline and the
    * body, either one alone, or — a `content` body with neither — the caller's `accessibilityLabel`.
@@ -247,6 +249,7 @@ export function createRichTooltipModel(props: RichTooltipProps) {
   return {
     props,
     anchorRef,
+    cornerRef,
     anchorMid,
     anchorPage,
     pillPage,

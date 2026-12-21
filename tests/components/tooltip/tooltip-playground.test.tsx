@@ -14,6 +14,7 @@
 import type { App } from 'nsh/test'
 
 import { expect, test } from 'nsh/test'
+import { TOOLTIP_WINDOW_MARGIN } from '../../../src/components/tooltip'
 import { openPlayground } from '../../playground'
 
 const CARETS = [
@@ -24,7 +25,7 @@ const CARETS = [
   'end',
 ] as const
 
-function openTooltips(params: Record<string, unknown> = {}, options: { platform?: 'android' | 'web' | 'macos' } = {}): Promise<App> {
+function openTooltips(params: Record<string, unknown> = {}, options: { height?: number, platform?: 'android' | 'web' | 'macos', width?: number } = {}): Promise<App> {
   return openPlayground('tooltips', params, options)
 }
 
@@ -72,4 +73,34 @@ test('Escape requests dismissal of a controlled plain tooltip', async () => {
   await app.keyboard.press('escape')
   await app.waitFor('id:subject-anchor-tooltip', { state: 'gone' })
   expect(app.texts()).toContain('onDismiss')
+})
+
+test('a long plain label wraps inside the viewport margin instead of overflowing the window (web)', async () => {
+  const WIDTH = 420
+  const label = 'This is a very long tooltip label that keeps going and going across a narrow viewport'
+  const app = await openTooltips({
+    kind: 'plain',
+    label,
+    open: true,
+    trigger: 'controlled',
+  }, { platform: 'web', width: WIDTH })
+  await app.waitFor('id:subject-anchor-tooltip')
+  const pill = app.layout('id:subject-anchor-tooltip')!
+  expect(pill.clipped).toBe(false)
+  expect(pill.x).toBeGreaterThanOrEqual(TOOLTIP_WINDOW_MARGIN)
+  expect(pill.x + pill.width).toBeLessThanOrEqual(WIDTH - TOOLTIP_WINDOW_MARGIN)
+  // It wrapped onto a second line rather than squeezing into a single clipped row.
+  expect(pill.height).toBeGreaterThan(24)
+})
+
+test('keyboard: the default controlled/neutral anchor is a Tab stop that opens and closes the tooltip', async () => {
+  // bare=1: the subject alone, so the first Tab lands on its inner anchor button.
+  const app = await openTooltips({ bare: '1' }, { platform: 'macos' })
+  const pill = 'id:subject-anchor-tooltip'
+  expect(app.shows(pill)).toBe(false)
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor(pill)
+  await app.keyboard.press('space')
+  await app.waitFor(pill, { state: 'gone' })
 })

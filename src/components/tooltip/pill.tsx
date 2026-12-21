@@ -37,8 +37,9 @@ export function TooltipPill(props: TooltipPillProps) {
     if (props.shown) {
       seq.n++
       pill.fadeIn()
-      // UNIMPLEMENTED(role, nsh): no `tooltip` role exists, so the pill carries the label and the
-      // show edge announces it — with `pointerEvents: "none"` that is the only channel.
+      // UNIMPLEMENTED(role, nsh): no `tooltip` role exists, so the show edge announces the label —
+      // with the pill hidden from the accessibility tree and `pointerEvents: "none"`, that is the
+      // only AT channel and it never adds a second label to the anchor's accessible name.
       announce(props.label)
       return
     }
@@ -53,11 +54,19 @@ export function TooltipPill(props: TooltipPillProps) {
   return (
     <View
       accessibilityLabel={props.label}
+      // The pill is a transient visual surface, never an accessibility stop: a shown tooltip must
+      // not duplicate its anchor's name in the tree (issues/side-sheets.md #1).
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       testID={props.testID
         ? `${props.testID}-tooltip`
         : undefined}
-      // `whitespace-nowrap` (inherited by the label Text) makes the pill's width resolve to the label.
-      class={`${placement().class} whitespace-nowrap`}
+      // A portaled pill takes its width from the Overlay's room: a long label wraps inside the
+      // margin instead of running past the window. The in-anchor caret pill keeps
+      // `whitespace-nowrap` so its width resolves to the label instead of the anchor's width.
+      class={`${placement().class}${props.portaled
+        ? ''
+        : ' whitespace-nowrap'}`}
       style={[
         pill.style,
         placement().style,
@@ -80,8 +89,8 @@ export function TooltipPill(props: TooltipPillProps) {
             />
           )
         : null}
-      {/* Hiding the Text keeps the pill one accessibility stop on Android, where a labelled view
-          and its child Text would otherwise be read twice. */}
+      {/* Hiding the Text keeps Android from reading a labelled view and its child Text twice if the
+          pill is exposed again (the upstream tooltip-role follow-up). */}
       <Text
         accessibilityElementsHidden
         style={[
