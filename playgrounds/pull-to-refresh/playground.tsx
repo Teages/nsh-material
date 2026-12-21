@@ -11,16 +11,16 @@
  */
 
 import { signal, Text, View } from 'nsh'
-import { ContainedLoadingIndicator, PullToRefresh, typeStyleFrom, useMaterialTheme } from 'nsh-material'
+import { PullToRefresh, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, number, toggle } from '../kit'
 import { entry } from './entry'
 
-const INDICATORS = ['default', 'loading', 'custom'] as const
+const INDICATORS = ['expressive', 'baseline', 'custom'] as const
 
 export const playground = definePlayground(entry, {
   knobs: {
     refreshing: toggle(false, { remount: true }),
-    indicator: choice(INDICATORS, 'default'),
+    indicator: choice(INDICATORS, 'expressive'),
     threshold: number(80, { min: 40, max: 160, step: 10 }),
     disabled: toggle(false),
   },
@@ -35,36 +35,37 @@ export const playground = definePlayground(entry, {
             refreshing.set(true)
             ctx.emit('onRefresh')
           }}
-          indicator={props.indicator === 'default'
-            ? undefined
-            : props.indicator === 'loading'
-              ? () => <ContainedLoadingIndicator size={48} />
-              : pull => (
-                <View
-                  style={{
-                    height: 40,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    paddingLeft: 16,
-                    paddingRight: 16,
-                    borderRadius: 20,
-                    backgroundColor: md.sys.color.primaryContainer(),
-                    opacity: pull.interpolate({
-                      inputRange: [0, 80],
-                      outputRange: [0, 1],
-                      extrapolate: 'clamp',
-                    }),
-                  }}
+          indicatorVariant={props.indicator === 'baseline'
+            ? 'baseline'
+            : 'expressive'}
+          indicator={props.indicator === 'custom'
+            ? pull => (
+              <View
+                style={{
+                  height: 40,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingLeft: 16,
+                  paddingRight: 16,
+                  borderRadius: 20,
+                  backgroundColor: md.sys.color.primaryContainer(),
+                  opacity: pull.interpolate({
+                    inputRange: [0, props.threshold],
+                    outputRange: [0, 1],
+                    extrapolate: 'clamp',
+                  }),
+                }}
+              >
+                <Text style={{
+                  ...typeStyleFrom(md, 'labelLarge'),
+                  color: md.sys.color.onPrimaryContainer(),
+                }}
                 >
-                  <Text style={{
-                    ...typeStyleFrom(md, 'labelLarge'),
-                    color: md.sys.color.onPrimaryContainer(),
-                  }}
-                  >
-                    Pull to refresh
-                  </Text>
-                </View>
-              )}
+                  Pull to refresh
+                </Text>
+              </View>
+            )
+            : undefined}
           threshold={props.threshold}
           disabled={props.disabled}
           testID={ctx.testID}

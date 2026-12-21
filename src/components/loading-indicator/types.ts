@@ -9,6 +9,7 @@
  *   LoadingIndicatorTokens.kt
  */
 
+import type { AnimatedNode } from 'nsh'
 import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
 export interface LoadingIndicatorProps {
@@ -16,8 +17,8 @@ export interface LoadingIndicatorProps {
   size?: number
   /** Fill colour; defaults to the theme's `primary`. Canvas paint, so an animated colour binds. */
   color?: AnimatedColor
-  /** Determinate progress 0..1 (clamped, NaN reports 0); omit for the morph loop. */
-  progress?: number
+  /** Determinate progress 0..1 (clamped, NaN reports 0), or a native animated node the canvas morphs with on the UI thread; omit for the morph loop. */
+  progress?: number | AnimatedNode
   testID?: string
   /** Announced name (default "Loading"); describe the purpose, not the component. */
   accessibilityLabel?: string
@@ -35,8 +36,8 @@ export interface ContainedLoadingIndicatorProps {
   color?: AnimatedColor
   /** Container fill; defaults to the theme's `primaryContainer`. */
   containerColor?: string
-  /** Determinate progress 0..1 (clamped); omit for the morph loop. */
-  progress?: number
+  /** Determinate progress 0..1 (clamped), or a native animated node the canvas morphs with on the UI thread; omit for the morph loop. */
+  progress?: number | AnimatedNode
   testID?: string
   /** Announced name (default "Loading"); role and label ride the container. */
   accessibilityLabel?: string
