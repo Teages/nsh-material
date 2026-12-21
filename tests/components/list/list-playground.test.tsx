@@ -25,7 +25,7 @@ const VARIANTS = ['standard', 'segmented', 'baseline'] as const
 const MODES = ['none', 'single', 'multiple'] as const
 const DIRECTIONS = ['either', 'starttoend', 'endtostart'] as const
 
-function openLists(params: Record<string, unknown> = {}, options: { platform?: 'android' | 'web' | 'macos' } = {}): Promise<App> {
+function openLists(params: Record<string, unknown> = {}, options: { platform?: 'android' | 'web' | 'macos', width?: number, height?: number } = {}): Promise<App> {
   return openPlayground('lists', params, options)
 }
 
@@ -94,6 +94,31 @@ test('long press: the row reports the long press and never the press with it', a
   await app.press('id:subject-standard')
   expect(reported(app, 'onPress')).toEqual(['standard'])
   expect(reported(app, 'onLongPress')).toEqual([...VARIANTS])
+})
+
+test('selection: the other rows press, toggle and join the roving arrow walk', async () => {
+  const pointer = await openLists({ view: 'props', selectionMode: 'single', selected: true })
+  expect(pointer.accessibility('id:subject-starred')?.role).toBe('radio')
+  expect(pointer.accessibility('id:subject-archive')?.role).toBe('radio')
+  await pointer.press('id:subject-starred')
+  expect(pointer.accessibility('id:subject-starred')?.checked).toBe('true')
+  // Single selection: selecting Starred clears the previously selected first row.
+  expect(pointer.accessibility('id:subject')?.checked).toBe('false')
+
+  const arrows = await openLists({ view: 'props', bare: '1', selectionMode: 'single' }, { platform: 'macos' })
+  await arrows.keyboard.press('tab')
+  await arrows.keyboard.press('down')
+  await arrows.keyboard.press('space')
+  expect(arrows.accessibility('id:subject-starred')?.checked).toBe('true')
+})
+
+test('trailing text at a narrow width keeps the headline single-line and the two-line row height', async () => {
+  const app = await openLists({ view: 'trailing-text' }, { width: 420 })
+  for (const slug of ['9-41', 'yesterday']) {
+    const row = app.layout(`id:subject-${slug}`)
+    expect(row).not.toBeNull()
+    expect(Math.abs(row!.height - 72)).toBeLessThan(0.5)
+  }
 })
 
 test('multi-action: the row leaves the tree and its primary and each action are their own button', async () => {

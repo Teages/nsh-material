@@ -42,8 +42,10 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
         : undefined}
       onPress={m.props.disabled || m.props.onPress === undefined
         ? undefined
-        : m.ripple.wrapOnPress(m.props.onPress)}
-      onLongPress={m.props.onLongPress}
+        : m.onPress}
+      onLongPress={m.props.onLongPress === undefined
+        ? undefined
+        : m.onLongPress}
       onFocus={() => {
         m.focused.set(true)
         m.list?.enter()
@@ -57,11 +59,11 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
           m.list?.leave(index)
       }}
       onTouchStart={(e) => {
-        if (!m.props.disabled)
+        if (!m.props.disabled && !m.dragCancelled())
           m.ripple.touchProps.onTouchStart(e)
       }}
       onPressDown={(e) => {
-        if (!m.props.disabled) {
+        if (!m.props.disabled && !m.dragCancelled()) {
           m.pressed.set(true)
           m.ripple.touchProps.onPressDown(e)
         }

@@ -53,6 +53,45 @@ test('selection containers: a single-select list is a named radiogroup, a multi-
   expect(app.count('role:group[Choose extras]')).toBe(1)
 })
 
+test('selection: a row without a press gets no radio role and no Tab stop', async () => {
+  const app = await open('../../fixtures/list-selection.tsx', { clock: {}, platform: 'macos' })
+  // The row has no activation handler, so it must not advertise a radio it cannot activate.
+  expect(app.accessibility('id:sel-nopress')?.role).toBeUndefined()
+  // Tab skips it and lands on the next pressable control.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:picked: after')
+})
+
+test('swipe background: content sits on the reveal side and centers vertically', async () => {
+  const app = await open('../../fixtures/list.tsx', { clock: {}, platform: 'web' })
+  const tokens = componentTokenTree(LIST_TOKENS, BASE, LIST_TOKEN_NAME)
+  // Default direction 'either' reveals the end side (right) on a leftward swipe.
+  const endRow = app.layout('id:sw-alpha')!
+  const endBg = app.layout('id:sw-bg-alpha')!
+  expect(Math.abs(endBg.x + endBg.width - (endRow.x + endRow.width - tokens.listItem.trailingSpace()))).toBeLessThan(1)
+  expect(Math.abs(endBg.y + endBg.height / 2 - (endRow.y + endRow.height / 2))).toBeLessThan(1)
+  // startToEnd anchors the background to the leading side (left).
+  const startRow = app.layout('id:sw-locked')!
+  const startBg = app.layout('id:sw-bg-locked')!
+  expect(Math.abs(startBg.x - (startRow.x + tokens.listItem.leadingSpace()))).toBeLessThan(1)
+  expect(Math.abs(startBg.y + startBg.height / 2 - (startRow.y + startRow.height / 2))).toBeLessThan(1)
+})
+
+test('swipe: a slow horizontal drag below the pan threshold cancels the row long press and press', async () => {
+  const app = await open('../../fixtures/list-swipe-press.tsx', { clock: {}, platform: 'web' })
+  // A short horizontal move (under the 10pt pan gate) held past the 500ms long-press delay:
+  // the swipe already began, so neither onLongPress nor onPress fires.
+  await app.dragAndHold('id:sp-row', { x: -6 }, { hold: 0 })
+  await app.wait(600)
+  await app.drop()
+  await app.clock!.runFor(800)
+  expect(app.texts()).toContain('log: none')
+  // A stationary long press still reports after the gesture ended.
+  await app.longPress('id:sp-row')
+  expect(app.texts()).toContain('log: longpress')
+})
+
 test('keyboard: one Tab stop, arrows walk the rows, wrap and skip disabled ones', async () => {
   const app = await open('../../fixtures/list.tsx', { clock: {}, platform: 'macos' })
   // The roving list is the fixture's first pressable group: Tab reaches ONE

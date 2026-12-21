@@ -39,7 +39,7 @@ export interface ListProps {
   children?: JSX.Element
   /** Visual style: `"standard"` (default), `"segmented"` (2dp row gaps) or `"baseline"` (square rows). */
   variant?: 'standard' | 'segmented' | 'baseline'
-  /** `"single"` makes each row a radio in a `radiogroup`, `"multiple"` a checkbox in a named group. */
+  /** `"single"` makes each pressable row a radio in a `radiogroup`, `"multiple"` a checkbox in a named group. */
   selectionMode?: ListSelectionMode
   /**
    * The container's accessible name (e.g. "Choose a bread"). PLATFORM LIMIT(iOS):

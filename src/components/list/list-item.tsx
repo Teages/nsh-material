@@ -18,7 +18,7 @@ import { View } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { listFocusIndicator } from './colors'
-import { listContext } from './context'
+import { listContext, swipePressContext } from './context'
 import { listItemHeight, shapeTransition } from './data'
 import { ListItemBody } from './item-body'
 import { ListItemMultiBody } from './item-multi-body'
@@ -34,7 +34,8 @@ export function ListItem(props: ListItemProps) {
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
   // The list's shared contract; a standalone row gets `undefined` and keeps its own behavior.
   const list = listContext()
-  const m = createListItemModel(props, { tokens, md, list })
+  const swipePress = swipePressContext()
+  const m = createListItemModel(props, { tokens, md, list, swipePress })
 
   return (
     <View
@@ -47,10 +48,10 @@ export function ListItem(props: ListItemProps) {
       disabled={m.props.disabled}
       onPress={m.multiAction() || m.props.disabled || m.props.onPress === undefined
         ? undefined
-        : m.ripple.wrapOnPress(m.props.onPress)}
-      onLongPress={m.multiAction()
+        : m.onPress}
+      onLongPress={m.multiAction() || m.props.onLongPress === undefined
         ? undefined
-        : m.props.onLongPress}
+        : m.onLongPress}
       accessibilityLabel={m.multiAction()
         ? undefined
         : m.accessibilityName()}
@@ -65,7 +66,7 @@ export function ListItem(props: ListItemProps) {
       ref={m.onRef}
       onTouchStart={m.keyRow() && !m.multiAction()
         ? (e) => {
-            if (!m.props.disabled)
+            if (!m.props.disabled && !m.dragCancelled())
               m.ripple.touchProps.onTouchStart(e)
           }
         : undefined}
@@ -94,7 +95,7 @@ export function ListItem(props: ListItemProps) {
       }}
       onPressDown={m.keyRow() && !m.multiAction()
         ? (e) => {
-            if (!m.props.disabled) {
+            if (!m.props.disabled && !m.dragCancelled()) {
               m.pressed.set(true)
               m.ripple.touchProps.onPressDown(e)
             }

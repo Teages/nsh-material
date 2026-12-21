@@ -37,7 +37,11 @@ export function renderItemContent(m: ListItemModel): JSX.Element {
         </If>
         <Text style={[
           m.tokens.listItem.labelText.type(),
-          { color: m.colors().headline },
+          {
+            color: m.colors().headline,
+            numberOfLines: 1,
+            textOverflow: 'ellipsis',
+          },
         ]}
         >
           {m.props.headline}

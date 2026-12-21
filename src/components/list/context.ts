@@ -34,3 +34,11 @@ export interface ListContextValue {
 }
 
 export const listContext = context<ListContextValue | undefined>(undefined)
+
+/** The horizontal swipe around a row: once it begins, the row cancels its pending press and long press. */
+export interface SwipePressContextValue {
+  /** A horizontally dominant move has begun (before or at the pan claim). */
+  pressingCancelled: () => boolean
+}
+
+export const swipePressContext = context<SwipePressContextValue | undefined>(undefined)

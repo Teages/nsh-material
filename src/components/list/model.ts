@@ -15,11 +15,11 @@
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
-import type { ListContextValue } from './context'
+import type { ListContextValue, SwipePressContextValue } from './context'
 import type { ListTokenContract } from './tokens'
 import type { ListItemProps } from './types'
 
-import { computed, signal } from 'nsh'
+import { computed, effect, signal } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { listItemColors } from './colors'
@@ -32,11 +32,12 @@ export function createListItemModel(
     tokens: ComponentTokenTree<ListTokenContract>
     md: BaseTheme
     list: ListContextValue | undefined
+    swipePress: SwipePressContextValue | undefined
   },
 ) {
   // nsh looks a context up once: the caller binds `tokens`/`md`/`list` in the component body, so
   // the model takes them as arguments rather than looking anything up itself.
-  const { tokens, md, list } = deps
+  const { tokens, md, list, swipePress } = deps
   const ripple = createRipple()
   /** The selection model the container declares: rows become radios or checkboxes. */
   const selectionMode = () => list?.selectionMode()
@@ -64,6 +65,28 @@ export function createListItemModel(
             ? 'hover'
             : 'rest'
   const interactive = () => props.onPress != null && !props.disabled
+  /** A horizontal swipe around the row has begun: the row's press and long press are cancelled. */
+  const dragCancelled = () => swipePress?.pressingCancelled() === true
+  // A press that the swipe took over ends its ink and pressed state at once, not on release.
+  effect(() => {
+    if (!dragCancelled() || !pressed())
+      return
+    pressed.set(false)
+    ripple.touchProps.onPressUp()
+  })
+  /** The row's press, once the swipe has not cancelled it. */
+  const wrappedPress = ripple.wrapOnPress((e) => {
+    props.onPress?.(e)
+  })
+  const onPress = (e: Parameters<typeof wrappedPress>[0]) => {
+    if (!dragCancelled())
+      wrappedPress(e)
+  }
+  /** The row's long press, cancelled once the swipe has claimed the gesture. */
+  const onLongPress = (e?: Parameters<NonNullable<ListItemProps['onLongPress']>>[0]) => {
+    if (!dragCancelled())
+      props.onLongPress?.(e)
+  }
   /** The dragged state: caller-driven and BASELINE-ONLY; a disabled row is never dragged. */
   const dragged = () => baseline() && props.dragged === true && props.disabled !== true
   const colors = computed(() =>
@@ -138,33 +161,36 @@ export function createListItemModel(
 
   const roving = createListItemRoving(props, list, { multiAction, interactive })
 
+  /** A pressable row in a selection model is the radio/checkbox; no press means no selection role. */
+  const selectable = () => selectionMode() !== undefined && props.onPress != null
   /**
-   * The row's own role: the selection model's radio/checkbox, else a button. A
-   * row with no press is `none` so a host that treats every press-listener as a
-   * button does not put it in the tab order.
+   * The row's own role: the selection model's radio/checkbox on a pressable row,
+   * else a button for a press or long-press listener; a row with neither is
+   * `none` so it gets no selection role or tab stop it cannot activate.
    */
   const rowRole = () => {
-    if (selectionMode() === 'single')
-      return 'radio'
-    if (selectionMode() === 'multiple')
-      return 'checkbox'
+    if (selectable()) {
+      return selectionMode() === 'single'
+        ? 'radio'
+        : 'checkbox'
+    }
     return props.onPress != null || props.onLongPress != null
       ? 'button'
       : 'none'
   }
-  /** A row the keyboard should be able to land on (press, long-press, or selection). */
+  /** A row the keyboard should be able to land on (pressable or long-pressable). */
   const keyRow = () =>
-    props.onPress != null || props.onLongPress != null || selectionMode() !== undefined
+    props.onPress != null || props.onLongPress != null
   /** The row's state: CHECKED in a selection model, else the plain button states. */
-  const rowState = () => (selectionMode() === undefined
+  const rowState = () => (selectable()
     ? {
+        checked: props.selected ?? false,
+        disabled: props.disabled,
+      }
+    : {
         selected: props.selected ?? false,
         disabled: props.disabled,
         expanded: props.expanded,
-      }
-    : {
-        checked: props.selected ?? false,
-        disabled: props.disabled,
       })
 
   return {
@@ -180,6 +206,9 @@ export function createListItemModel(
     multiAction,
     interaction,
     interactive,
+    dragCancelled,
+    onPress,
+    onLongPress,
     dragged,
     colors,
     lines,

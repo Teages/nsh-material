@@ -50,8 +50,24 @@ function DismissBackground() {
 }
 
 /** A plain row of the list the driven row sits in; it shows the grouping, not the knobs. */
-function RestRow(props: { headline: string, leading: IconName }) {
-  return <ListItem headline={props.headline} leading={props.leading} />
+function renderRestRow(props: {
+  headline: string
+  leading: IconName
+  testID?: string
+  selected?: boolean
+  onPress?: () => void
+  style?: any
+}) {
+  return (
+    <ListItem
+      headline={props.headline}
+      leading={props.leading}
+      selected={props.selected}
+      onPress={props.onPress}
+      testID={props.testID}
+      style={props.style}
+    />
+  )
 }
 
 export const playground = definePlayground(entry, {
@@ -84,6 +100,32 @@ export const playground = definePlayground(entry, {
     const trailing = (): IconName | undefined => props.trailing === 'none'
       ? undefined
       : props.trailing
+    const selectionMode = (): 'single' | 'multiple' | undefined => props.selectionMode === 'none'
+      ? undefined
+      : props.selectionMode
+    // The dragged-row example is the baseline set's first row: its level-4 shadow needs the list
+    // to let it paint past the top edge, so that one list drops `overflow-hidden` and the first and
+    // last rows round their own outer corners to keep the container shape.
+    const unclipped = () =>
+      props.component === 'item'
+      && props.variant === 'baseline'
+      && props.dragged
+      && !props.disabled
+    const restSelected = signal<Record<string, boolean>>({})
+    const isRestSelected = (headline: string) => restSelected()[headline] === true
+    const toggleRest = (headline: string) => {
+      if (selectionMode() === 'single') {
+        const next = !isRestSelected(headline)
+        restSelected.set(next
+          ? { [headline]: true }
+          : {})
+        selected.set(false)
+      }
+      else {
+        restSelected.update(all => ({ ...all, [headline]: !all[headline] }))
+      }
+      ctx.emit('onPress', headline)
+    }
     const actions = (): ListItemAction[] | undefined => props.actions === 'none'
       ? undefined
       : [
@@ -98,7 +140,7 @@ export const playground = definePlayground(entry, {
             onPress: () => ctx.emit('onAction', 'Delete'),
           },
         ]
-    const row = (testID: string) => (
+    const row = (testID: string, style?: any) => (
       <ListItem
         headline={props.headline}
         supporting={props.supporting === ''
@@ -118,20 +160,23 @@ export const playground = definePlayground(entry, {
         dragged={props.dragged}
         onPress={() => {
           selected.set(!selected())
+          if (selectionMode() === 'single')
+            restSelected.set({})
           ctx.emit('onPress')
         }}
         onLongPress={() => ctx.emit('onLongPress')}
         testID={testID}
+        style={style}
       />
     )
     return (
       <View class="w-full">
         <List
           variant={props.variant}
-          selectionMode={props.selectionMode === 'none'
+          selectionMode={selectionMode()}
+          class={unclipped()
             ? undefined
-            : props.selectionMode}
-          class="overflow-hidden"
+            : 'overflow-hidden'}
           style={{
             borderWidth: 1,
             borderColor: md.sys.color.outlineVariant(),
@@ -141,9 +186,36 @@ export const playground = definePlayground(entry, {
           <If when={props.component === 'item'}>
             {() => (
               <>
-                {row(ctx.testID)}
-                <RestRow headline="Starred" leading="star" />
-                <RestRow headline="Archive" leading="download" />
+                {row(ctx.testID, unclipped()
+                  ? {
+                      borderTopLeftRadius: 16,
+                      borderTopRightRadius: 16,
+                    }
+                  : undefined)}
+                {renderRestRow({
+                  headline: 'Starred',
+                  leading: 'star',
+                  testID: `${ctx.testID}-starred`,
+                  selected: isRestSelected('Starred'),
+                  onPress: selectionMode() === undefined
+                    ? undefined
+                    : () => toggleRest('Starred'),
+                })}
+                {renderRestRow({
+                  headline: 'Archive',
+                  leading: 'download',
+                  testID: `${ctx.testID}-archive`,
+                  selected: isRestSelected('Archive'),
+                  onPress: selectionMode() === undefined
+                    ? undefined
+                    : () => toggleRest('Archive'),
+                  style: unclipped()
+                    ? {
+                        borderBottomLeftRadius: 16,
+                        borderBottomRightRadius: 16,
+                      }
+                    : undefined,
+                })}
               </>
             )}
           </If>
@@ -174,7 +246,15 @@ export const playground = definePlayground(entry, {
                     testID={`${ctx.testID}-movies`}
                   />
                 </ListExpandGroup>
-                <RestRow headline="Pictures" leading="image" />
+                {renderRestRow({
+                  headline: 'Pictures',
+                  leading: 'image',
+                  testID: `${ctx.testID}-pictures`,
+                  selected: isRestSelected('Pictures'),
+                  onPress: selectionMode() === undefined
+                    ? undefined
+                    : () => toggleRest('Pictures'),
+                })}
               </>
             )}
           </If>

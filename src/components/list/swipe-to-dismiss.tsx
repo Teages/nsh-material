@@ -13,11 +13,12 @@
 import type { ListTokenContract } from './tokens'
 import type { SwipeDismissDirection, SwipeToDismissProps } from './types'
 
-import { createAnimatedValue, effect, PanResponder, signal, View } from 'nsh'
+import { cleanup, createAnimatedValue, effect, PanResponder, signal, View } from 'nsh'
 import { springTo } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom, springConfigFrom } from '../../foundation/token/read'
+import { swipePressContext } from './context'
 import { createSwipeSettle } from './swipe-settle'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
 
@@ -36,6 +37,12 @@ export const SWIPE_VELOCITY_STALE_MS = 100
  * across fails it (engineering values: the spec publishes none).
  */
 const PAN_ACTIVATION = { activeOffsetX: 10, failOffsetY: 16 }
+/**
+ * A horizontally dominant move this far cancels the row's pending press/long press even before
+ * the 10pt pan gate activates: the swipe is already the gesture being made, so a slow drag is not
+ * a long press.
+ */
+const SWIPE_PRESS_CANCEL_SLOP = 4
 
 export function SwipeToDismiss(props: SwipeToDismissProps) {
   const md = useMaterialTheme()
@@ -43,6 +50,27 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
   const x = createAnimatedValue(0)
   props.offsetRef?.(() => x.getValue())
+  // The row's press/long press is cancelled as soon as the touch is a horizontal swipe, before
+  // the pan gate claims it (a slow drag otherwise reaches the long-press delay first).
+  const pressingCancelled = signal(false)
+  let touchStart: { x: number, y: number } | null = null
+  let pressResetTimer: ReturnType<typeof setTimeout> | undefined
+  const clearPressReset = () => {
+    if (pressResetTimer !== undefined) {
+      clearTimeout(pressResetTimer)
+      pressResetTimer = undefined
+    }
+  }
+  cleanup(clearPressReset)
+  const endTouch = () => {
+    touchStart = null
+    clearPressReset()
+    // The press events of this gesture follow its touch end in the same turn; reset after them.
+    pressResetTimer = setTimeout(() => {
+      pressResetTimer = undefined
+      pressingCancelled.set(false)
+    }, 0)
+  }
   const width = signal(0)
   // One settle at a time, and only the spring that lands reports the dismissal (./swipe-settle).
   // defaultSpatial, not fastSpatial: the settle is a NAVIGATION-grade motion, not a press
@@ -137,6 +165,8 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       ended = false
       dragX = 0
       lastMoveAt = Date.now()
+      if (!props.disabled)
+        pressingCancelled.set(true)
       if (settle.isSettling())
         reset()
     },
@@ -172,53 +202,82 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
     },
   })
   return (
-    <View
-      testID={props.testID}
-      // The panHandlers ride the component ROOT — the view a drag NAMES.
-      panActivation={{
-        ...PAN_ACTIVATION,
-        ...props.panActivation,
-      }}
-      {...responder.panHandlers}
-      // The background shares the row's rest frame (the row's own shape still morphs on press).
-      style={{
-        width: '100%',
-        borderRadius: cornerRadiusFrom(md, tokens.listItem.container.expressive.shape(), 0),
-        overflow: 'hidden',
-      }}
-      onLayout={({ bounds: b }) => width.set(b.size.width)}
+    <swipePressContext.Provider value={{
+      pressingCancelled: () => pressingCancelled(),
+    }}
     >
-      <If when={props.background != null}>
-        <View
-          style={{
-            pointerEvents: 'none',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            alignItems: 'center',
-            // The reveal side follows the dismissal: swiping toward the end (positive x)
-            // exposes the leading side, and vice versa.
-            justifyContent:
-              (props.direction ?? 'either') === 'startToEnd'
-                ? 'flex-start'
-                : 'flex-end',
-            paddingLeft: tokens.listItem.leadingSpace(),
-            paddingRight: tokens.listItem.trailingSpace(),
-          }}
-        >
-          {props.background}
-        </View>
-      </If>
-      <View style={{
-        transform: [
-          { translateX: x },
-        ],
-      }}
+      <View
+        testID={props.testID}
+        // The panHandlers ride the component ROOT — the view a drag NAMES.
+        panActivation={{
+          ...PAN_ACTIVATION,
+          ...props.panActivation,
+        }}
+        {...responder.panHandlers}
+        onTouchStartCapture={(e) => {
+          if (touchStart !== null)
+            return
+          clearPressReset()
+          touchStart = { x: e.pageX, y: e.pageY }
+          pressingCancelled.set(false)
+        }}
+        onTouchMoveCapture={(e) => {
+          if (props.disabled || touchStart === null)
+            return
+          const dx = e.pageX - touchStart.x
+          const dy = e.pageY - touchStart.y
+          if (!pressingCancelled() && Math.abs(dx) >= SWIPE_PRESS_CANCEL_SLOP && Math.abs(dx) > Math.abs(dy))
+            pressingCancelled.set(true)
+        }}
+        onTouchEndCapture={(e) => {
+          if (e.touches.length === 0)
+            endTouch()
+        }}
+        onTouchCancelCapture={(e) => {
+          if (e.touches.length === 0)
+            endTouch()
+        }}
+        // The background shares the row's rest frame (the row's own shape still morphs on press).
+        style={{
+          width: '100%',
+          borderRadius: cornerRadiusFrom(md, tokens.listItem.container.expressive.shape(), 0),
+          overflow: 'hidden',
+        }}
+        onLayout={({ bounds: b }) => width.set(b.size.width)}
       >
-        {props.children}
+        <If when={props.background != null}>
+          <View
+            style={{
+              pointerEvents: 'none',
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              flexDirection: 'row',
+              alignItems: 'center',
+              // The reveal side follows the dismissal: swiping toward the end (positive x)
+              // exposes the leading side, and vice versa.
+              justifyContent:
+                (props.direction ?? 'either') === 'startToEnd'
+                  ? 'flex-start'
+                  : 'flex-end',
+              paddingLeft: tokens.listItem.leadingSpace(),
+              paddingRight: tokens.listItem.trailingSpace(),
+            }}
+          >
+            {props.background}
+          </View>
+        </If>
+        <View style={{
+          transform: [
+            { translateX: x },
+          ],
+        }}
+        >
+          {props.children}
+        </View>
       </View>
-    </View>
+    </swipePressContext.Provider>
   )
 }
