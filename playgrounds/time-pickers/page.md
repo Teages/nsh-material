@@ -1,9 +1,13 @@
 The dial picker has a display row and a 256dp clock face. The 24-hour face has
 an outer 1–12 ring and an inner 13–23 ring; the 12-hour face has one ring and
-an AM/PM column. Picking an hour advances to the minute phase by default
-(`autoSwitchToMinute`); pressing the display fields moves the phase back.
-`layout` places the display column beside the face (`horizontal`), above it
-(`vertical`), or by the window's shape (`auto`).
+an AM/PM pair. Picking an hour advances to the minute phase by default
+(`autoSwitchToMinute`); activating a display field — a press, or Enter or
+Space on the focused one — moves the phase to it. The display fields are
+toggles, not text inputs: they switch the dial between hours and minutes and
+never take a keystroke (typing a time is the input picker's). The AM/PM pair
+is a radio group whose halves carry no outline. `layout` places the display
+column beside the face (`horizontal`), above it (`vertical`), or by the
+window's shape (`auto`).
 
 The input picker is the text-entry mode: two fields, the AM/PM segment when the
 clock needs one, the +/- minute steppers (`minuteStep`, `steppers`) and the

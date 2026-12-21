@@ -10,7 +10,7 @@
  *   {TimePicker,TimePickerDialog,ScrollField}.kt, tokens/{TimePicker,TimeInput}Tokens.kt
  */
 
-import type { InputRef, Motion } from 'nsh'
+import type { Motion, ViewRef } from 'nsh'
 import type { createSpringFade } from '../../foundation/motion'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
@@ -57,10 +57,11 @@ export function createTimePickerDialogModel(
     props.confirm?.onPress()
   }
 
-  // accessibility.md §Initial focus: the first field reports its native ref from either
-  // picker; this pass sets the screen-reader AND keyboard focus, and no field carries
-  // `autoFocus` that could steal it. Guarded to run once per open.
-  let firstNode: InputRef | undefined
+  // accessibility.md §Initial focus: "Initial focus lands on the hour field" — the first control
+  // reports its native ref from either picker (the dial's hour toggle, the input's hour field);
+  // this pass sets the screen-reader AND keyboard focus, and no field carries `autoFocus` that
+  // could steal it. Guarded to run once per open.
+  let firstNode: ViewRef | undefined
   let focusedInitial = false
   effect(() => {
     if (!props.open || focusedInitial)
@@ -118,8 +119,8 @@ export function createTimePickerDialogModel(
     cancelVisible,
     cancelLabel,
     cancelPress,
-    /** The initial-focus registry both pickers write their first field's ref into. */
-    setFirstNode: (node: InputRef) => {
+    /** The initial-focus registry both pickers write their first control's ref into. */
+    setFirstNode: (node: ViewRef) => {
       firstNode = node
     },
   }

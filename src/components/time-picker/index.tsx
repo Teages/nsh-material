@@ -4,11 +4,12 @@
  *
  * The family is split by layer: `types` (props) and `types-dialog` (the modal's), `tokens` (the two
  * hub sets, split into contracts + value tables), `geometry` (the dial math and labels),
- * `data`/`colors` (resolvers over the token trees), `layout` (the dial's boxes), `constants` (the
- * non-token lengths), `picker-model`/`field-model`/`input-model`/`scroll-model`/`dialog-model` (the
- * signals and the reads they combine with), `picker-gesture` (the dial's responder), and one file
- * per rendered layer: `period-selector`, `input-field`/`input-period`, `display-field`/
- * `display-fields`, `dial-face`/`dial-label`/`dial-handle`/`dial-draw`, `toggle-glyph`, `dialog-scrim`/
+ * `data`/`colors` (resolvers over the token trees), `layout` (the dial's boxes and focus rings),
+ * `constants` (the non-token lengths), `picker-model`/`input-model`/`scroll-model`/`dialog-model`
+ * (the signals and the reads they combine with), `picker-gesture` (the dial's responder), and one
+ * file per rendered layer: `period-selector`, `input-field`/`input-period`, `display-field`/
+ * `display-fields` (the dial's hour and minute TOGGLES — text entry is `TimeInput`'s alone),
+ * `dial-face`/`dial-label`/`dial-handle`/`dial-draw`, `toggle-glyph`, `dialog-scrim`/
  * `dialog-card`/`dialog-actions`. This file preserves the family's public surface.
  *
  * References:

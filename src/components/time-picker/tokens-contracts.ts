@@ -57,7 +57,10 @@ export interface TimeInteractionTokenContract extends TimeStateOpacityContract {
   readonly unselected: TimeSelectionStateContract
 }
 
-/** The dial's period selector (no unselected container row — transparent). */
+/**
+ * The dial's period selector (no unselected container row — transparent). Its `outline` rows are
+ * androidx's unused `PeriodSelectorOutline*`: the dial and the scroll field draw no border.
+ */
 export interface TimePickerPeriodSelectorTokenContract {
   readonly container: { readonly shape: CornerToken | 'full' }
   readonly vertical: { readonly container: { readonly width: number, readonly height: number } }
