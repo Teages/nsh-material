@@ -18,7 +18,7 @@ import type { TopAppBarModel } from './model'
 import type { TopAppBarTokenContract } from './tokens'
 import type { TopAppBarProps, TopAppBarSize } from './types'
 
-import { cleanup, effect, LayoutAnimation } from 'nsh'
+import { cleanup, effect, LayoutAnimation, untracked } from 'nsh'
 import { layoutAnimationAllowed } from '../../foundation/motion'
 import { durationFrom } from '../../foundation/token/read'
 import { appBarCollapsedFraction, appBarOffsetFloor } from './geometry'
@@ -86,10 +86,15 @@ export function topAppBarScrollBackground(
   )
 }
 
+/** Reads the collapse state without making the caller's effect depend on it. */
+function currentCollapsedFraction(model: TopAppBarModel): number {
+  return untracked(() => model.collapsedFraction())
+}
+
 /** Applies the continuous collapse fraction for a scroll offset (pinned at both ends). */
 function applyCollapse(model: TopAppBarModel, offset: number): void {
   if (!collapsingSize(model.props)) {
-    if (model.collapsedFraction() !== 0)
+    if (currentCollapsedFraction(model) !== 0)
       model.collapsedFraction.set(0)
     return
   }
@@ -98,7 +103,7 @@ function applyCollapse(model: TopAppBarModel, offset: number): void {
     model.expandedBaseHeight(),
     model.chromeHeight(),
   )
-  const previous = model.collapsedFraction()
+  const previous = currentCollapsedFraction(model)
   if (next === previous)
     return
   // CSS cannot morph between the two title layers in one commit, so configure
@@ -183,16 +188,20 @@ export function bindTopAppBarScroll(model: TopAppBarModel, md: BaseTheme): void 
   effect(() => {
     const offset = model.props.scrollOffset
     if (offset === undefined) {
+      // The polled `scrollValue` channel owns the scroll state while present;
+      // resetting here would fight it on every poll tick.
+      if (model.props.scrollValue !== undefined)
+        return
       model.elevated.set(false)
       if ((model.props.scrollBehavior ?? 'none') !== 'enterAlways')
         applyCollapse(model, 0)
-      else if (model.collapsedFraction() !== 0)
+      else if (currentCollapsedFraction(model) !== 0)
         model.collapsedFraction.set(0)
       return
     }
     model.elevated.set(appBarTakesOnScroll({ offset, behavior: model.props.scrollBehavior }))
     if ((model.props.scrollBehavior ?? 'none') === 'enterAlways') {
-      if (model.collapsedFraction() !== 0)
+      if (currentCollapsedFraction(model) !== 0)
         model.collapsedFraction.set(0)
       return
     }

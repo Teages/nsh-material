@@ -13,15 +13,6 @@
 
 import { TITLE_HORIZONTAL_PADDING, TITLE_INSET } from './layout'
 
-/** The collapse trigger: past `expandedHeight − chromeHeight` the flexible set drops to the small one. */
-export function appBarCollapsed(
-  scrollY: number,
-  expandedHeight: number,
-  chromeHeight: number,
-): boolean {
-  return scrollY >= expandedHeight - chromeHeight
-}
-
 /** The collapse travel: the expanded flexible row above the pinned chrome row. */
 export function appBarCollapseRange(
   expandedHeight: number,
