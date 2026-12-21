@@ -42,6 +42,10 @@ export const DATE_PICKER_TOKENS: ComponentDefaults<DatePickerTokenContract> = {
         ...typescaleColumns('labelLarge', dockedMenuColumns),
         color: colorRef('onSurfaceVariant'),
       },
+      icon: {
+        size: 18,
+        color: colorRef('onSurfaceVariant'),
+      },
     },
     date: dockedDateGrid(48, dockedDateColumns),
     weekdays: weekdays(dockedWeekdayColumns),

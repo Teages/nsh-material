@@ -11,17 +11,25 @@
 
 import type { ViewStyle } from 'nsh'
 import type { BaseTheme } from '../../foundation/token/material-theme'
+import type { DatePickerTokenContract } from '../date-picker/tokens'
 import type { DateRangeMenuModel } from './menu-model'
 import type { DateRangePickerModel } from './model'
 import type { DateRangePickerTokenContract } from './tokens'
 
 import { Text, View } from 'nsh'
 import { MONTH_NAMES } from '../../foundation/calendar'
+import { Icon } from '../../foundation/icon'
 import { hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
-import { MENU_BUTTON_HEIGHT, MENU_BUTTON_SHAPE } from '../date-picker'
+import {
+  DATE_PICKER_TOKEN_NAME,
+  DATE_PICKER_TOKENS,
+  MENU_BUTTON_HEIGHT,
+  MENU_BUTTON_SHAPE,
+  MENU_ICON_SPACING,
+} from '../date-picker'
 import { Tooltip } from '../tooltip'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
 
@@ -63,6 +71,9 @@ export function RangeMenuTriggers(props: {
     DATE_RANGE_PICKER_TOKEN_NAME,
     DATE_RANGE_PICKER_TOKENS,
   )
+  // The menu-button icon rows are the hub's docked date-picker set (the range picker republishes
+  // only its own rows; the dialog already reads the picker's card chrome the same way).
+  const picker = useCompTokens<DatePickerTokenContract>(DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS)
   const md = useMaterialTheme()
   const m = props.model
   const menu = props.menu
@@ -99,7 +110,9 @@ export function RangeMenuTriggers(props: {
           style={{
             height: MENU_BUTTON_HEIGHT,
             borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
-            justifyContent: 'center',
+            flexDirection: 'row',
+            alignItems: 'center',
+            columnGap: MENU_ICON_SPACING,
             paddingLeft: 12,
             paddingRight: 8,
             opacity: menu.yearOpen()
@@ -118,6 +131,26 @@ export function RangeMenuTriggers(props: {
           >
             {MONTH_NAMES[m.shown().m]}
           </Text>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              pointerEvents: 'none',
+              transform: [
+                {
+                  rotate: menu.monthOpen()
+                    ? '180deg'
+                    : '0deg',
+                },
+              ],
+            }}
+          >
+            <Icon
+              name="arrow-drop-down"
+              size={picker.docked.menuButton.icon.size()}
+              color={picker.docked.menuButton.icon.color() as string}
+            />
+          </View>
         </View>
       </Tooltip>
       <Tooltip label="Year list (Shift + Y)" wrapper="neutral" reveal={menu.yearFocused()}>
@@ -148,7 +181,9 @@ export function RangeMenuTriggers(props: {
           style={{
             height: MENU_BUTTON_HEIGHT,
             borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
-            justifyContent: 'center',
+            flexDirection: 'row',
+            alignItems: 'center',
+            columnGap: MENU_ICON_SPACING,
             paddingLeft: 8,
             paddingRight: 8,
             opacity: menu.monthOpen()
@@ -167,6 +202,26 @@ export function RangeMenuTriggers(props: {
           >
             {m.shown().y}
           </Text>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              pointerEvents: 'none',
+              transform: [
+                {
+                  rotate: menu.yearOpen()
+                    ? '180deg'
+                    : '0deg',
+                },
+              ],
+            }}
+          >
+            <Icon
+              name="arrow-drop-down"
+              size={picker.docked.menuButton.icon.size()}
+              color={picker.docked.menuButton.icon.color() as string}
+            />
+          </View>
         </View>
       </Tooltip>
     </>

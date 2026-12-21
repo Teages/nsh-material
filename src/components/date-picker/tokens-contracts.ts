@@ -114,6 +114,8 @@ export interface DatePickerDockedTokenContract {
   readonly menuButton: {
     /** NOTE: the month label is the hub's menu-button label — there is no dropdown API. */
     readonly labelText: DatePickerTypeTokenContract & { readonly color: AnimatedColor }
+    /** `md.comp.date-picker.docked.menu-button.icon.{color,size}`. */
+    readonly icon: { readonly size: number, readonly color: AnimatedColor }
   }
   readonly date: DatePickerDockedDateTokenContract
   readonly weekdays: DatePickerWeekdaysTokenContract

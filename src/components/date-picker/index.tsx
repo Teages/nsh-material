@@ -42,6 +42,7 @@ export {
   IS_ANDROID,
   MENU_BUTTON_HEIGHT,
   MENU_BUTTON_SHAPE,
+  MENU_ICON_SPACING,
   MENU_LIST_ITEM_HEIGHT,
   MODAL_HEADLINE_PADDING,
   MODAL_NAV_ROW_HEIGHT,
@@ -120,8 +121,9 @@ export function DatePicker(props: DatePickerProps) {
     )
     cleanup(unbind)
   })
-  // NOTE: the field row adds 88dp (56dp field + helper text + an 8dp seam) over the spec card.
-  const FIELD_ROW_HEIGHT = 88
+  // The outlined field's floating label is centred on the 1dp border and overhangs the field host
+  // by 8dp; this inset leaves that overhang plus 8dp of card surface above the label.
+  const FIELD_TOP_INSET = 16
   const showCalendar = () => props.calendar !== false
   return (
     <View
@@ -130,11 +132,19 @@ export function DatePicker(props: DatePickerProps) {
       style={[
         {
           width: container.width(),
-          height: (showCalendar()
-            ? container.height()
-            : 0) + (props.field ? FIELD_ROW_HEIGHT : 0),
+          // A card with a field hugs its field row (and calendar, when shown); the calendar-only
+          // docked card keeps the token's fixed height.
+          ...(props.field
+            ? {}
+            : {
+                height: showCalendar()
+                  ? container.height()
+                  : 0,
+              }),
           flexDirection: 'column',
-          justifyContent: 'center',
+          ...(props.field
+            ? { paddingTop: FIELD_TOP_INSET }
+            : { justifyContent: 'center' }),
           // ENGINEERING inset (data GRID_HORIZONTAL_PADDING): the hub publishes no row.
           paddingLeft: GRID_HORIZONTAL_PADDING,
           paddingRight: GRID_HORIZONTAL_PADDING,

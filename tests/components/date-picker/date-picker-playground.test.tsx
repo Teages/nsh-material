@@ -198,3 +198,13 @@ test('Escape dismisses the modal calendar while its month navigation holds focus
   await app.waitFor('id:subject-dialog', { state: 'gone' })
   expect(events(app, 'onDismiss')).toHaveLength(1)
 })
+
+test('docked field card hugs the field row and clears the floating label in both calendar states', async () => {
+  for (const calendar of [false, true]) {
+    const app = await openDatePicker({ field: true, calendar }, 'macos')
+    const card = app.layout('id:subject')!
+    const host = app.layout('id:subject-field-host')!
+    expect(card.height).toBeGreaterThanOrEqual(host.height + 16)
+    expect(host.y - card.y).toBeGreaterThanOrEqual(8)
+  }
+})

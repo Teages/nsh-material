@@ -92,6 +92,9 @@ export type IconName
     | 'light-mode'
     | 'palette'
     | 'animation'
+    | 'arrow-drop-down'
+    | 'chevron-left'
+    | 'chevron-right'
 
 /** A complete SVG document, e.g. an Iconify icon's `<svg …>…</svg>`. */
 export type IconSvg = `<svg${string}`
@@ -669,6 +672,28 @@ const ICONS: Record<IconName, IconDrawer> = {
     cx.stroke()
     cx.beginPath()
     cx.roundRect(11, 4.5, 9, 9, 3)
+    cx.stroke()
+  },
+  'arrow-drop-down': (cx) => {
+    cx.beginPath()
+    cx.moveTo(7, 10)
+    cx.lineTo(17, 10)
+    cx.lineTo(12, 15)
+    cx.closePath()
+    cx.fill()
+  },
+  'chevron-left': (cx) => {
+    cx.beginPath()
+    cx.moveTo(14.6, 6.6)
+    cx.lineTo(9.4, 12)
+    cx.lineTo(14.6, 17.4)
+    cx.stroke()
+  },
+  'chevron-right': (cx) => {
+    cx.beginPath()
+    cx.moveTo(9.4, 6.6)
+    cx.lineTo(14.6, 12)
+    cx.lineTo(9.4, 17.4)
     cx.stroke()
   },
 }

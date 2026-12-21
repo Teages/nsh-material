@@ -20,6 +20,8 @@ export const GRID_HORIZONTAL_PADDING = 12
 /** md.comp.date-picker.docked.menu-button.container.{height,shape}. */
 export const MENU_BUTTON_HEIGHT = 40
 export const MENU_BUTTON_SHAPE: CornerToken | 'full' = 'full'
+/** androidx `ButtonDefaults.IconSpacing`: gap between the menu button label and its dropdown icon. */
+export const MENU_ICON_SPACING = 8
 /** `md.comp.date-picker.docked.menu.list-item.container.height`: the month/year rows. */
 export const MENU_LIST_ITEM_HEIGHT = 48
 /**

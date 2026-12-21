@@ -16,13 +16,14 @@ import type { DatePickerTokenContract } from './tokens'
 
 import { Text, View } from 'nsh'
 import { MONTH_NAMES } from '../../foundation/calendar'
+import { Icon } from '../../foundation/icon'
 import { hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { IconButton } from '../button'
 import { Tooltip } from '../tooltip'
-import { MENU_BUTTON_HEIGHT, MENU_BUTTON_SHAPE, NAV_TARGET_STYLE } from './data'
+import { MENU_BUTTON_HEIGHT, MENU_BUTTON_SHAPE, MENU_ICON_SPACING, NAV_TARGET_STYLE } from './data'
 import { DATE_PICKER_TOKEN_NAME, DATE_PICKER_TOKENS } from './tokens'
 
 /** NOTE: no date-picker `focus.indicator` row exists; the ring reads the sys rows. */
@@ -99,7 +100,9 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
             style={{
               height: MENU_BUTTON_HEIGHT,
               borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
-              justifyContent: 'center',
+              flexDirection: 'row',
+              alignItems: 'center',
+              columnGap: MENU_ICON_SPACING,
               paddingLeft: 12,
               paddingRight: 8,
               // specs.md docked menu: the other menu button is disabled.
@@ -119,6 +122,26 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
             >
               {MONTH_NAMES[m.shown().m]}
             </Text>
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                pointerEvents: 'none',
+                transform: [
+                  {
+                    rotate: menu.monthOpen()
+                      ? '180deg'
+                      : '0deg',
+                  },
+                ],
+              }}
+            >
+              <Icon
+                name="arrow-drop-down"
+                size={tokens.docked.menuButton.icon.size()}
+                color={tokens.docked.menuButton.icon.color() as string}
+              />
+            </View>
           </View>
         </Tooltip>
         <Tooltip label="Year list (Shift + Y)" wrapper="neutral" reveal={menu.yearFocused()}>
@@ -150,7 +173,9 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
             style={{
               height: MENU_BUTTON_HEIGHT,
               borderRadius: cornerRadiusFrom(md, MENU_BUTTON_SHAPE, MENU_BUTTON_HEIGHT),
-              justifyContent: 'center',
+              flexDirection: 'row',
+              alignItems: 'center',
+              columnGap: MENU_ICON_SPACING,
               paddingLeft: 8,
               paddingRight: 8,
               opacity: menu.monthOpen()
@@ -169,13 +194,33 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
             >
               {m.shown().y}
             </Text>
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                pointerEvents: 'none',
+                transform: [
+                  {
+                    rotate: menu.yearOpen()
+                      ? '180deg'
+                      : '0deg',
+                  },
+                ],
+              }}
+            >
+              <Icon
+                name="arrow-drop-down"
+                size={tokens.docked.menuButton.icon.size()}
+                color={tokens.docked.menuButton.icon.color() as string}
+              />
+            </View>
           </View>
         </Tooltip>
       </View>
       <IconButton
         ref={node => (m.navPrevHost.node = node)}
         variant="standard"
-        icon="arrow-back"
+        icon="chevron-left"
         accessibilityLabel="Previous month"
         tooltip="Previous month (Page Up)"
         focusable
@@ -188,7 +233,7 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
       />
       <IconButton
         variant="standard"
-        icon="arrow-forward"
+        icon="chevron-right"
         accessibilityLabel="Next month"
         tooltip="Next month (Page Down)"
         focusable

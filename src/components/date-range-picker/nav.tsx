@@ -31,8 +31,8 @@ export function RangeNav(props: {
   const chevron = (dir: 'back' | 'forward') => (
     <Icon
       name={dir === 'back'
-        ? 'arrow-back'
-        : 'arrow-forward'}
+        ? 'chevron-left'
+        : 'chevron-right'}
       size={20}
     />
   )
