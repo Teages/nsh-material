@@ -2,9 +2,9 @@
  * Tooltips — the playground: the plain and the rich tooltip behind their knobs.
  * The entry's examples each sweep one. `kind` mounts one of the components, so
  * it remounts; `open` is the state the caller owns, so its starting value
- * remounts too. The trigger, the wrapper, the caret, `reveal` and the rich
- * content are read while the tooltip is up and follow live. `label` and `reveal`
- * are the plain tooltip's; `headline`, `text`, the actions and `autoHideMs` are the
+ * remounts too. The trigger, the wrapper, the caret, `reveal`, `persistent` and the rich
+ * content are read while the tooltip is up and follow live. `label`, `reveal` and
+ * `persistent` are the plain tooltip's; `headline`, `text`, the actions and `autoHideMs` are the
  * rich card's.
  *
  * The subject is the anchor tile: a controlled tooltip toggles it on a press,
@@ -43,6 +43,7 @@ export const playground = definePlayground(entry, {
     open: toggle(false, { remount: true }),
     label: text('Loved it'),
     reveal: toggle(false),
+    persistent: toggle(false),
     headline: text('Photo archived'),
     text: text('Moved to your archive. Changed your mind?'),
     action: choice(ACTIONS, 'none'),
@@ -167,6 +168,7 @@ export const playground = definePlayground(entry, {
                 wrapper={props.wrapper}
                 open={open()}
                 reveal={props.reveal}
+                persistent={props.persistent}
                 onDismiss={dismiss}
                 testID={`${ctx.testID}-anchor`}
               >

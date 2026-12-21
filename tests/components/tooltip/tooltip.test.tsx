@@ -6,11 +6,12 @@
  * (the hover goes with the pointer instead), the single open slot, the
  * caret-less pill's Overlay (no clipping ancestor cuts it, it stays inside the
  * window — `./tooltip-clip.tsx`), the caret's geometry/placement helpers and
- * its laid-out frame, the keyboard reveal, and the neutral wrapper's Tab
- * contract.
+ * its laid-out frame, the persistent pill's outside-press strips (the pure
+ * resolver; the mode's behavior is `./tooltip-playground.test.tsx`'s) and its survival of the
+ * blur, the keyboard reveal, and the neutral wrapper's Tab contract.
  *
  * The prop combinations (the `trigger` gate's controlled path, the `caret`
- * field per placement) are `./tooltip-playground.test.tsx`'s.
+ * field per placement, the `persistent` mode) are `./tooltip-playground.test.tsx`'s.
  *
  * The RICH variant has its own suite next door
  * (`../rich-tooltip/rich-tooltip.test.tsx`): both drive the same fixture,
@@ -19,7 +20,8 @@
  * the plain token set.
  *
  * The md.comp.plain-tooltip rows (inverse-surface container, the
- * inverse-on-surface supporting-text type projection) are DECLARED in
+ * inverse-on-surface supporting-text type projection, the "Layout" group's
+ * frame floor/caps, anchor gap and padding) are DECLARED in
  * `./tokens.ts`, so their resolution — light, dark or themed — is the token
  * core's contract (`tests/foundation/component-tokens.test.tsx`,
  * `material-theme.test.tsx`); the row addresses are guarded by
@@ -35,6 +37,7 @@ import {
   TOOLTIP_HOVER_DELAY_MS,
   TOOLTIP_TRANSIENT_MS,
   tooltipCaretGeometry,
+  tooltipOutsideStrips,
   tooltipPillPlacement,
 } from '../../../src/components/tooltip'
 import { TOOLTIP_WARM_WINDOW_MS } from '../../../src/components/tooltip/open-tooltips'
@@ -180,8 +183,8 @@ test('caret geometry: the four placements pin the androidx 16×8 caret on the an
 
 test('caret placement: the pill frame follows the placement (pure resolvers)', () => {
   // The 4dp anchor gap rides the FACING side on every placement (androidx
-  // SpacingBetweenTooltipAndAnchor), and the side placements vertically
-  // center via top 50% + the pill's half height (12 = the plain 24dp
+  // SpacingBetweenTooltipAndAnchor, the hub's `gap.trigger-tooltip`), and the side
+  // placements vertically center via top 50% + the pill's half height (12 = the plain 24dp
   // frame's half).
   expect(tooltipPillPlacement(undefined)).toEqual({
     class: 'absolute bottom-full z-50 self-center',
@@ -212,6 +215,12 @@ test('caret placement: the pill frame follows the placement (pure resolvers)', (
       marginLeft: 4,
     },
   })
+  // The gap is the `md.comp.plain-tooltip.gap.trigger-tooltip` row: a themed gap
+  // reaches the facing side in place of the published 4dp.
+  expect(tooltipPillPlacement('below', { gap: 8 })).toEqual({
+    class: 'absolute top-full z-50 self-center',
+    style: { marginTop: 8 },
+  })
   // The rich pill keeps its leading alignment above/below (androidx
   // rememberRichTooltipPositionProvider anchors x at the anchor's left).
   expect(tooltipPillPlacement('above', { align: 'leading' }).class).toBe(
@@ -226,6 +235,81 @@ test('caret placement: the pill frame follows the placement (pure resolvers)', (
     class: '',
     style: {},
   })
+})
+
+/* ─── the persistent pill's outside press (androidx `isPersistent`) ─── */
+
+test('outside-press strips: the page minus the measured anchor, the bottom strip named; none while hidden or unmeasured (pure resolver)', () => {
+  const window = { width: 390, height: 844 }
+  /** An anchor's page frame: `x, y` and its size. */
+  const at = (x: number, y: number, width: number, height: number) => ({ x, y, width, height })
+  const anchor = at(50, 100, 120, 40)
+  // Hidden, or shown before the anchor is measured: nothing mounts, the page takes its presses.
+  expect(tooltipOutsideStrips({ shown: false, anchor, window })).toBeNull()
+  expect(tooltipOutsideStrips({ shown: true, anchor: undefined, window })).toBeNull()
+  // Shown: four fixed boxes leave exactly the anchor's hole — above, below, leading and trailing
+  // it — in the root view's page space; only the bottom strip (the one a step can name) carries
+  // the id.
+  expect(tooltipOutsideStrips({
+    shown: true,
+    anchor,
+    window,
+    testID: 'tip',
+  })).toEqual([
+    {
+      left: 0,
+      top: 0,
+      width: 390,
+      height: 100,
+    },
+    {
+      left: 0,
+      top: 140,
+      width: 390,
+      height: 704,
+      testID: 'tip-catch',
+    },
+    {
+      left: 0,
+      top: 100,
+      width: 50,
+      height: 40,
+    },
+    {
+      left: 170,
+      top: 100,
+      width: 220,
+      height: 40,
+    },
+  ])
+  // A strip an anchor already touches is not mounted: an anchor filling the window holds nothing,
+  // and one in the window's corner leaves only the two strips it needs.
+  expect(tooltipOutsideStrips({
+    shown: true,
+    anchor: at(0, 0, 390, 844),
+    window,
+    testID: 'tip',
+  })).toEqual([])
+  expect(tooltipOutsideStrips({
+    shown: true,
+    anchor: at(0, 0, 100, 40),
+    window,
+    testID: 'tip',
+  })).toEqual([
+    {
+      left: 0,
+      top: 40,
+      width: 390,
+      height: 804,
+      testID: 'tip-catch',
+    },
+    {
+      left: 100,
+      top: 0,
+      width: 290,
+      height: 40,
+    },
+  ])
 })
 
 /* ─── the caret-less pill is an Overlay (no clipping ancestor) ─── */
@@ -501,4 +585,24 @@ test('the blur dismisses a focus reveal even while a resting pointer suspends th
   expect(app.shows('id:kb-plain-tooltip')).toBe(true)
   await app.keyboard.press('tab')
   await app.waitFor('id:kb-plain-tooltip', { state: 'gone', timeout: 3000 })
+})
+
+/* A `persistent` plain tooltip is the one reveal the blur leaves alone (androidx `isPersistent`):
+   the fixture's last row, reached after the three rows before it. */
+test('a persistent plain tooltip stays up through the blur that follows its focus reveal, with no timer behind it (macos)', async () => {
+  const app = await open('../../fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
+  const pill = 'id:kb-plain-pin-tooltip'
+  // Tab past the three earlier rows to the last wrapper: its focus reveals.
+  for (let i = 0; i < 12 && !app.shows(pill); i++)
+    await app.keyboard.press('tab')
+  await app.waitFor(pill)
+  // The next Tab is the Input after the wrapper — the blur a transient tooltip dismisses on
+  // (above). The persistent one is still up past the 1500ms transient as well: no timer runs.
+  await app.keyboard.press('tab')
+  await app.clock!.runFor(2000)
+  expect(app.shows(pill)).toBe(true)
+  // The focus really left the wrapper for the Input: a typed key lands in it (on the wrapper it
+  // would reach no input).
+  await app.keyboard.press('x')
+  expect(app.value('id:kb-input-4')).toBe('x')
 })

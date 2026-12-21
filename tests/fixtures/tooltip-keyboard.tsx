@@ -15,11 +15,14 @@
  * src/components/tooltip/index.tsx). The pinned wrapper is the anchor, exactly
  * as the pointer reveal pins it.
  *
- * THE THREE ROWS are the timing cases the reveal has to inherit:
+ * THE FOUR ROWS are the timing cases the reveal has to inherit:
  *   - `kb-plain`      plain tooltip, transient: the 1500 ms timer still runs;
  *   - `kb-rich`       rich tooltip, no action: transient too;
  *   - `kb-rich-pin`   rich tooltip with an action and no autoHideMs:
- *                     PERSISTENT — no timer, so its dismissal is the blur.
+ *                     PERSISTENT — no timer, so its dismissal is the blur;
+ *   - `kb-plain-pin`  plain tooltip, `persistent`: no timer either, and — unlike
+ *                     the rich one — the blur leaves it up too (androidx
+ *                     `isPersistent`: only an explicit dismissal closes it).
  * Each is followed by an Input so the next Tab has somewhere to go: tabbing
  * off the wrapper IS the blur the reveal must react to. (`app.type` also
  * focuses an input, but the headless driver keeps input focus and pressable
@@ -92,6 +95,11 @@ function TooltipKeyboardScreen() {
       </RichTooltip>
       <FocusSink id="kb-input-3" placeholder="after persistent" />
       <Text testID="kb-pin-actions">{`actions:${pinActions()}`}</Text>
+
+      <Tooltip label="Stays until dismissed" persistent testID="kb-plain-pin">
+        <Anchor label="pinned" />
+      </Tooltip>
+      <FocusSink id="kb-input-4" placeholder="after pinned plain" />
     </View>
   )
 }

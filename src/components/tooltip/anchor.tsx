@@ -47,6 +47,12 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
       // A neutral wrapper is no focus stop, so it draws no ring: the wrapped control's own
       // `focusVisibleStyle` is the keyboard's cue. `reveal` carries visibility only.
       style={m.props.style}
+      // A persistent pill's outside-press strips are cut around this wrapper's page frame: keep
+      // the measured frame current while one is up (the show edge takes the first measure).
+      onLayout={() => {
+        if (m.persistent())
+          m.measureAnchor()
+      }}
       // The focus layer and ring both follow `focus-visible:`: the focus a press
       // leaves behind draws neither.
       focusVisibleStyle={m.neutral()
@@ -103,6 +109,8 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
               m.visible.set(true)
             }
       }
+      // The blur that follows a focus reveal dismisses (androidx `receivedKeyboardFocus`), but
+      // never a persistent pill: only an explicit dismissal closes that one.
       onBlur={
         m.neutral() || m.props.trigger === 'controlled'
           ? undefined
@@ -110,7 +118,7 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
               if (!m.focusRevealed())
                 return
               m.focusRevealed.set(false)
-              if (m.visible())
+              if (m.visible() && !m.persistent())
                 m.visible.set(false)
             }
       }
