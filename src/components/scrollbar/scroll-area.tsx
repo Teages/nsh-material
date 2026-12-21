@@ -15,6 +15,7 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { Scrollbar } from './bar'
 import { createScrollbarFade } from './fade'
+import { scrollAreaFocusRing } from './layout'
 import { createScrollAreaModel } from './model'
 import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from './tokens'
 
@@ -89,7 +90,8 @@ export function ScrollArea(props: ScrollAreaProps) {
         }}
         focusable={props.focusable !== false && props.scrollable !== false}
         role={props.role ?? 'group'}
-        accessibilityLabel={props.accessibilityLabel}
+        accessibilityLabel={props.accessibilityLabel ?? 'Scrollable content'}
+        focusVisibleStyle={scrollAreaFocusRing(md)}
         onFocus={props.onFocus}
         onBlur={props.onBlur}
         onTouchStart={focusForKeys}

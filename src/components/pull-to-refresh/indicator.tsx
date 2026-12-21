@@ -26,7 +26,7 @@ export function PullToRefreshDefaultIndicator(props: { model: PullToRefreshModel
   const translateY = () => {
     const offsets = pullIndicatorOffsets({
       size: m.indicatorSize(),
-      maxDistance: m.indicatorMaxDistance(),
+      travel: m.threshold(),
     })
     if (m.props.refreshing)
       return offsets.atThreshold
@@ -62,7 +62,7 @@ export function PullToRefreshDefaultIndicator(props: { model: PullToRefreshModel
         top: 0,
         left: 0,
         right: 0,
-        height: pullIndicatorStripHeight(m.indicatorMaxDistance()),
+        height: pullIndicatorStripHeight(m.threshold()),
         alignItems: 'center',
         overflow: 'hidden',
       }}

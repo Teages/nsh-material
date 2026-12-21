@@ -7,6 +7,9 @@
  *   (`IndicatorBox`: `translation distanceFraction × maxDistance − size.height`)
  */
 
+import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
+
 /** Level2 penumbra room (`0 2px 6px 2px`, ~13px); the strip still clips above its top. */
 const INDICATOR_SHADOW_BLEED = 16
 
@@ -14,20 +17,41 @@ const INDICATOR_SHADOW_BLEED = 16
 export interface PullIndicatorOffsets {
   /** At rest: the box sits above the strip, fully clipped. */
   rest: number
-  /** At the threshold: `maxDistance − size`, so the box's bottom edge reaches the travel distance. */
+  /** At the threshold: `travel − size`, so the box's bottom edge reaches the travel distance. */
   atThreshold: number
 }
 
-/** The box's rest and threshold offsets for its size and the indicator's travel distance. */
+/**
+ * The box's rest and threshold offsets for its size and the indicator's travel distance. The
+ * wrapper ties that travel to `threshold`: nsh uses the same `refreshIndicator.height` for the
+ * pull trigger and the room it keeps above the content, so the box must end at that boundary.
+ */
 export function pullIndicatorOffsets(input: {
   size: number
-  maxDistance: number
+  travel: number
 }): PullIndicatorOffsets {
-  const { size, maxDistance } = input
-  return { rest: -size, atThreshold: maxDistance - size }
+  const { size, travel } = input
+  return { rest: -size, atThreshold: travel - size }
 }
 
 /** The clipping strip's height: the travel distance plus the Level2 shadow's bleed past it. */
-export function pullIndicatorStripHeight(maxDistance: number): number {
-  return maxDistance + INDICATOR_SHADOW_BLEED
+export function pullIndicatorStripHeight(travel: number): number {
+  return travel + INDICATOR_SHADOW_BLEED
+}
+
+/**
+ * The pull-to-refresh scroll host's keyboard focus ring: the sys focus indicator's thickness and
+ * outer offset in `secondary`.
+ */
+export function pullToRefreshFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
 }

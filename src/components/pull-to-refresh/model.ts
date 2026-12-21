@@ -36,7 +36,6 @@ export function createPullToRefreshModel(
 
   const indicatorSize = () => tokens.indicator.size()
   const indicatorRadius = () => pullRefreshIndicatorRadius(tokens, md, indicatorSize())
-  const indicatorMaxDistance = () => tokens.indicator.maxDistance()
   const indicatorColor = () => tokens.indicator.color()
   const indicatorContainerColor = () => tokens.indicator.container.color()
   const indicatorShadow = () => pullRefreshIndicatorShadow(tokens)
@@ -65,7 +64,6 @@ export function createPullToRefreshModel(
     threshold,
     indicatorSize,
     indicatorRadius,
-    indicatorMaxDistance,
     indicatorColor,
     indicatorContainerColor,
     indicatorShadow,

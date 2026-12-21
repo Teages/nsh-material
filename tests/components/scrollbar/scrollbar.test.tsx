@@ -12,7 +12,9 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef, themeOf } from '../../../src'
 import { scrollbarThumbGeometry } from '../../../src/components/scrollbar'
+import { scrollAreaFocusRing } from '../../../src/components/scrollbar/layout'
 
 import { withAlpha } from '../../../src/foundation/style'
 import { BASELINE_COLOR } from '../../../src/foundation/theme/baseline'
@@ -209,6 +211,16 @@ test('scrollbar geometry: thumbMaxLengthFraction outside 0..1 throws like androi
   })).toThrow('thumbMaxLengthFraction must be between 0f and 1f')
 })
 
+test('scroll area focus ring: the sys 3dp secondary ring 2dp outside', () => {
+  const md = themeOf(createThemeSource({ reference: materialRef, system: lightSys }))
+  expect(scrollAreaFocusRing(md)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: md.sys.color.secondary(),
+    outlineStyle: 'solid',
+  })
+})
+
 test('theme: the mounted scrollbar resolves outline @0.7 and the transparent track', async () => {
   const app = await open('../../fixtures/scrollbar.tsx', { clock: {}, height: 2000 })
   await app.waitFor('id:sb-colors')
@@ -229,6 +241,10 @@ test('scroll area: Tab lands on the scroll view so the platform can scroll it', 
   // and the desktops scroll it (arrows 40pt, page keys, home / end).
   const app = await open('../../fixtures/scrollbar.tsx', { clock: {}, platform: 'macos' })
   await app.waitFor('id:sb-focus')
+  expect(app.accessibility('id:sb-area-scroll')).toMatchObject({
+    role: 'group',
+    label: 'Scrollable content',
+  })
   expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:no')
   await app.keyboard.press('tab')
   expect(app.texts().find(t => t.startsWith('focus:'))).toBe('focus:yes')

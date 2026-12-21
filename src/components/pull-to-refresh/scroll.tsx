@@ -10,9 +10,12 @@ import type { ScrollEvent } from 'nsh'
 import type { PullToRefreshModel } from './model'
 
 import { cleanup, effect, keymap, Scroll, signal, View } from 'nsh'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { pullToRefreshFocusRing } from './layout'
 
 export function PullToRefreshScroll(props: { model: PullToRefreshModel }) {
   const m = props.model
+  const md = useMaterialTheme()
   const focused = signal(false)
   const keyboardRefresh = () => m.props.focusable !== false && m.canRefresh()
   effect(() => {
@@ -26,6 +29,9 @@ export function PullToRefreshScroll(props: { model: PullToRefreshModel }) {
         : undefined}
       horizontal={m.props.horizontal}
       focusable={m.props.focusable ?? (m.props.onRefresh !== undefined && !m.props.disabled)}
+      role={m.props.role ?? 'group'}
+      accessibilityLabel={m.props.accessibilityLabel ?? 'Scrollable content'}
+      focusVisibleStyle={pullToRefreshFocusRing(md)}
       onFocus={() => {
         focused.set(true)
         m.props.onFocus?.()

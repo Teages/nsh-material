@@ -104,3 +104,14 @@ test('default indicator: the Material chrome is mounted, and a caller indicator 
     expect(app.shows('id:subject-default-indicator-box')).toBe(false)
   }
 })
+
+test('custom slot: the loading indicator sits inside the clipped threshold band', async () => {
+  const app = await openPull({ indicator: 'loading', threshold: 40 })
+  const strip = app.layout('id:subject-indicator')!
+  const box = app.layout('id:subject-indicator-box')!
+  // The slot carries the IndicatorBox geometry for any caller content: a
+  // threshold-tall band inside the strip with the shadow bleed below it.
+  expect(strip.height).toBe(40 + 16)
+  expect(box.height).toBe(40)
+  expect(app.shows('role:progressbar[Loading]')).toBe(true)
+})

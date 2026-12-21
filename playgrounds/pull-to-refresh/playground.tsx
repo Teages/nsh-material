@@ -79,7 +79,13 @@ export const playground = definePlayground(entry, {
                   padding: 8,
                 }}
               >
-                <Text>{`Content row ${index + 1}`}</Text>
+                <Text
+                  style={{
+                    color: md.sys.color.onSurface(),
+                  }}
+                >
+                  {`Content row ${index + 1}`}
+                </Text>
               </View>
             ))}
           </View>

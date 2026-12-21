@@ -99,7 +99,7 @@ function PullApp() {
               customPullRef = pull
               return (
                 <View
-                  testID="pull-custom-indicator"
+                  testID="pull-custom-indicator-content"
                   style={{
                     width: 180,
                     height: 60,
@@ -141,7 +141,7 @@ function PullApp() {
               scalingPullRef = pull
               return (
                 <View
-                  testID="pull-scale-indicator"
+                  testID="pull-scale-indicator-content"
                   style={{
                     width: 180,
                     height: 60,
@@ -178,6 +178,30 @@ function PullApp() {
           onPress={() => scalingRefreshing.set(false)}
           testID="pull-scale-finish"
         />
+
+        {/* Threshold geometry probes: nsh keeps `threshold` above the content while refreshing. */}
+        {[40, 160].map(threshold => (
+          <View testID={`pull-threshold-${threshold}-wrap`} style={{ height: 200 }}>
+            <PullToRefresh
+              testID={`pull-threshold-${threshold}`}
+              refreshing
+              threshold={threshold}
+            >
+              <View style={{ padding: 12, gap: 8 }}>
+                {Array.from({ length: 8 }, (_, index) => (
+                  <View
+                    testID={index === 0
+                      ? `pull-threshold-${threshold}-row`
+                      : undefined}
+                    style={{ padding: 8, borderWidth: 1, borderColor: '#49454f' }}
+                  >
+                    <Text>{`Threshold ${threshold} row ${index + 1}`}</Text>
+                  </View>
+                ))}
+              </View>
+            </PullToRefresh>
+          </View>
+        ))}
       </View>
     </Scroll>
   )

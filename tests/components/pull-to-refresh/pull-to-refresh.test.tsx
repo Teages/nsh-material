@@ -11,6 +11,7 @@
 
 import { expect, open, test } from 'nsh/test'
 
+import { createThemeSource, lightSys, materialRef, themeOf } from '../../../src'
 import {
   pullRefreshAlphaTarget,
   pullRefreshArrow,
@@ -18,6 +19,11 @@ import {
   pullRefreshProgress,
   pullRefreshScale,
 } from '../../../src/components/pull-to-refresh/index'
+import {
+  pullIndicatorOffsets,
+  pullIndicatorStripHeight,
+  pullToRefreshFocusRing,
+} from '../../../src/components/pull-to-refresh/layout'
 import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
@@ -152,6 +158,86 @@ test('pull to refresh: the scaling demo\'s indicator receives the pull', async (
   expect(scalePeak.some(t => t !== 'pull:0')).toBe(true)
   await app.press('id:pull-scale-finish')
   expect(app.texts()).toContain('scaling:1 refreshing:no')
+})
+
+test('geometry: the indicator travels to the threshold boundary, so threshold ≠ 80 stays flush', () => {
+  // nsh uses `refreshIndicator.height = threshold` for both the pull trigger and
+  // the room kept above the content. The indicator's travel follows that same
+  // threshold: at 40 its bottom edge ends at 40; at 160 it sits flush at 160.
+  expect(pullIndicatorOffsets({ size: 40, travel: 40 })).toEqual({
+    rest: -40,
+    atThreshold: 0,
+  })
+  expect(pullIndicatorOffsets({ size: 40, travel: 80 })).toEqual({
+    rest: -40,
+    atThreshold: 40,
+  })
+  expect(pullIndicatorOffsets({ size: 40, travel: 160 })).toEqual({
+    rest: -40,
+    atThreshold: 120,
+  })
+  // A caller-drawn slot is a threshold-tall band: at rest it sits fully above
+  // the strip; at the threshold its bottom edge is the content boundary.
+  expect(pullIndicatorOffsets({ size: 80, travel: 80 })).toEqual({
+    rest: -80,
+    atThreshold: 0,
+  })
+  expect(pullIndicatorStripHeight(40)).toBe(56)
+  expect(pullIndicatorStripHeight(80)).toBe(96)
+  expect(pullIndicatorStripHeight(160)).toBe(176)
+})
+
+test('focus ring: the scroll host uses the sys 3dp secondary ring 2dp outside', () => {
+  const md = themeOf(createThemeSource({ reference: materialRef, system: lightSys }))
+  expect(pullToRefreshFocusRing(md)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: md.sys.color.secondary(),
+    outlineStyle: 'solid',
+  })
+})
+
+test('scroll host: named as a group, and the custom slot clips a threshold-tall indicator band', async () => {
+  const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {}, height: 3000 })
+  await app.waitFor('id:pull-custom-caption')
+  expect(app.accessibility('id:pull-custom-scroll')).toMatchObject({
+    role: 'group',
+    label: 'Scrollable content',
+  })
+  const root = app.layout('id:pull-custom')!
+  const strip = app.layout('id:pull-custom-indicator')!
+  const box = app.layout('id:pull-custom-indicator-box')!
+  const indicator = app.layout('id:pull-custom-indicator-box >> id:pull-custom-indicator-content')!
+  // The slot is the IndicatorBox equivalent: a fixed 80dp band inside the 96dp
+  // clipping strip, with the caller's 60dp content bottom-aligned at the
+  // threshold boundary (the band translates above the strip at rest).
+  expect(strip.y).toBe(root.y)
+  expect(strip.height).toBe(96)
+  expect(box.y).toBe(root.y)
+  expect(box.height).toBe(80)
+  expect(indicator.y + indicator.height).toBe(root.y + 80)
+
+  // After the pull starts a refresh, the band holds the threshold position and
+  // the indicator still ends exactly at the 80dp boundary.
+  await app.drag('id:pull-custom-scroll', { y: 400 })
+  await app.waitFor('text:custom:1 refreshing:yes')
+  const held = app.layout('id:pull-custom-indicator-box >> id:pull-custom-indicator-content')!
+  expect(held.y + held.height).toBe(root.y + 80)
+})
+
+test('threshold geometry: the default strip and travel follow threshold at 40 and 160', async () => {
+  const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {}, height: 3000 })
+  await app.waitFor('id:pull-threshold-40-row')
+  for (const threshold of [40, 160]) {
+    const root = app.layout(`id:pull-threshold-${threshold}`)!
+    const strip = app.layout(`id:pull-threshold-${threshold}-default-indicator`)!
+    const box = app.layout(`id:pull-threshold-${threshold}-default-indicator-box`)!
+    // The clipping strip is the threshold's travel plus the shadow bleed; it
+    // used to stay 96 (80 + bleed) while the host reserved `threshold`.
+    expect(strip.height).toBe(threshold + 16)
+    expect(box.x).toBe(root.x + (root.width - box.width) / 2)
+    expect(box.height).toBe(40)
+  }
 })
 
 test('token definitions: the threshold is an addressable comp.pullToRefresh row', () => {

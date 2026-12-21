@@ -8,6 +8,7 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ScrollbarThumbGeometry } from './geometry'
 
 /** The frame the bar draws in: the scroll viewport, pointer-transparent. */
@@ -47,5 +48,22 @@ export function scrollbarBarStyle(
           height: geometry.thickness,
         }),
     borderRadius: geometry.thickness / 2,
+  }
+}
+
+/**
+ * The scroll host's keyboard focus ring: the sys focus indicator's thickness and outer offset in
+ * `secondary`. `ScrollArea` makes the scroll host a Tab stop, so the ring is the keyboard cue.
+ */
+export function scrollAreaFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
   }
 }

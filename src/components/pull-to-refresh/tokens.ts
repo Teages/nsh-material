@@ -10,7 +10,9 @@
  *   Elevation = ElevationTokens.Level2, PositionalThreshold = 80.dp, IndicatorMaxDistance =
  *   PositionalThreshold; `IndicatorBox`: SpinnerContainerSize = 40.dp, translation
  *   distanceFraction × maxDistance − size.height, shadow only while `distanceFraction > 0`
- *   or refreshing; `SpinnerSize` 16.dp and `StrokeWidth` 2.5.dp for the indicator content)
+ *   or refreshing; `SpinnerSize` 16.dp and `StrokeWidth` 2.5.dp for the indicator content).
+ *   This wrapper's travel distance is tied to `threshold`, because nsh's `refreshIndicator.height`
+ *   is both the pull trigger and the room kept above the content.
  */
 
 import type { ComponentDefaults, StaticColor } from '../../foundation/token/component-tokens'
@@ -21,8 +23,6 @@ export const PULL_TO_REFRESH_TOKEN_NAME = 'pullToRefresh'
 
 export interface PullToRefreshIndicatorTokenContract {
   readonly size: number
-  /** The distance the box travels before a refresh triggers (`IndicatorMaxDistance`). */
-  readonly maxDistance: number
   readonly shape: 'full'
   readonly color: StaticColor
   readonly container: {
@@ -47,7 +47,6 @@ export const PULL_TO_REFRESH_TOKENS: ComponentDefaults<PullToRefreshTokenContrac
   threshold: 80,
   indicator: {
     size: 40,
-    maxDistance: 80,
     shape: 'full',
     color: colorRef('onSurfaceVariant'),
     container: {

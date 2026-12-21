@@ -13,7 +13,7 @@ export interface PullToRefreshProps extends ScrollProps {
   refreshing: boolean
   /** Starts a refresh; never called while `refreshing` or `disabled`. */
   onRefresh?: () => void
-  /** Draws the app's own indicator in place of the Material default; the wrapper keeps the geometry. */
+  /** Draws the app's own indicator in place of the Material default; the wrapper keeps the geometry (clips it above the content and translates it with the pull). */
   indicator?: (pull: AnimatedValue) => import('nsh').JSX.Element
   /** Pull distance that triggers a refresh and the overlay height while refreshing (default 80dp). */
   threshold?: number
