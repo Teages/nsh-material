@@ -16,7 +16,7 @@
  * union would break every caller handing bar items to the suite.
  */
 
-import type { JSX } from 'nsh'
+import type { JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
 
 /** The VALUE form of `badge`: the family draws and announces it, so it can honor the unread rule. */
@@ -72,5 +72,49 @@ export interface NavigationBarProps {
   /** Extra style, merged over the component's own (wins). */
   style?: any
   /** Test id of the bar; each item gets `<testID>-<id>` (a bare item id when omitted). */
+  testID?: string
+}
+
+/**
+ * The floating pill bar's props: the same destination contract as `NavigationBarProps`
+ * (`items` + `value` + `onChange`), with optional uncontrolled selection when `value` is
+ * omitted.
+ */
+export interface FloatingNavigationBarProps {
+  /** The destinations, in order. */
+  items: NavigationBarItem[]
+  /** The selected destination's id; omit for uncontrolled selection (see `defaultValue`). */
+  value?: string
+  /** Initial selection while `value` is omitted; defaults to the first enabled destination. */
+  defaultValue?: string
+  /** Called with the pressed destination's id. */
+  onChange?: (id: string) => void
+  /** Layout-only; visual overrides go through `style`, which merges last. */
+  class?: string
+  /** Extra style, merged over the component's own (wins). */
+  style?: any
+  /** Test id of the bar; each item gets `<testID>-<id>` (a bare item id when omitted). */
+  testID?: string
+}
+
+/** One floating navigation destination: the full-content pill indicator, icon, label and badge. */
+export interface FloatingNavigationBarItemProps {
+  /** The destination this item draws. */
+  item: NavigationBarItem
+  /** Whether the destination is the selected one (the pill indicator shows). */
+  selected?: boolean
+  /** Called with the destination's id when the item is activated. */
+  onPress?: (id: string) => void
+  /** Whether the item is its group's single Tab stop (default true for a standalone item). */
+  focusable?: boolean
+  /** Ref to the press host (the bar's roving-focus nodes attach here). */
+  ref?: (node: ViewRef) => void
+  onFocus?: () => void
+  onBlur?: () => void
+  /** Layout-only; visual overrides go through `style`, which merges last. */
+  class?: string
+  /** Extra style, merged over the component's own (wins). */
+  style?: any
+  /** Test id of the bar; the item gets `<testID>-<id>` (a bare item id when omitted). */
   testID?: string
 }
