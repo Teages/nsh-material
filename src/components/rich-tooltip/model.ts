@@ -13,11 +13,13 @@
  */
 
 import type { ViewRef } from 'nsh'
+import type { TooltipDescription } from '../tooltip/description'
 import type { RichTooltipFrame } from './placement'
 import type { RichTooltipProps } from './types'
 
 import { cleanup, effect, Keyboard, keymap, signal, windowSize } from 'nsh'
 import { TOOLTIP_TRANSIENT_MS } from '../tooltip'
+import { tooltipAddsDescription } from '../tooltip/description'
 import { holdTooltip, isTooltipWarm } from '../tooltip/open-tooltips'
 
 export function createRichTooltipModel(props: RichTooltipProps) {
@@ -56,6 +58,8 @@ export function createRichTooltipModel(props: RichTooltipProps) {
   const anchorRef = signal<ViewRef | undefined>(undefined)
   /** The zero-width strip at the anchor's trailing edge the caret-less pill hangs from (bottom-right). */
   const cornerRef = signal<ViewRef | undefined>(undefined)
+  /** The mounted pill's root view: the trigger's `accessibilityDescribedBy` names it while shown. */
+  const pillRef = signal<ViewRef | undefined>(undefined)
   /**
    * What the show edge announces and the anchor's own action is labeled with: the headline and the
    * body, either one alone, or — a `content` body with neither — the caller's `accessibilityLabel`.
@@ -68,6 +72,22 @@ export function createRichTooltipModel(props: RichTooltipProps) {
         : props.headline
     }
     return props.text ?? props.accessibilityLabel ?? ''
+  }
+  /** The neutral wrapper's child controls read this to associate themselves with the pill. */
+  const descriptionScope: TooltipDescription = {
+    text: announcement,
+    pill: () => (neutral()
+      ? pillRef() ?? null
+      : null),
+  }
+  /** The anchor wrapper's own description: the pill while its text adds information. */
+  const describedBy = () => {
+    const triggerLabel = props.trigger === 'controlled'
+      ? undefined
+      : props.anchorLabel
+    return !neutral() && tooltipAddsDescription(announcement(), triggerLabel)
+      ? pillRef() ?? null
+      : null
   }
   // The pill mounts when shown and stays mounted until its fade-out finishes.
   const mounted = signal(false)
@@ -250,6 +270,9 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     props,
     anchorRef,
     cornerRef,
+    pillRef,
+    descriptionScope,
+    describedBy,
     anchorMid,
     anchorPage,
     pillPage,

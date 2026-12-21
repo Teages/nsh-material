@@ -76,8 +76,9 @@ export function RichTooltipPill(props: RichTooltipPillProps) {
     if (props.shown) {
       seq.n++
       pill.fadeIn()
-      // The container has no tooltip role, so the show edge's announcement is the AT channel — silent
-      // only when there is nothing to read (a `content` body the caller left unnamed).
+      // The container has no tooltip role, so the show edge announces the text (silent only when
+      // there is nothing to read — a `content` body the caller left unnamed). The trigger's
+      // `accessibilityDescribedBy` names this pill while mounted as the persistent description.
       if (props.announcement !== '')
         announce(props.announcement)
       return

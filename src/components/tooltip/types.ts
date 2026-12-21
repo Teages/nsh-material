@@ -7,7 +7,7 @@
  * - .agents/skills/material-implementation/source/androidx-material3/internal/BasicTooltip.kt
  */
 
-import type { Bounds, JSX } from 'nsh'
+import type { Bounds, JSX, ViewRef } from 'nsh'
 
 /** Relation to the anchor (androidx TooltipAnchorPosition); start/end are LTR only (no direction channel). */
 export type TooltipCaretPlacement = 'above' | 'below' | 'start' | 'end'
@@ -62,5 +62,7 @@ export type TooltipPillProps = TooltipProps & {
   shown: boolean
   /** The surrounding Overlay places the pill: it stays in normal flow, with no anchor-relative frame. */
   portaled?: boolean
+  /** Reports the pill's root view for the trigger's `accessibilityDescribedBy`. */
+  onPillRef?: (node: ViewRef) => void
   onExited: () => void
 }

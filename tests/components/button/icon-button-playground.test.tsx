@@ -57,12 +57,14 @@ test('every variant × every toggle state: a press lands on its own instance', a
   }
 })
 
-test('every width × every size: a press lands on its own instance', async () => {
-  for (const width of WIDTHS) {
-    const app = await openIconButtons({ view: 'size', width })
-    for (const size of SIZES)
-      await app.press(`id:subject-${size}`)
-    expect(pressed(app)).toEqual([...SIZES])
+test('every width × every size × every shape: a press lands on its own instance', async () => {
+  for (const shape of SHAPES) {
+    for (const width of WIDTHS) {
+      const app = await openIconButtons({ view: 'size', shape, width })
+      for (const size of SIZES)
+        await app.press(`id:subject-${size}`)
+      expect(pressed(app)).toEqual([...SIZES])
+    }
   }
 })
 

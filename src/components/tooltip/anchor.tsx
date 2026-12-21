@@ -16,6 +16,7 @@ import type { TooltipModel } from './model'
 import { View } from 'nsh'
 import { withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { tooltipDescriptionScope } from './description'
 import { TooltipPill } from './pill'
 
 /** NOTE: no tooltip `focus.indicator` row exists; the ring reads the sys rows. */
@@ -71,6 +72,12 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
       focusable={m.neutral()
         ? false
         : undefined}
+      // The anchor wrapper is the trigger on an accessible wrapper: name the pill as its
+      // description while the pill is mounted and its text adds information. A neutral wrapper is
+      // out of the tree, so its child control describes itself through the provider below.
+      accessibilityDescribedBy={m.neutral()
+        ? undefined
+        : m.describedBy()}
       // androidx `anchorSemantics`: the AT channel for "receive a tooltip message".
       accessibilityActions={m.neutral() || m.props.trigger === 'controlled'
         ? undefined
@@ -131,13 +138,16 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
             }
       }
     >
-      {m.props.children}
+      <tooltipDescriptionScope.Provider value={m.descriptionScope}>
+        {m.props.children}
+      </tooltipDescriptionScope.Provider>
       {/* A caret pill keeps its anchor-relative frame here; the caret-less one is the Overlay
           `./index` mounts beside this wrapper. */}
       <If when={m.mounted() && m.props.caret != null}>
         <TooltipPill
           {...m.props}
           shown={m.shown()}
+          onPillRef={node => m.pillRef.set(node)}
           onExited={() => m.mounted.set(false)}
         />
       </If>

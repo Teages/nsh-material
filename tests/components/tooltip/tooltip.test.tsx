@@ -40,6 +40,7 @@ import {
   tooltipOutsideStrips,
   tooltipPillPlacement,
 } from '../../../src/components/tooltip'
+import { tooltipAddsDescription } from '../../../src/components/tooltip/description'
 import { TOOLTIP_WARM_WINDOW_MS } from '../../../src/components/tooltip/open-tooltips'
 
 /* ─── the plain tooltip: hover reveal + transient timing ─── */
@@ -116,6 +117,15 @@ test('the default hover delay is 400ms: no pill flashes when a control slides un
   // An engineering value (the hub and androidx publish none): the hover tests
   // below read it as their clock step.
   expect(TOOLTIP_HOVER_DELAY_MS).toBe(400)
+})
+
+test('description policy: supplementary tooltip text associates, an identical trigger label or empty tooltip does not', () => {
+  expect(tooltipAddsDescription('Archive item', 'Archive')).toBe(true)
+  expect(tooltipAddsDescription('Archive item', undefined)).toBe(true)
+  expect(tooltipAddsDescription('Archive', 'Archive')).toBe(false)
+  expect(tooltipAddsDescription(' Archive ', 'Archive')).toBe(false)
+  expect(tooltipAddsDescription('', undefined)).toBe(false)
+  expect(tooltipAddsDescription('   ', 'Archive')).toBe(false)
 })
 
 /* ─── the caret (androidx surface — pure resolvers + real-frame probes) ─── */
@@ -428,6 +438,40 @@ test('tabbing off the wrapper dismisses the focus reveal, and tabbing back is a 
   await app.keyboard.press('shift+tab')
   await app.waitFor('id:kb-plain-tooltip')
   expect(app.texts()).toContain('Copy settings')
+})
+
+/* ─── accessibilityDescribedBy: trigger → mounted pill ─── */
+
+test('a11y: the anchor wrapper describes itself with the mounted plain pill, and the relation clears when it leaves (web)', async () => {
+  const app = await open('../../fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  expect(app.accessibility('id:tt-plain')?.description).toBeUndefined()
+  await app.hover('id:tt-plain')
+  await app.waitFor('id:tt-plain-tooltip')
+  await app.waitUntil(() => app.accessibility('id:tt-plain')?.description === 'Copy settings')
+  // A caret pill mounts inside the wrapper; the same relation still resolves its hidden text.
+  await app.hover('id:tt-caret-above')
+  await app.waitFor('id:tt-caret-above-tooltip')
+  await app.waitUntil(() => app.accessibility('id:tt-caret-above')?.description === 'Caret above')
+  await app.hover('id:tt-hover-away')
+  await app.clock!.runFor(600)
+  await app.waitFor('id:tt-caret-above-tooltip', { state: 'gone' })
+  await app.waitUntil(() => app.accessibility('id:tt-caret-above')?.description === undefined)
+})
+
+test('a11y: a neutral wrapper keeps the wrapper out of the tree and describes the Button inside; identical label stays silent', async () => {
+  const app = await open('../../fixtures/tooltip.tsx', { platform: 'web', clock: {} })
+  expect(app.accessibility('id:tt-neutral-button')?.description).toBeUndefined()
+  await app.hover('id:tt-neutral')
+  await app.waitFor('id:tt-neutral-tooltip')
+  await app.waitUntil(() => app.accessibility('id:tt-neutral-button')?.description === 'Neutral tip')
+  expect(app.accessibility('id:tt-neutral')?.description).toBeUndefined()
+
+  // The same tooltip text as the Button's own label would announce "Neutral keyboard tip, Neutral
+  // keyboard tip"; the policy leaves the description unset while the pill still shows.
+  const same = await open('../../fixtures/tooltip-neutral.tsx', { platform: 'web', clock: {} })
+  await same.hover('id:kb-neutral-same')
+  await same.waitFor('id:kb-neutral-same-tooltip')
+  expect(same.accessibility('id:kb-neutral-same-button')?.description).toBeUndefined()
 })
 
 /* ─── the neutral wrapper (a11y-neutral anchor around a control) ─── */

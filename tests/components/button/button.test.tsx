@@ -335,6 +335,22 @@ test('icon button tooltip: hover reveals it and the button remains one named ele
   await app.waitFor('text:1')
 })
 
+test('icon button tooltip: a11y description is wired only when the tooltip adds text', async () => {
+  const app = await open('../../fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'web' })
+  expect(app.accessibility('id:ib-tip')?.description).toBeUndefined()
+  // "Archive" + tooltip "Archive item": supplementary, so the pill describes the button.
+  await app.hover('id:ib-tip')
+  await app.waitFor('text:Archive item')
+  await app.waitUntil(() => app.accessibility('id:ib-tip')?.description === 'Archive item')
+  // Tooltip-only fallback names the button "Delete item" and shows "Delete item": identical text
+  // is not wired again; the pill still shows and announces.
+  await app.hover('id:ib-tip-fallback')
+  await app.waitFor('text:Delete item')
+  expect(app.accessibility('id:ib-tip-fallback')?.description).toBeUndefined()
+  // `tooltip={false}`: no pill and no description; the explicit label still names the button.
+  expect(app.accessibility('id:ib-silent')?.description).toBeUndefined()
+})
+
 test('icon button tooltip: keyboard focus reveals it, blur hides it', async () => {
   const app = await open('../../fixtures/icon-button-tooltip.tsx', { clock: {}, platform: 'macos' })
   await app.keyboard.press('tab')
