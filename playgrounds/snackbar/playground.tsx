@@ -9,6 +9,11 @@
  * their caller, so they live here: a dismissal closes the pill or drops the
  * entry, and an action (indefinite by default) does the same after it is
  * reported. The strip records what the component reported.
+ *
+ * A snackbar that auto-dismisses leaves nothing behind, so the stage keeps a
+ * status line under the trigger: it names the message while the snackbar is
+ * shown and restates it once the snackbar is dismissed or its action is
+ * pressed (accessibility.md: repeating a transient message in place).
  */
 
 import type { SnackbarEntry } from 'nsh-material'
@@ -41,6 +46,7 @@ export const playground = definePlayground(entry, {
     const md = useMaterialTheme()
     const open = signal(false)
     const queue = signal<SnackbarEntry[]>([])
+    const status = signal('')
     let next = 1
     const duration = () => (props.duration === 'default'
       ? undefined
@@ -55,6 +61,9 @@ export const playground = definePlayground(entry, {
       withDismissAction: props.withDismissAction,
       duration: duration(),
     })
+    const statusOf = (event: string) => props.message === ''
+      ? `Snackbar ${event}`
+      : `Snackbar ${event}: ${props.message}`
     const show = () => {
       if (props.kind === 'host') {
         queue.update(list => [
@@ -65,6 +74,7 @@ export const playground = definePlayground(entry, {
       else {
         open.set(true)
       }
+      status.set(statusOf('shown'))
     }
     const close = () => open.set(false)
     const custom = (
@@ -85,6 +95,7 @@ export const playground = definePlayground(entry, {
           onPress={() => {
             ctx.emit('onCustomAction')
             close()
+            status.set(statusOf('action pressed'))
           }}
           testID={`${ctx.testID}-custom-action`}
         >
@@ -109,6 +120,20 @@ export const playground = definePlayground(entry, {
           onPress={show}
           testID={ctx.testID}
         />
+        <If when={status() !== ''}>
+          {() => (
+            <Text
+              testID={`${ctx.testID}-status`}
+              style={{
+                ...typeStyleFrom(md, 'labelSmall'),
+                color: md.sys.color.onSurfaceVariant(),
+                marginTop: 8,
+              }}
+            >
+              {status()}
+            </Text>
+          )}
+        </If>
         {props.kind === 'host'
           ? (
               <SnackbarHost
@@ -116,10 +141,12 @@ export const playground = definePlayground(entry, {
                 onDismiss={(id) => {
                   queue.update(list => list.filter(item => item.id !== id))
                   ctx.emit('onDismiss', id)
+                  status.set(statusOf('dismissed'))
                 }}
                 onAction={(id) => {
                   queue.update(list => list.filter(item => item.id !== id))
                   ctx.emit('onAction', id)
+                  status.set(statusOf('action pressed'))
                 }}
                 maxVisible={props.maxVisible}
                 testID={`${ctx.testID}-host`}
@@ -138,10 +165,12 @@ export const playground = definePlayground(entry, {
                 onAction={() => {
                   ctx.emit('onAction')
                   close()
+                  status.set(statusOf('action pressed'))
                 }}
                 onDismiss={() => {
                   ctx.emit('onDismiss')
                   close()
+                  status.set(statusOf('dismissed'))
                 }}
                 testID={`${ctx.testID}-pill`}
               >

@@ -17,3 +17,8 @@ keeps the pill's container and motion, so it owns its own labels and affordances
 the `message` is then only what is announced. A snackbar never takes focus and
 never blocks the screen, and it is not an alert: what it says is announced, and the
 caller should repeat lasting feedback elsewhere in the UI.
+
+On web, pressing `Alt+G` moves focus to the action of the most recently shown
+snackbar that has one, so a keyboard user can act on it without tabbing to it
+first; the shortcut is bound only while such a snackbar is open, and it does not
+move focus when the snackbar appears.
