@@ -56,22 +56,22 @@ export function carouselPosition(geometry: CarouselGeometry, scrollOffset: numbe
     + geometry.focalIndex
 }
 
-/** The Scroll's viewport width: the inner width for clipped layouts, the container for free-scrolling. */
+/** The Scroll's viewport extent along the scroll axis: inner for clipped layouts, the container for free-scrolling. */
 export function carouselViewportWidth(geometry: CarouselGeometry): number {
-  return geometry.snapping ? geometry.innerWidth : geometry.containerWidth
+  return geometry.snapping ? geometry.innerWidth : geometry.mainAxisSize
 }
 
 /**
- * One item's visible frame at a scroll offset (the AndroidX keyline interpolation): its width and centre
- * ride the lattice, so it grows/shrinks between keylines. `left` is in CONTENT space in every layout —
- * the viewport position is `left - scrollOffset`.
+ * One item's visible frame at a scroll offset (the AndroidX keyline interpolation): its main-axis size and
+ * centre ride the lattice, so it grows/shrinks between keylines. `left` is in CONTENT space along the scroll
+ * axis in every layout — the viewport position is `left - scrollOffset`.
  */
 export interface CarouselFrame {
-  /** The item's left edge in content space. */
+  /** The item's leading edge in content space (left horizontal, top vertical). */
   left: number
-  /** The item's visible main-axis width. */
+  /** The item's visible main-axis size (width horizontal, height vertical). */
   width: number
-  /** The item's center in viewport space. */
+  /** The item's center in viewport space along the scroll axis. */
   center: number
 }
 

@@ -82,6 +82,7 @@ export const playground = definePlayground(entry, {
       'full-screen',
       'fading',
     ], 'multi-browse'),
+    orientation: choice(['auto', 'horizontal', 'vertical'], 'auto'),
     alignment: choice(['start', 'center'], 'start'),
     itemHeight: number(180, { min: 80, max: 320, step: 10 }),
     itemSpacing: number(-4, {
@@ -139,6 +140,9 @@ export const playground = definePlayground(entry, {
         <Carousel
           items={makeItems(props.items)}
           layout={props.layout}
+          orientation={props.orientation === 'auto'
+            ? undefined
+            : props.orientation}
           alignment={props.alignment}
           itemHeight={props.itemHeight}
           itemSpacing={props.itemSpacing < 0

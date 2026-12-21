@@ -15,6 +15,7 @@ export const entry = {
   knobs: [
     'items',
     'layout',
+    'orientation',
     'alignment',
     'itemHeight',
     'itemSpacing',
@@ -33,6 +34,14 @@ export const entry = {
       description: 'The hub\'s six layouts: multi-browse, uncontained, hero, multi-aspect, full-screen and the library\'s fading.',
       source: 'spec',
       knob: 'layout',
+    },
+    {
+      id: 'orientation',
+      title: 'Orientation',
+      description: 'Full-screen scrolls vertically by default; Horizontal and Vertical override the scroll axis.',
+      source: 'catalog',
+      knob: 'orientation',
+      set: { layout: 'full-screen' },
     },
     {
       id: 'alignment',

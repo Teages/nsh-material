@@ -1,6 +1,6 @@
 /**
- * The Carousel's geometry resolvers: the contained layouts' item widths, slots and snap offsets, plus
- * the width oracle and the item aspect-ratio read.
+ * The Carousel's geometry resolvers: the contained layouts' item main-axis sizes, slots and snap
+ * offsets, plus the width oracle and the item aspect-ratio read.
  *
  * References:
  * - .agents/skills/material-design/references/components/carousel/
@@ -13,7 +13,7 @@ import type { CarouselGeometry, CarouselGeometryOptions } from './geometry-model
 import type { CarouselKeyline } from './keyline-list'
 
 import { resolveArrangementGeometry } from './geometry-arrangement'
-import { EMPTY_GEOMETRY } from './geometry-model'
+import { EMPTY_GEOMETRY, resolveCarouselOrientation } from './geometry-model'
 import { CAROUSEL_DEFAULTS, clamp } from './keyline-arrangement'
 import { fullScreenKeylineList } from './keyline-full-screen'
 import { uncontainedKeylineList } from './keyline-uncontained'
@@ -21,15 +21,27 @@ import { EMPTY_LATTICE } from './lattice'
 import { MORPH_LAYOUTS, SNAP_LAYOUTS } from './types'
 
 /**
- * The geometry for one measured container: paddings, the provider's arrangement, the rest item widths,
- * the layout slots, the lattice, the snap offsets and the content width.
+ * The geometry for one measured container: paddings, the provider's arrangement, the rest item sizes,
+ * the layout slots, the lattice, the snap offsets and the content extent along the scroll axis.
  */
 export function resolveCarouselGeometry(
   options: CarouselGeometryOptions,
 ): CarouselGeometry {
   const layout = options.layout
+  const orientation = resolveCarouselOrientation(layout, options.orientation)
+  const vertical = orientation === 'vertical'
   const alignment = options.alignment ?? 'start'
   const containerWidth = Math.max(0, options.containerWidth)
+  const containerHeight = vertical
+    ? Math.max(0, options.containerHeight ?? options.containerWidth)
+    : Math.max(0, options.containerHeight ?? 0)
+  const containerMain = vertical ? containerHeight : containerWidth
+  const crossPadding = vertical
+    ? Math.max(0, options.crossPadding ?? 0)
+    : 0
+  const crossItemSize = vertical
+    ? Math.max(1, Math.round(containerWidth - 2 * crossPadding))
+    : Math.max(1, Math.round(options.itemHeight ?? CAROUSEL_DEFAULTS.itemHeight))
   const itemCount = Math.max(0, Math.trunc(options.itemCount))
   const leadingPadding
     = layout === 'full-screen'
@@ -44,7 +56,7 @@ export function resolveCarouselGeometry(
       ?? (layout === 'full-screen'
         ? CAROUSEL_DEFAULTS.fullScreenItemSpacing
         : CAROUSEL_DEFAULTS.itemSpacing)
-  const innerWidth = Math.max(0, containerWidth - leadingPadding - trailingPadding)
+  const innerWidth = Math.max(0, containerMain - leadingPadding - trailingPadding)
   const empty = EMPTY_GEOMETRY(
     layout,
     alignment,
@@ -53,8 +65,11 @@ export function resolveCarouselGeometry(
     leadingPadding,
     trailingPadding,
     itemSpacing,
+    orientation,
+    containerHeight,
+    crossItemSize,
   )
-  if (containerWidth <= 0 || itemCount <= 0 || innerWidth <= 0)
+  if (containerMain <= 0 || itemCount <= 0 || innerWidth <= 0)
     return empty
 
   const itemHeight = Math.max(1, options.itemHeight ?? CAROUSEL_DEFAULTS.itemHeight)
@@ -65,7 +80,11 @@ export function resolveCarouselGeometry(
     return resolveArrangementGeometry({
       layout,
       alignment,
+      orientation,
       containerWidth,
+      containerHeight,
+      crossPadding,
+      itemHeight: options.itemHeight,
       innerWidth,
       leadingPadding,
       trailingPadding,
@@ -96,18 +115,22 @@ export function resolveCarouselGeometry(
     focalSize = itemSize
   }
   else if (layout === 'multi-aspect') {
-    // 9:16 … 16:9 band around the item height (specs.md / guidelines.md).
-    const minWidth = Math.max(1, Math.round(itemHeight * CAROUSEL_DEFAULTS.minAspectRatio))
-    const maxWidth = Math.max(1, Math.round(itemHeight * CAROUSEL_DEFAULTS.maxAspectRatio))
+    // 9:16 … 16:9 band around the item's cross-axis size (specs.md / guidelines.md).
+    const crossSize = vertical ? crossItemSize : itemHeight
+    const minSize = Math.max(1, Math.round(crossSize * CAROUSEL_DEFAULTS.minAspectRatio))
+    const maxSize = Math.max(1, Math.round(crossSize * CAROUSEL_DEFAULTS.maxAspectRatio))
     widths = []
     for (let index = 0; index < itemCount; index++) {
       const aspectRatio = options.aspectRatios?.[index] ?? 1
-      widths.push(clamp(Math.round(itemHeight * aspectRatio), minWidth, maxWidth))
+      const size = vertical
+        ? crossSize / aspectRatio
+        : crossSize * aspectRatio
+      widths.push(clamp(Math.round(size), minSize, maxSize))
     }
     focalSize = widths[0] ?? 0
   }
   else {
-    // full-screen: one edge-to-edge page per item (specs.md).
+    // full-screen: one edge-to-edge page per item along the scroll axis (specs.md).
     const itemSize = Math.max(1, Math.round(innerWidth))
     keylines = fullScreenKeylineList({ carouselMainAxisSize: innerWidth, itemSpacing })
     widths = Array.from<number>({ length: itemCount }).fill(itemSize)
@@ -127,7 +150,7 @@ export function resolveCarouselGeometry(
     = itemCount > 0
       ? cursor - itemSpacing + trailingPadding
       : 0
-  const maxScrollOffset = Math.max(0, contentWidth - containerWidth)
+  const maxScrollOffset = Math.max(0, contentWidth - containerMain)
   const snapping = SNAP_LAYOUTS.has(layout)
   // Start-aligned snap layouts center the focal slot at the leading edge; centred and free-scrolling
   // layouts reference the middle of the carousel.
@@ -151,12 +174,16 @@ export function resolveCarouselGeometry(
 
   return {
     layout,
+    orientation,
     alignment,
     containerWidth,
+    containerHeight,
+    mainAxisSize: containerMain,
     innerWidth,
     leadingPadding,
     trailingPadding,
     itemSpacing,
+    crossItemSize,
     itemWidths,
     itemStarts,
     itemCenters,
@@ -179,7 +206,7 @@ export function resolveCarouselGeometry(
   }
 }
 
-/** The resolved item widths for a container (the pure width oracle). */
+/** The resolved item main-axis sizes for a container (the pure width oracle). */
 export function carouselItemWidths(options: CarouselGeometryOptions): number[] {
   return resolveCarouselGeometry(options).itemWidths
 }

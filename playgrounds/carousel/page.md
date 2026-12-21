@@ -8,6 +8,17 @@ item's aspect ratio) and **full-screen** (one item at a time). **Fading** is a
 library extension: the multi-browse keylines with a scroll-linked alpha as items
 leave — the Material sources define no fading layout.
 
+## Orientation
+
+The `orientation` prop picks the scroll axis, `horizontal` or `vertical`. Every
+layout scrolls horizontally by default except **full-screen**, which scrolls
+vertically: its items fill the container width and stack with the 16dp gap.
+Setting `orientation` overrides either default, so full-screen can be a
+horizontal pager and any other layout can become a vertical column.
+
+A vertical carousel moves between items with the Up and Down keys; selection
+changes announce the current item ("…, 2 of 8").
+
 ## What an item is given
 
 `renderItem` receives the item's visible width, its height, whether it holds the

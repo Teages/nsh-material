@@ -10,7 +10,7 @@
  */
 
 import type { CarouselGeometry } from './geometry-model'
-import type { CarouselAlignment, CarouselLayout } from './types'
+import type { CarouselAlignment, CarouselLayout, CarouselOrientation } from './types'
 
 import { EMPTY_GEOMETRY } from './geometry-model'
 import { CAROUSEL_DEFAULTS } from './keyline-arrangement'
@@ -26,7 +26,11 @@ import { carouselLatticeSlot, resolveEndLattice, resolveLattice } from './lattic
 export function resolveArrangementGeometry(options: {
   layout: CarouselLayout
   alignment: CarouselAlignment
+  orientation: CarouselOrientation
   containerWidth: number
+  containerHeight: number
+  crossPadding?: number
+  itemHeight?: number
   innerWidth: number
   leadingPadding: number
   trailingPadding: number
@@ -40,13 +44,19 @@ export function resolveArrangementGeometry(options: {
   const {
     layout,
     alignment,
+    orientation,
     containerWidth,
+    containerHeight,
     innerWidth,
     leadingPadding,
     trailingPadding,
     itemSpacing,
     itemCount,
   } = options
+  const vertical = orientation === 'vertical'
+  const crossItemSize = vertical
+    ? Math.max(1, Math.round(containerWidth - 2 * Math.max(0, options.crossPadding ?? 0)))
+    : Math.max(1, Math.round(options.itemHeight ?? 180))
   const keylines
     = layout === 'hero'
       ? heroKeylineList({
@@ -78,6 +88,9 @@ export function resolveArrangementGeometry(options: {
       leadingPadding,
       trailingPadding,
       itemSpacing,
+      orientation,
+      containerHeight,
+      crossItemSize,
     )
   }
   const firstFocal = nonAnchor.findIndex(keyline => keyline.isFocal)
@@ -163,12 +176,16 @@ export function resolveArrangementGeometry(options: {
 
   return {
     layout,
+    orientation,
     alignment,
     containerWidth,
+    containerHeight,
+    mainAxisSize: vertical ? containerHeight : containerWidth,
     innerWidth,
     leadingPadding,
     trailingPadding,
     itemSpacing,
+    crossItemSize,
     itemWidths,
     itemStarts,
     itemCenters,

@@ -196,6 +196,34 @@ test('Show all: the header form replaces the text button, and each form reports 
   expect(none.count('role:button[Show all]')).toBe(0)
 })
 
+test('full-screen defaults to a vertical feed at the viewport width with the 16dp gap', async () => {
+  const app = await openCarousel({ layout: 'full-screen' })
+  const viewport = app.layout('id:subject-viewport')!
+  const first = app.layout('id:subject-item-0')!
+  const second = app.layout('id:subject-item-1')!
+  expect(first.width).toBe(viewport.width)
+  expect(second.width).toBe(viewport.width)
+  expect(second.x).toBe(first.x)
+  expect(second.y - (first.y + first.height)).toBe(16)
+})
+
+test('orientation horizontal on full-screen lays the row out horizontally with the 16dp gap', async () => {
+  const app = await openCarousel({ layout: 'full-screen', orientation: 'horizontal' })
+  const first = app.layout('id:subject-item-0')!
+  const second = app.layout('id:subject-item-1')!
+  expect(first.height > 0).toBe(true)
+  expect(second.y).toBe(first.y)
+  expect(second.x - (first.x + first.width)).toBe(16)
+})
+
+test('orientation vertical on a horizontal layout scrolls on y and moves the selection', async () => {
+  const app = await openCarousel({ layout: 'multi-browse', orientation: 'vertical' })
+  expect(selection(app)).toBe(0)
+  await app.scroll('id:subject-scroll', 240)
+  expect(selection(app) > 0).toBe(true)
+  expect(pressed(app)).toEqual([])
+})
+
 test('outlined items paint the border overlay inside the item frame; plain items have none', async () => {
   const outlined = await openCarousel({ outlinedItems: true })
   const item = outlined.layout('id:subject-item-0')!

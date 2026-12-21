@@ -11,18 +11,33 @@
 
 import type { CarouselKeyline } from './keyline-list'
 import type { CarouselLattice } from './lattice'
-import type { CarouselAlignment, CarouselLayout } from './types'
+import type { CarouselAlignment, CarouselLayout, CarouselOrientation } from './types'
 
 import { EMPTY_LATTICE } from './lattice'
 import { SNAP_LAYOUTS } from './types'
 
+/** The scroll axis a layout uses unless the caller overrides it. Full-screen scrolls vertically. */
+export function resolveCarouselOrientation(
+  layout: CarouselLayout,
+  orientation?: CarouselOrientation,
+): CarouselOrientation {
+  return orientation ?? (layout === 'full-screen'
+    ? 'vertical'
+    : 'horizontal')
+}
+
 export interface CarouselGeometryOptions {
   layout: CarouselLayout
+  orientation?: CarouselOrientation
   alignment?: CarouselAlignment
   /** The measured container width in points (0 before the first layout). */
   containerWidth: number
+  /** The measured container height in points (vertical main axis; vertical falls back to `containerWidth` when omitted). */
+  containerHeight?: number
+  /** Cross-axis padding inside the container for a vertical carousel (0 by default). */
+  crossPadding?: number
   itemCount: number
-  /** The item/cross-axis height (needed for multi-aspect widths). */
+  /** The item/cross-axis height for a horizontal carousel (needed for multi-aspect widths). */
   itemHeight?: number
   itemSpacing?: number
   preferredItemWidth?: number
@@ -39,20 +54,30 @@ export interface CarouselGeometryOptions {
 
 export interface CarouselGeometry {
   layout: CarouselLayout
+  orientation: CarouselOrientation
   alignment: CarouselAlignment
   containerWidth: number
-  /** `containerWidth` minus the leading/trailing content padding. */
+  /** The measured container height in points (vertical main axis; 0 when unknown). */
+  containerHeight: number
+  /** The container's extent along the scroll axis (width horizontal, height vertical). */
+  mainAxisSize: number
+  /**
+   * The container's inner extent along the scroll axis minus the leading/trailing content padding.
+   * Kept under its historical name: for a vertical carousel this is the inner height.
+   */
   innerWidth: number
   leadingPadding: number
   trailingPadding: number
   itemSpacing: number
-  /** The item's main-axis width at the layout's rest arrangement. */
+  /** The item's size on the cross axis (height horizontal, width vertical). */
+  crossItemSize: number
+  /** The item's main-axis size at the layout's rest arrangement (width horizontal, height vertical). */
   itemWidths: number[]
-  /** The item's slot start in content space (uniform for morphing layouts). */
+  /** The item's slot start in content space along the scroll axis (uniform for morphing layouts). */
   itemStarts: number[]
-  /** The item's slot center in content space. */
+  /** The item's slot center in content space along the scroll axis. */
   itemCenters: number[]
-  /** The snap offset (scroll x) that puts item i at the focal keyline. */
+  /** The snap offset (scroll x horizontal, y vertical) that puts item i at the focal keyline. */
   itemSnapOffsets: number[]
   /** The unique, ascending offsets handed to the native Scroll. */
   snapOffsets: number[]
@@ -87,15 +112,33 @@ export interface CarouselGeometry {
   shiftEnd: number
 }
 
-export function EMPTY_GEOMETRY(layout: CarouselLayout, alignment: CarouselAlignment, containerWidth: number, innerWidth: number, leadingPadding: number, trailingPadding: number, itemSpacing: number): CarouselGeometry {
+export function EMPTY_GEOMETRY(
+  layout: CarouselLayout,
+  alignment: CarouselAlignment,
+  containerWidth: number,
+  innerWidth: number,
+  leadingPadding: number,
+  trailingPadding: number,
+  itemSpacing: number,
+  orientation?: CarouselOrientation,
+  containerHeight = 0,
+  crossItemSize = 0,
+): CarouselGeometry {
+  const resolvedOrientation = resolveCarouselOrientation(layout, orientation)
   return {
     layout,
+    orientation: resolvedOrientation,
     alignment,
     containerWidth,
+    containerHeight,
+    mainAxisSize: resolvedOrientation === 'vertical'
+      ? containerHeight
+      : containerWidth,
     innerWidth,
     leadingPadding,
     trailingPadding,
     itemSpacing,
+    crossItemSize,
     itemWidths: [],
     itemStarts: [],
     itemCenters: [],

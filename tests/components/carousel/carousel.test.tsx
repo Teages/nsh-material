@@ -54,6 +54,7 @@ import {
   heroKeylineList,
   multiBrowseKeylineList,
   resolveCarouselGeometry,
+  resolveCarouselOrientation,
   uncontainedKeylineList,
 } from '../../../src/components/carousel'
 
@@ -467,6 +468,81 @@ test('morph: a non-morphing layout keeps its frame at its layout position', () =
   near(carouselCenterOffset(geometry, 1, 100), 0)
 })
 
+test('orientation: full-screen defaults to vertical, other layouts to horizontal, and an explicit value overrides either', () => {
+  expect(resolveCarouselOrientation('full-screen')).toBe('vertical')
+  for (const layout of [
+    'multi-browse',
+    'uncontained',
+    'hero',
+    'multi-aspect',
+    'fading',
+  ] as const) {
+    expect(resolveCarouselOrientation(layout)).toBe('horizontal')
+  }
+  expect(resolveCarouselOrientation('full-screen', 'horizontal')).toBe('horizontal')
+  expect(resolveCarouselOrientation('multi-browse', 'vertical')).toBe('vertical')
+})
+
+test('resolved geometry: vertical full-screen stacks one viewport-height page per item with the 16dp gap', () => {
+  const geometry = resolveCarouselGeometry({
+    layout: 'full-screen',
+    containerWidth: 390,
+    containerHeight: 844,
+    itemCount: 3,
+  })
+  expect(geometry.orientation).toBe('vertical')
+  expect(geometry.containerWidth).toBe(390)
+  expect(geometry.containerHeight).toBe(844)
+  expect(geometry.mainAxisSize).toBe(844)
+  expect(geometry.innerWidth).toBe(844)
+  expect(geometry.crossItemSize).toBe(390)
+  expect(geometry.itemWidths).toEqual([844, 844, 844])
+  expect(geometry.itemStarts).toEqual([0, 860, 1720])
+  expect(geometry.itemSnapOffsets).toEqual([0, 860, 1720])
+  expect(geometry.snapOffsets).toEqual([0, 860, 1720])
+  expect(geometry.contentWidth).toBe(2564)
+  expect(geometry.maxScrollOffset).toBe(1720)
+  expect(geometry.snapping).toBe(true)
+})
+
+test('resolved geometry: explicit horizontal full-screen keeps the horizontal axis', () => {
+  const geometry = resolveCarouselGeometry({
+    layout: 'full-screen',
+    orientation: 'horizontal',
+    containerWidth: 390,
+    containerHeight: 844,
+    itemCount: 3,
+  })
+  expect(geometry.orientation).toBe('horizontal')
+  expect(geometry.mainAxisSize).toBe(390)
+  expect(geometry.crossItemSize).toBe(180)
+  expect(geometry.itemWidths).toEqual([390, 390, 390])
+  expect(geometry.itemStarts).toEqual([0, 406, 812])
+  expect(geometry.itemSnapOffsets).toEqual([0, 406, 812])
+  expect(geometry.snapOffsets).toEqual([0, 406, 812])
+  expect(geometry.contentWidth).toBe(1202)
+  expect(geometry.maxScrollOffset).toBe(812)
+})
+
+test('resolved geometry: explicit vertical multi-browse uses the height as its main axis', () => {
+  const geometry = resolveCarouselGeometry({
+    layout: 'multi-browse',
+    orientation: 'vertical',
+    containerWidth: 390,
+    containerHeight: 700,
+    itemCount: 6,
+  })
+  expect(geometry.orientation).toBe('vertical')
+  expect(geometry.mainAxisSize).toBe(700)
+  expect(geometry.crossItemSize).toBe(390)
+  expect(geometry.innerWidth).toBe(668)
+  expect(geometry.snapping).toBe(true)
+  expect(geometry.snapOffsets.length).toBeGreaterThan(0)
+  expect(geometry.snapOffsets).toEqual(geometry.snapOffsets.slice().sort((a, b) => a - b))
+  for (const offset of geometry.snapOffsets)
+    expect(offset <= geometry.maxScrollOffset).toBe(true)
+})
+
 test('resolved geometry: uncontained is one item size (no morphing) with leading-only padding', () => {
   const geometry = resolveCarouselGeometry({
     layout: 'uncontained',
@@ -806,6 +882,17 @@ test('fading: the extension renders the multi-browse geometry', async () => {
   expect(frame(app, 'fade', 2)).toBe('40x160')
 })
 
+test('full-screen defaults to a vertical feed: items are container-width pages stacked on y, and a y scroll selects them', async () => {
+  const app = await open('../../fixtures/carousel.tsx', { clock: {} })
+  await app.waitFor('id:full-scroll')
+  await app.waitUntil(() => frame(app, 'full', 0) === '390x180', { timeout: 3000 })
+  expect(frame(app, 'full', 1)).toBe('390x180')
+  expect(caption(app, 'full')).toContain('index 0')
+  await app.scroll('id:full-scroll', 200)
+  await app.waitUntil(() => caption(app, 'full').includes('index 1'))
+  expect(caption(app, 'full')).toContain('pressed none')
+})
+
 test('Show all: the 4dp-padded button opens a dedicated page of all items, and Back returns', async () => {
   const app = await open('../../fixtures/carousel.tsx', { clock: {} })
   await app.waitFor('id:mb-scroll')
@@ -937,6 +1024,31 @@ test('keyboard arrows walk the enabled items, skip disabled ones and do not wrap
   for (let i = 0; i < 3; i++) await app.keyboard.press('right')
   await app.waitFor('text:index 5 focus 5 pressed -1')
   await app.keyboard.press('right')
+  expect(app.texts()).toContain('index 5 focus 5 pressed -1')
+})
+
+test('vertical keyboard: Up/Down walk and skip disabled items, Left/Right do nothing and Down does not wrap', async () => {
+  const app = await open('../../fixtures/carousel-vertical.tsx', { platform: 'macos', clock: {} })
+  expect(app.texts()).toContain('index 0 focus -1 pressed -1')
+  await app.keyboard.press('tab')
+  await app.waitFor('text:index 0 focus 0 pressed -1')
+  await app.keyboard.press('down')
+  await app.waitFor('text:index 1 focus 1 pressed -1')
+  await app.wait(50)
+  await app.keyboard.press('down')
+  await app.waitFor('text:index 3 focus 3 pressed -1')
+  await app.keyboard.press('up')
+  await app.waitFor('text:index 1 focus 1 pressed -1')
+  await app.wait(50)
+  await app.keyboard.press('left')
+  await app.keyboard.press('right')
+  expect(app.texts()).toContain('index 1 focus 1 pressed -1')
+  await app.keyboard.press('down')
+  await app.waitFor('text:index 3 focus 3 pressed -1')
+  await app.keyboard.press('down')
+  await app.keyboard.press('down')
+  await app.waitFor('text:index 5 focus 5 pressed -1')
+  await app.keyboard.press('down')
   expect(app.texts()).toContain('index 5 focus 5 pressed -1')
 })
 
