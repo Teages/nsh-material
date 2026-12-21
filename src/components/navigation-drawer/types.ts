@@ -86,7 +86,7 @@ export interface NavigationDrawerProps {
   label?: string
   /** The modal scrim's dismiss control name (default "Dismiss navigation drawer"). */
   dismissLabel?: string
-  /** Drawer width in points (default 360 — the token row). */
+  /** Drawer width in points (default 360 — the token row); clamped to 240–360 and shrunk to the host when narrower. */
   width?: number
   /**
    * The drawer's own body, in place of `items`: any content in the same sheet. The `header`,

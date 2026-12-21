@@ -18,7 +18,7 @@ import { View } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { navigationDrawerEndRadius } from './data'
-import { navigationDrawerEndShape } from './layout'
+import { navigationDrawerContainerBox, navigationDrawerEndShape, navigationDrawerWidth } from './layout'
 import { NAVIGATION_DRAWER_TOKEN_NAME, NAVIGATION_DRAWER_TOKENS } from './tokens'
 
 /** The inline dock (standard / dismissible): both sheets share the hub's standard rows. */
@@ -28,7 +28,7 @@ export function NavigationDrawerDock(props: NavigationDrawerProps & { children?:
     NAVIGATION_DRAWER_TOKENS,
   )
   const md = useMaterialTheme()
-  const w = props.width ?? tokens.container.width()
+  const w = navigationDrawerWidth(props.width ?? tokens.container.width(), tokens.container.width())
   return (
     <View
       // A labeled CONTAINER role is the one that names the drawer and keeps its items
@@ -39,7 +39,7 @@ export function NavigationDrawerDock(props: NavigationDrawerProps & { children?:
       class={props.class}
       style={[
         {
-          width: w,
+          ...navigationDrawerContainerBox(w),
           height: tokens.container.height(),
           alignSelf: 'stretch',
           flexDirection: 'column',

@@ -22,6 +22,27 @@ const ITEM_ICON_LABEL_SPACE = 12
 /** NOTE: section-label rows carry no token row; this padding is an engineering constant. */
 const SECTION_LABEL_PAD = 12
 
+/** androidx `MinimumDrawerWidth` (NavigationDrawer.kt): the floor under the sheet's width. */
+export const NAVIGATION_DRAWER_MIN_WIDTH = 240
+
+/** The drawer width clamped to androidx's 240dp floor and the token row's maximum (360dp). */
+export function navigationDrawerWidth(requested: number, maximum: number): number {
+  const ceiling = Math.max(maximum, NAVIGATION_DRAWER_MIN_WIDTH)
+  return Math.min(Math.max(requested, NAVIGATION_DRAWER_MIN_WIDTH), ceiling)
+}
+
+/**
+ * The drawer container's box: the clamped width, never wider than its host (`maxWidth: '100%'`)
+ * and floored at 240dp — androidx's `sizeIn(minWidth = 240.dp, maxWidth = 360.dp)`.
+ */
+export function navigationDrawerContainerBox(width: number): ViewStyle {
+  return {
+    width,
+    minWidth: NAVIGATION_DRAWER_MIN_WIDTH,
+    maxWidth: '100%',
+  }
+}
+
 /** The caller's `header` slot: 16dp sides, 16dp above, 8dp to the headline. */
 export function navigationDrawerHeaderBox(): ViewStyle {
   return {

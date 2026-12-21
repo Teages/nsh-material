@@ -22,7 +22,11 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { NavigationDrawerContent } from './content'
 import { navigationDrawerEndRadius } from './data'
 import { bindDrawerPanDismiss } from './gesture'
-import { navigationDrawerEndShape } from './layout'
+import {
+  navigationDrawerContainerBox,
+  navigationDrawerEndShape,
+  navigationDrawerWidth,
+} from './layout'
 import {
   bindDrawerPanelExit,
   createDrawerSlide,
@@ -50,7 +54,7 @@ export function NavigationDrawerOverlay(props: NavigationDrawerOverlayProps) {
   // The presenter's phase, not the caller's `open` alone: a sheet whose `variant` left "modal"
   // while it stayed open is no longer shown, and exits like a dismissed one.
   const shown = () => props.shown
-  const w = props.width ?? tokens.container.width()
+  const w = navigationDrawerWidth(props.width ?? tokens.container.width(), tokens.container.width())
   const md = useMaterialTheme()
   // One opacity spring (the enter/exit screen pairings snap an opacity).
   const scrim = createSpringFade('defaultEffects', md)
@@ -129,7 +133,7 @@ export function NavigationDrawerOverlay(props: NavigationDrawerOverlayProps) {
             top: 0,
             bottom: 0,
             zIndex: 50,
-            width: w,
+            ...navigationDrawerContainerBox(w),
             height: tokens.container.height(),
             flexDirection: 'column',
             backgroundColor: tokens.modal.container.color(),
