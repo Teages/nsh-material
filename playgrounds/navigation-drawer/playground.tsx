@@ -200,4 +200,8 @@ export const playground = definePlayground(entry, {
       </View>
     )
   },
-}, { fill: true })
+}, {
+  fill: true,
+  // The docked sheet is 360 wide: example cells wrap at its width and shrink to a narrow stage.
+  cell: 360,
+})

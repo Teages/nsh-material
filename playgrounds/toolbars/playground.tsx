@@ -143,4 +143,8 @@ export const playground = definePlayground(entry, {
       </View>
     )
   },
-}, { fill: true })
+}, {
+  fill: true,
+  // The six-action pill is ~324 wide: example cells wrap at its width and shrink to a narrow stage.
+  cell: 360,
+})

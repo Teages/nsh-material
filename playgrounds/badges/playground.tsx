@@ -58,9 +58,23 @@ export const playground = definePlayground(entry, {
         {host()}
       </Badge>
     )
-    // A pinned badge hangs off the box it is built in: give it one to pin to.
+    // A pinned badge hangs off the box it is built in: give it a painted frame to pin to.
     return props.pin
-      ? <View class="h-16 w-16 items-center justify-center" style={{ position: 'relative' }}>{subject}</View>
+      ? (
+          <View
+            class="h-16 w-16 items-center justify-center"
+            style={{
+              position: 'relative',
+              backgroundColor: md.sys.color.surfaceContainerHighest(),
+              borderWidth: 1,
+              borderColor: md.sys.color.outlineVariant(),
+              borderRadius: md.sys.shape.corner.medium(),
+            }}
+            testID={`${ctx.testID}-host`}
+          >
+            {subject}
+          </View>
+        )
       : subject
   },
 })

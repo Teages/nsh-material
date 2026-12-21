@@ -10,9 +10,12 @@
  * content, and an entry whose component is sized by its viewport declares a
  * stage height. A subject sized in percent fills what it is given: the
  * stage's width, an equal share of an example's line, and under a stage
- * height the stage's height. An example row's cells share the row's height
- * (the tallest cell): each subject centres in the room above its caption, so
- * every caption in the row sits on one baseline.
+ * height the stage's height. In the knob view the wrapper spans the stage so
+ * a percent-sized subject resolves against it, while a grid centres the
+ * hug-sized ones. An example row's cells share the row's height (the tallest
+ * cell): each subject centres in the room above its caption, so every caption
+ * in the row sits on one baseline. A filling row starts its lines at the
+ * leading edge, so an overwide cell never clips both sides.
  *
  * Test ids: the stage `stage`, the subject `subject` in the knob view and
  * `subject-<value>` in an example, an instance's caption `value-<value>`, an
@@ -43,6 +46,8 @@ function SubjectInstance(props: {
   outline: () => boolean
   /** A filling subject takes the room it is given; `tall`, the height too. */
   fill: boolean
+  /** The knob view's wrapper spans the stage: a grid centres hug-sized subjects and gives percent-sized ones a definite width. */
+  spread: boolean
   tall: boolean
 }) {
   const md = useMaterialTheme()
@@ -55,8 +60,17 @@ function SubjectInstance(props: {
     <View
       class={props.fill
         ? 'w-full flex-col items-center justify-center'
-        : 'flex-col items-center justify-center'}
+        : props.spread
+          ? 'w-full'
+          : 'flex-col items-center justify-center'}
       style={{
+        ...(props.spread && !props.fill
+          ? {
+              display: 'grid',
+              justifyItems: 'center',
+              alignItems: 'center',
+            }
+          : {}),
         // Grow into the room above the caption (`basis: auto` keeps an auto-height cell's
         // intrinsic height) and centre the subject in it.
         flexGrow: 1,
@@ -117,10 +131,13 @@ function ExampleRow(props: {
       // `items-stretch`: every cell takes its line's height (the tallest cell, or an equal
       // share of the stage under a declared height), so the subject centres in the room above
       // its caption and every caption on a line lands on one baseline.
+      // A filling row's cells grow to share each line, so its lines start at the
+      // leading edge: an overwide cell (a narrow embed) stays on screen instead
+      // of centring past both edges.
       class={props.tall
-        ? 'w-full flex-1 flex-row flex-wrap items-stretch justify-center gap-6'
+        ? 'w-full flex-1 flex-row flex-wrap items-stretch justify-start gap-6'
         : props.fill
-          ? 'w-full flex-row flex-wrap items-stretch justify-center gap-6'
+          ? 'w-full flex-row flex-wrap items-stretch justify-start gap-6'
           : 'flex-row flex-wrap items-stretch justify-center gap-6'}
       // Under a stage height the wrapped lines share the row's height (Taffy's default
       // align-content packs them at the start): each line gets an equal band.
@@ -153,6 +170,7 @@ function ExampleRow(props: {
             log={props.log}
             outline={props.outline}
             fill={props.fill}
+            spread={false}
             tall={props.tall}
           />
           <Text
@@ -187,6 +205,7 @@ function PropsRow(props: {
       log={props.log}
       outline={props.outline}
       fill={props.fill}
+      spread={!props.fill}
       tall={props.tall}
     />
   )

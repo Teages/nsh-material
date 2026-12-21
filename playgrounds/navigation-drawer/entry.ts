@@ -79,6 +79,7 @@ export const entry = {
       description: 'One destination carries the indicator pill.',
       source: 'spec',
       knob: 'value',
+      values: ['inbox', 'starred', 'trash'],
       set: { variant: 'standard' },
     },
   ],

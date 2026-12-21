@@ -52,6 +52,11 @@ function bounds(app: App, id: string): ViewLayout {
   return layout
 }
 
+/** Whether two frames share any area. */
+function overlaps(a: ViewLayout, b: ViewLayout): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+}
+
 /** The state as the page last read it: the parameters that reproduce it. */
 function state(app: App): string {
   const posted = lastPost(app, 'playground.state') as { query: string } | undefined
@@ -509,6 +514,101 @@ test('a cell floor shrinks a cell to a narrow row instead of overflowing it', as
   for (let index = 1; index < cells.length; index++)
     expect(cells[index].y).toBeGreaterThan(cells[index - 1].y)
   expect(cells.every(cell => cell.x + cell.width <= row.x + row.width + 1)).toBe(true)
+})
+
+test('a compact button-group size example wraps inside its row without clipping', async () => {
+  const app = await openPlayground('../button-groups/App.tsx', { view: 'size' }, { width: 420 })
+  await app.waitFor('id:example-size')
+  const row = bounds(app, 'id:example-size')
+  const cells = SIZES.map(size => bounds(app, `id:subject-${size}`))
+  for (const cell of cells) {
+    expect(cell.x).toBeGreaterThanOrEqual(row.x - 1)
+    expect(cell.x + cell.width).toBeLessThanOrEqual(row.x + row.width + 1)
+  }
+  for (let index = 1; index < cells.length; index++)
+    expect(cells[index].y).toBeGreaterThan(cells[index - 1].y)
+})
+
+test('an overwide filling cell starts at the row edge instead of clipping both sides', async () => {
+  const app = await openPlayground('../sliders/App.tsx', { view: 'size' }, { width: 180 })
+  await app.waitFor('id:example-size')
+  const row = bounds(app, 'id:example-size')
+  const subject = bounds(app, 'id:subject-xs')
+  // The 160pt cell floor is wider than this row, so the cell overflows it.
+  expect(row.width).toBeLessThan(160)
+  expect(subject.x).toBeGreaterThanOrEqual(row.x - 1)
+})
+
+test('the overflow example keeps its pills apart in a compact window', async () => {
+  const app = await openPlayground('../toolbars/App.tsx', { view: 'overflow' }, { width: 420 })
+  await app.waitFor('id:example-overflow')
+  const row = bounds(app, 'id:example-overflow')
+  const pills = ['none', 'menu', 'scroll'].map(id => bounds(app, `id:subject-${id}`))
+  for (const pill of pills) {
+    expect(pill.x).toBeGreaterThanOrEqual(row.x - 1)
+    expect(pill.x + pill.width).toBeLessThanOrEqual(row.x + row.width + 1)
+  }
+  for (let i = 0; i < pills.length; i++) {
+    for (let j = i + 1; j < pills.length; j++)
+      expect(overlaps(pills[i], pills[j])).toBe(false)
+  }
+})
+
+test('the drawer examples keep every 360pt sheet inside the stage and clear of its neighbours', async () => {
+  for (const width of [1280, 420]) {
+    const selection = await openPlayground('../navigation-drawer/App.tsx', { view: 'selection' }, { width, height: 900 })
+    await selection.waitFor('id:example-selection')
+    const stage = bounds(selection, 'id:stage')
+    const drawers = ['inbox', 'starred', 'trash'].map(id => bounds(selection, `id:subject-${id}-drawer`))
+    for (const drawer of drawers) {
+      expect(drawer.x).toBeGreaterThanOrEqual(stage.x - 1)
+      expect(drawer.x + drawer.width).toBeLessThanOrEqual(stage.x + stage.width + 1)
+    }
+    for (let i = 0; i < drawers.length; i++) {
+      for (let j = i + 1; j < drawers.length; j++)
+        expect(overlaps(drawers[i], drawers[j])).toBe(false)
+    }
+  }
+
+  const variant = await openPlayground('../navigation-drawer/App.tsx', { view: 'variant' }, { width: 420, height: 900 })
+  await variant.waitFor('id:example-variant')
+  const stage = bounds(variant, 'id:stage')
+  const drawers = ['standard', 'dismissible'].map(id => bounds(variant, `id:subject-${id}-drawer`))
+  for (const drawer of drawers) {
+    expect(drawer.x).toBeGreaterThanOrEqual(stage.x - 1)
+    expect(drawer.x + drawer.width).toBeLessThanOrEqual(stage.x + stage.width + 1)
+  }
+  expect(overlaps(drawers[0], drawers[1])).toBe(false)
+})
+
+test('a percent-sized subject fills the knob view, and a hug-sized one stays centred', async () => {
+  const app = await openPlayground('../buttons/App.tsx', {}, { width: 1280 })
+  const stage = bounds(app, 'id:stage')
+  const before = bounds(app, 'id:subject')
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  await app.press('id:knob-fullWidth')
+  const filled = bounds(app, 'id:subject')
+  expect(filled.width).toBe(stage.width - 48)
+  expect(Math.abs((before.x + before.width / 2) - (filled.x + filled.width / 2))).toBeLessThanOrEqual(1)
+  await app.press('id:knob-fullWidth')
+  const restored = bounds(app, 'id:subject')
+  expect(restored.width).toBe(before.width)
+  expect(Math.abs((restored.x + restored.width / 2) - (before.x + before.width / 2))).toBeLessThanOrEqual(1)
+})
+
+test('the pin example gives the badge a painted host box to anchor to', async () => {
+  const app = await openPlayground('../badges/App.tsx', { view: 'pin' }, { width: 1280 })
+  await app.waitFor('id:example-pin')
+  const frame = bounds(app, 'id:subject-on-host')
+  const badge = bounds(app, 'id:subject-on')
+  const style = app.viewStyle('id:subject-on-host')
+  expect(frame.width).toBe(64)
+  expect(frame.height).toBe(64)
+  expect(style?.backgroundColor).toBeDefined()
+  expect(style?.backgroundColor).not.toBe(app.viewStyle('id:stage')?.backgroundColor)
+  expect(badge.x).toBeGreaterThan(frame.x + frame.width / 2)
+  expect(badge.y).toBeLessThan(frame.y + frame.height / 2)
 })
 
 test('a cell floor without fill is refused', () => {
