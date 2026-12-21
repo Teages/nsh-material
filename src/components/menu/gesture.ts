@@ -34,7 +34,10 @@ export function createMenuItemGesture(
     },
     onBlur: () => {
       m.focused.set(false)
-      m.menuCtx.setFocus(false)
+      // A focus move to another menu row has already latched the new active row;
+      // only a real leave of the menu clears the keymap scope.
+      if (m.menuCtx.active() === m.row)
+        m.menuCtx.setFocus(false)
     },
     // The ink's touch origin; the ripple itself ignores it on Android, where
     // the press starts it.

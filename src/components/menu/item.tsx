@@ -24,10 +24,10 @@ import { createRipple } from '../../foundation/ripple'
 import { springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
+import { bezierFrom, springFrom } from '../../foundation/token/read'
 import { LIST_TOKENS } from '../list/tokens'
 import { menuFocusIndicator } from './colors'
-import { MenuContext, SubmenuScope } from './context'
+import { MenuContext, MenuGroupContext, SubmenuScope } from './context'
 import { createMenuItemGesture } from './gesture'
 import { MenuItemContent } from './item-content'
 import { createMenuItemModel } from './item-model'
@@ -55,6 +55,7 @@ export function MenuItem(props: MenuItemProps) {
   const listTokens = useCompTokens<ListTokenContract>('list', LIST_TOKENS)
   const menuCtx = MenuContext()
   const parentToken = SubmenuScope()
+  const groupCtx = MenuGroupContext()
   const model = createMenuItemModel(props, {
     md,
     tokens,
@@ -62,6 +63,7 @@ export function MenuItem(props: MenuItemProps) {
     listTokens,
     menuCtx,
     parentToken,
+    groupCtx,
   })
   const gesture = createMenuItemGesture(model, ripple)
 
@@ -93,16 +95,9 @@ export function MenuItem(props: MenuItemProps) {
           paddingLeft: model.rowPadding(),
           paddingRight: model.rowPadding(),
           backgroundColor: model.colors().container ?? undefined,
-          // Expressive selection shape morph: selected rows take the medium corner.
-          borderRadius: model.expressive()
-            ? cornerRadiusFrom(
-                md,
-                props.selected
-                  ? menus.selectedItemShape()
-                  : menus.itemShape(),
-                model.itemHeight(),
-              )
-            : undefined,
+          // Expressive shape morph: grouped rows follow their first/middle/last slot;
+          // selected rows take the medium corner.
+          ...model.itemRadii(),
           transitionProperty: model.expressive()
             ? 'backgroundColor, borderRadius'
             : 'backgroundColor',

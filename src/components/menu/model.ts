@@ -36,7 +36,7 @@ export function createMenuModel(
   },
 ) {
   const { md, tokens, menus, panel } = input
-  const variant = (): MenuVariant => props.variant ?? 'baseline'
+  const variant = (): MenuVariant => props.variant ?? 'expressive'
   const color = (): MenuColor => props.color ?? 'standard'
   const expressive = () => variant() === 'expressive'
   // The placement the core actually used (overlay mode only; null until the
@@ -53,6 +53,13 @@ export function createMenuModel(
   const pendingPanel = signal<{ panel: unknown | null } | null>(null)
   /** The panel's rows in tree order (row bodies run in tree order). */
   const rows: MenuFocusRow[] = []
+  /** Registered groups per panel (`null` = root), in tree order. */
+  const groupsVersion = signal(0)
+  const groups: { panel: unknown | null }[] = []
+  const groupsOf = (panel: unknown | null) => {
+    groupsVersion()
+    return groups.filter(group => group.panel === panel)
+  }
   const rowsOf = (panel: unknown | null) => {
     rowsVersion()
     return rows.filter(row => row.panel === panel)
@@ -150,6 +157,23 @@ export function createMenuModel(
         if (activeRow() === row)
           activeRow.set(null)
         rowsVersion.update(n => n + 1)
+      }
+    },
+    groupCount: panel => groupsOf(panel).length,
+    registerGroup: (panel) => {
+      const entry = { panel }
+      groups.push(entry)
+      groupsVersion.update(n => n + 1)
+      return {
+        index: () => groupsOf(panel).indexOf(entry),
+        count: () => groupsOf(panel).length,
+        unregister: () => {
+          const at = groups.indexOf(entry)
+          if (at < 0)
+            return
+          groups.splice(at, 1)
+          groupsVersion.update(n => n + 1)
+        },
       }
     },
   }

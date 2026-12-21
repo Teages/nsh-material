@@ -16,13 +16,16 @@ import type { ViewRef } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ListTokenContract } from '../list/tokens'
-import type { MenuContextValue, MenuFocusRow } from './context'
+import type { MenuContextValue, MenuFocusRow, MenuGroupContextValue } from './context'
 import type { MenusTokenContract, MenuTokenContract } from './tokens'
 import type { MenuItemInteraction, MenuItemProps } from './types'
 
 import { Keyboard, signal } from 'nsh'
+import { cornerRadiusFrom } from '../../foundation/token/read'
 import { menuItemColors } from './colors'
 import { expressiveMenuItemColors } from './colors-expressive'
+import { menuShapeRadii } from './data'
+import { menuItemRadii } from './layout'
 
 /** The baseline measurement: rows keep 48dp (the standalone list's 56 is taller). */
 const ITEM_HEIGHT = 48
@@ -42,9 +45,11 @@ export function createMenuItemModel(
     menuCtx: MenuContextValue
     /** The token of the submenu panel this row sits in (null at the root panel). */
     parentToken: unknown
+    /** The enclosing `MenuGroup`, if any, for positional item shapes. */
+    groupCtx: MenuGroupContextValue | null
   },
 ) {
-  const { md, tokens, menus, listTokens, menuCtx, parentToken } = input
+  const { md, tokens, menus, listTokens, menuCtx, parentToken, groupCtx } = input
   const expressive = () => menuCtx.variant() === 'expressive'
   const hovered = signal(false)
   const focused = signal(false)
@@ -93,11 +98,31 @@ export function createMenuItemModel(
     token,
     panel: parentToken,
   }
-  const unregister = menuCtx.registerRow(row)
+  const unregisterRow = menuCtx.registerRow(row)
+  const groupItem = groupCtx?.registerItem()
+  const unregister = () => {
+    unregisterRow()
+    groupItem?.unregister()
+  }
   const color = () => menuCtx.color()
   const itemHeight = () => expressive()
     ? menus.itemHeight()
     : ITEM_HEIGHT
+  const itemRadii = () => {
+    if (!expressive())
+      return {}
+    if (groupItem)
+      return menuItemRadii(groupItem.position(), props.selected === true, menuShapeRadii(md, menus))
+    return {
+      borderRadius: cornerRadiusFrom(
+        md,
+        props.selected
+          ? menus.selectedItemShape()
+          : menus.itemShape(),
+        itemHeight(),
+      ),
+    }
+  }
   const iconSize = () => expressive()
     ? menus.iconSize()
     : ITEM_ICON_SIZE
@@ -215,6 +240,7 @@ export function createMenuItemModel(
     rowPadding,
     rowGap,
     colors,
+    itemRadii,
     noteFocus: focusApi.note,
     activate: focusApi.activate,
     role,

@@ -7,7 +7,8 @@
  * `geometry`/`layout` (pure value and placement math), `model`/`item-model` (signals + the
  * reads they combine with), `keys`/`gesture`/`motion` (input and the panel timeline),
  * `panel`/`surface`/`menu` and `item`/`item-content`/`item-submenu` (one file per rendered
- * layer), the Expressive section label/gap, the divider and the three option fields. This
+ * layer), the Expressive section label, group container and gap, the divider and the three
+ * option fields. This
  * file preserves the family's public surface.
  *
  * References:
@@ -30,7 +31,10 @@ export { MenuDivider } from './divider'
 export { ExposedDropdown } from './exposed-dropdown'
 export { MenuGap } from './gap'
 export { menuMaxHeight } from './geometry'
+export { MenuGroup } from './group'
 export { MenuItem } from './item'
+export { menuGroupPosition, menuGroupRadii, menuItemPosition, menuItemRadii } from './layout'
+export type { MenuShapeRadii } from './layout'
 export { Menu } from './menu'
 export { MultiAutocompleteField } from './multi-autocomplete'
 export { filterMenuOptions } from './options'
@@ -43,8 +47,11 @@ export type {
   MenuColor,
   MenuDividerProps,
   MenuGapProps,
+  MenuGroupPosition,
+  MenuGroupProps,
   MenuIcon,
   MenuItemInteraction,
+  MenuItemPosition,
   MenuItemProps,
   MenuProps,
   MenuSectionLabelProps,

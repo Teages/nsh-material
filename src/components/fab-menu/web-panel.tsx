@@ -24,6 +24,7 @@ export function FabMenuWebPanel(props: { model: FabMenuModel }) {
   const menu = (
     <Menu
       open={model.props.open && !model.props.disabled}
+      variant="baseline"
       anchor={web.menuAnchor()}
       gap={FAB_MENU_WEB_GAP}
       onDismiss={() => model.props.onChange?.(false)}

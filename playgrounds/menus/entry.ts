@@ -38,7 +38,7 @@ export const entry = {
     {
       id: 'variant',
       title: 'Variant',
-      description: 'The baseline menu and the Expressive vertical menu.',
+      description: 'The Expressive vertical menu (default) and the baseline menu opt-in.',
       source: 'spec',
       knob: 'variant',
     },
@@ -51,9 +51,17 @@ export const entry = {
       set: { variant: 'expressive' },
     },
     {
+      id: 'groups',
+      title: 'Grouped surfaces',
+      description: 'Expressive menu groups as separate rounded surfaces separated by a transparent gap.',
+      source: 'spec',
+      knob: 'items',
+      values: ['groups'],
+    },
+    {
       id: 'items',
       title: 'Item anatomy',
-      description: 'Plain rows, rows with a leading icon, supporting text and a shortcut, a divided group and a cascading row.',
+      description: 'Plain rows, rows with a leading icon, supporting text and a shortcut, a divided group, grouped surfaces and a cascading row.',
       source: 'catalog',
       knob: 'items',
     },
