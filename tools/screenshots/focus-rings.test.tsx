@@ -9,7 +9,7 @@
  * bar or knob panel), takes the resting picture, presses Tab once (the subject's
  * only stop), and takes the focused one.
  *
- * On demand only: `nsh test screenshots/focus-rings.test.tsx --target web`.
+ * On demand only: `nsh test tools/screenshots/focus-rings.test.tsx --target web`.
  * PNGs land in `artifacts/screenshots/focus-rings-<scenario>-{rest,focus}.png`.
  *
  * References:
@@ -103,7 +103,7 @@ const SCENARIOS: Scenario[] = [
 
 for (const scenario of SCENARIOS) {
   test(`focus ring screenshot: ${scenario.id}`, async () => {
-    const app = await open(`../playgrounds/${scenario.entry}/App.tsx`, {
+    const app = await open(`../../playgrounds/${scenario.entry}/App.tsx`, {
       clock: {},
       width: 1200,
       height: 900,
@@ -129,7 +129,7 @@ for (const scenario of SCENARIOS) {
  * and the focus layer through `group-focus-visible/md-range-day:`.
  */
 test('focus ring screenshot: date-range-day', async () => {
-  const app = await open('../playgrounds/date-pickers/App.tsx', {
+  const app = await open('../../playgrounds/date-pickers/App.tsx', {
     clock: {},
     width: 1200,
     height: 900,

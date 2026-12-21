@@ -1,7 +1,7 @@
 /**
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
+ * Texts). Painted pixels are `tools/screenshots/`'s to show, not asserted.
  *
  * The indicators are display-only (no press machinery): the interactive rows
  * here are plain press HOSTS (role="button" Views) flipping signals the
@@ -120,7 +120,7 @@ function ProgressDemoApp() {
         />
 
         {/* Static configuration rows (hub Shape axis; mounted for the
-            no-crash proof; `screenshots/` shows them) */}
+            no-crash proof; `tools/screenshots/` shows them) */}
         <LinearProgress value={0.7} shape="wavy" testID="linear-shape-wavy" />
         <CircularProgress shape="wavy" testID="circular-shape-wavy" />
         <LinearProgress value={0} testID="linear-zero" />

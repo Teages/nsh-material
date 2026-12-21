@@ -7,7 +7,7 @@
  * modal focus scope keeps the background unreachable.
  *
  * Fixture: ./tests/fixtures/dialog.tsx. Every assertion is behaviour; the
- * colour/type/geometry declarations stay with the token core; `screenshots/`
+ * colour/type/geometry declarations stay with the token core; `tools/screenshots/`
  * shows what a host paints, on demand.
  */
 

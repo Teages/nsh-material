@@ -10,7 +10,7 @@
  *
  * EVIDENCE BOUNDARY: the panel's frame is read through `app.layout` relative to the action's, the
  * technique of ../bottom-sheet/bottom-sheet-layout.test.tsx; the menu's own paint stays with
- * `screenshots/`. The flat run itself (`./list-multi-action-keyboard.test.tsx`) is not repeated
+ * `tools/screenshots/`. The flat run itself (`./list-multi-action-keyboard.test.tsx`) is not repeated
  * beyond the one stop this fixture is about.
  */
 

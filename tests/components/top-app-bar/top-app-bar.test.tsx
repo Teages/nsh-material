@@ -13,7 +13,7 @@
  * EVIDENCE BOUNDARY: headless `spanStyle` never populates backgroundColor, so
  * the former color probes spoke for the resolver, not for the bar's pixels —
  * both are gone. Container pixels, shadows and the tint interpolation stay
- * with `screenshots/`.
+ * with `tools/screenshots/`.
  *
  * What is left is what a declaration cannot answer and a playground cannot
  * hold: the adaptive-action overflow (a real width measurement of the bar's

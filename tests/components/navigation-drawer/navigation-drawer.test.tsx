@@ -20,7 +20,7 @@
  * naming the row. The modal's prop combinations —
  * press routing with the sheet staying open and the scrim/Escape/drag
  * dismissal paths — are `./navigation-drawer-playground.test.tsx`'s. Painted
- * pixels are `screenshots/`'s to show, not asserted.
+ * pixels are `tools/screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'

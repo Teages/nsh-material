@@ -15,7 +15,7 @@
  * which chrome a width or an explicit `layout` selects, that a press selects
  * through it, the dropped grouping entries, the delegated chrome roles and the
  * item badge — is `./navigation-suite-playground.test.tsx`'s. Painted pixels
- * are `screenshots/`'s to show, not asserted.
+ * are `tools/screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'

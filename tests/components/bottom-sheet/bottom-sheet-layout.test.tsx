@@ -7,7 +7,7 @@
  * EVIDENCE BOUNDARY: `app.layout` and `measure()` read LAYOUT positions — the anchor is a
  * translate neither sees — so an anchor is read through the pinned dismissal rule (the
  * technique of ./bottom-sheet.test.tsx), and the slots through their frames relative to the
- * card's. Painted pixels stay with `screenshots/`.
+ * card's. Painted pixels stay with `tools/screenshots/`.
  *
  * References:
  * - .agents/skills/material-implementation/source/androidx-material3/ModalBottomSheet.kt

@@ -5,7 +5,7 @@
   "build": 1,
   "dependencies": {
     "nsh-material": {
-      "path": ".."
+      "path": "../.."
     }
   }
 }

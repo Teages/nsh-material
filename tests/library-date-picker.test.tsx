@@ -15,7 +15,7 @@ import { expect, open, test } from 'nsh/test'
 // - NOT PROVEN here, on purpose: layout geometry. The weekday header row's
 //   `flex-row` (7 letters side by side, fix for the vertical-stacking bug)
 //   is `./layout`'s declared row, not re-played here; what the host paints is
-//   `screenshots/`'s to show, on demand. Likewise "no day is marked
+//   `tools/screenshots/`'s to show, on demand. Likewise "no day is marked
 //   selected" follows from the `selected` the component passes; for garbage
 //   values it is covered indirectly by the caption contract and by the shown-month
 //   fallback asserted below.

@@ -26,7 +26,7 @@
  * spring): which row each edge of the dismissible dock's layout animation and each direction of
  * the modal slide picks, what a dismissing fling hands its exit, and the pan-end rule.
  * Headless `nsh test` finishes finite animations within a step, so an in-flight slide cannot be
- * observed here: the stretch and the overshoot are `screenshots/`'s to show.
+ * observed here: the stretch and the overshoot are `tools/screenshots/`'s to show.
  */
 
 import type { AnimatedValue, ViewRef } from 'nsh'

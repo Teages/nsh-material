@@ -10,7 +10,7 @@
  * whether there is one. `shadersAvailable()` is `true` headless and cannot be
  * driven false, and `platform.os` is fixed (`ios`) outside an app, so neither
  * the flat stand-in nor the Android no-op on `onTouchStart` can be reached
- * here; both stay with `screenshots/`. A pulse is read by its layer and by the
+ * here; both stay with `tools/screenshots/`. A pulse is read by its layer and by the
  * lifetime that pulse gives it; "from the center" is not readable at all. The
  * mounted press paths belong to the button and checkbox suites. The pointer
  * rule itself (a press without a pointer has no point) is `press.test.tsx`'s.

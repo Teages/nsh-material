@@ -15,7 +15,7 @@
  * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`) and
  * the row addresses are guarded by `tests/foundation/token-naming.test.tsx`;
  * the container geometry, the stage margins and the shapes stay with
- * `screenshots/`.
+ * `tools/screenshots/`.
  */
 
 import { expect, open, test } from 'nsh/test'

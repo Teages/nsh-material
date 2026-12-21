@@ -16,7 +16,7 @@
  * `./checkbox-playground.test.tsx`'s. What is left here is what a declaration
  * cannot answer either: the token-definition shape pins (pure data, no theme
  * read), the state-layer resolver's rows, and the rounded-stroke treatment and
- * `checkmarkPath` geometry. Painted pixels are `screenshots/`'s to show, not
+ * `checkmarkPath` geometry. Painted pixels are `tools/screenshots/`'s to show, not
  * asserted.
  */
 

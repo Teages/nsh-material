@@ -51,7 +51,7 @@ test('geometry: the token definitions pin the hub size sets (heights, trailing t
   >
   // Heights 32/40/56/96/136; the 2dp between-space of the hub layout is
   // consumed as the real row gap (painted/measured evidence is
-  // `screenshots/`'s).
+  // `tools/screenshots/`'s).
   expect(sets.xsmall.container.height).toBe(32)
   expect(sets.small.container.height).toBe(40)
   expect(sets.medium.container.height).toBe(56)

@@ -19,7 +19,7 @@
  * combinations — press routing, the selection model, the disabled gate, the
  * multi-action row, the swipe direction gate with its visible alternative, the
  * composed accessible name and the expand group — are
- * `./list-playground.test.tsx`'s. Painted pixels are `screenshots/`'s to show,
+ * `./list-playground.test.tsx`'s. Painted pixels are `tools/screenshots/`'s to show,
  * not asserted.
  *
  * The swipe's dismissal REPORT is the settle's own rule (./swipe-settle.ts), driven here with a

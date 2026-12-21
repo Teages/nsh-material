@@ -11,7 +11,7 @@
  * family's docked field follows.
  *
  * Evidence boundary: the card's colors/type/geometry are declared token rows
- * (tests/foundation/*); painted pixels are `screenshots/`'s to show, not
+ * (tests/foundation/*); painted pixels are `tools/screenshots/`'s to show, not
  * asserted; this suite pins interactions, gating and the a11y strings.
  */
 

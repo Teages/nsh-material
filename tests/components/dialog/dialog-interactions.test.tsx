@@ -13,7 +13,7 @@
  * token core's contract (`tests/foundation/component-tokens.test.tsx`,
  * `material-theme.test.tsx`), the row ADDRESSES are walked once, globally, by
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
- * `screenshots/`. So nothing here probes a color. The full-screen
+ * `tools/screenshots/`. So nothing here probes a color. The full-screen
  * open/save/close path has its own suite, dialog-fullscreen.test.tsx.
  */
 

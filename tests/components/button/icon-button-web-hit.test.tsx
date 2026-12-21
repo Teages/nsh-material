@@ -29,7 +29,7 @@
  * is unreachable from `app.drag`, which starts at a view's middle.
  *
  * Hover: the host takes the hover (asserted where the platform has a mouse); the state layer's
- * paint is the engine's `hoverStyle`/`focusStyle` now, so its look is `screenshots/`' and the
+ * paint is the engine's `hoverStyle`/`focusStyle` now, so its look is `tools/screenshots/`' and the
  * pilot's capture A/B's, and the state rows resolve in `./button.test.tsx`.
  */
 
@@ -149,7 +149,7 @@ test('the 48dp target is the drawn box grown by hitSlop, on the real hit surface
     }
 
     // The hover state layer and the icon's hovered row are the engine's and the signal's now; what
-    // a step can say is that the host is the view under the pointer (its paint is `screenshots/`'
+    // a step can say is that the host is the view under the pointer (its paint is `tools/screenshots/`'
     // and the pilot's capture A/B's: the state rows resolve in `./button.test.tsx`).
     await app.hover('id:ib')
     await app.hover('id:area')

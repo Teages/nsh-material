@@ -25,7 +25,7 @@
 - Component behaviour belongs in `tests/`; `playgrounds/<id>/<id>.test.tsx` asserts only its `render` wiring in 2 to 4 tests: `ctx.testID`, `ctx.emit`, a knob reaching the subject.
 - Prop combinations go through `tests/components/<family>/<family>-playground.test.tsx` (via `tests/playground.ts`), the whole domain rather than one row. Caller-owned flows, multi-component and focus tests, app-root overlays, unknobbed slots, `onLayout` probes and first-Tab keyboard tests go to `tests/fixtures/<family>.tsx`. A playground takes no test-only knob, probe or app-owned flow.
 - One declaration per contract: a suite split for parallelism repeats no assertion.
-- Never test the wiring: not token resolution, rendered colour, type, geometry, scheme flip, override or pixel, not even an nsh engine guarantee (`focus-visible`); `tokens.ts`, `tests/foundation/` and the lint own those. Test interaction, gating, state machines, anatomy, a11y, event order, derived math and the rule that picks a declared row in `nsh test` suites; visual evidence is `screenshots/`.
+- Never test the wiring: not token resolution, rendered colour, type, geometry, scheme flip, override or pixel, not even an nsh engine guarantee (`focus-visible`); `tokens.ts`, `tests/foundation/` and the lint own those. Test interaction, gating, state machines, anatomy, a11y, event order, derived math and the rule that picks a declared row in `nsh test` suites; visual evidence is `tools/screenshots/`.
 
 ## Commands
 

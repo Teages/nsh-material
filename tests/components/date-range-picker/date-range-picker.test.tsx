@@ -9,7 +9,7 @@
  * `comp.dateRangePicker.*`). So nothing here replays
  * `comp.dateRangePicker.* → md.sys.* → #hex`, a typescale column, a scheme
  * flip or a theme override. Painted pixels stay with
- * `screenshots/`.
+ * `tools/screenshots/`.
  *
  * What is left is what a declaration cannot answer: the label strings a
  * screen reader hears (full date + range role + `, today`, the weekday

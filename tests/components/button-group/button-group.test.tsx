@@ -29,7 +29,7 @@
  * its padding+border sum, so weights on the padded segment itself would
  * dilute to ≈3.7%–8.3%). The settled geometry — the main axis, the donor cap,
  * the release — is `./button-group-playground.test.tsx`'s; painted frames stay
- * with `screenshots/`.
+ * with `tools/screenshots/`.
  */
 
 import { expect, open, test } from 'nsh/test'
@@ -56,7 +56,7 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 test('expansion weights: pressed +15% of its resting share, neighbors fund proportionally', () => {
   // The hub's 15% width multiplier over the flexBasis-0 weight model —
   // segmentGrow is the exact function the component renders with, so the
-  // model is pinned here; the animated frames are `screenshots/`'s to show.
+  // model is pinned here; the animated frames are `tools/screenshots/`'s to show.
   const rest = segmentGrow(3, null, 0, 0.15)
   expect(rest).toBe(1)
   expect(segmentGrow(3, null, 2, 0.15)).toBe(1)

@@ -15,7 +15,7 @@
  * — is the token core's contract (`tests/foundation/component-tokens.test.tsx`,
  * `comp-tokens-direct.test.tsx`), and the row addresses are guarded by
  * `tests/foundation/token-naming.test.tsx`. Container pixels and the exit
- * transform are the host's work: `screenshots/` shows them on demand, and the
+ * transform are the host's work: `tools/screenshots/` shows them on demand, and the
  * headless read is the style the app set, never a painted frame.
  *
  * Platform note: Compose ships no docked toolbar (androidx FloatingToolbar is

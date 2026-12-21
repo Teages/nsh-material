@@ -5,7 +5,7 @@
  * add no role, label or Tab stop: Tab/Enter walks from "Before" straight to
  * "After" past every divider. The geometry/token declarations are covered by
  * the suite's pure helpers and the token core; painted pixels stay with
- * `screenshots/`.
+ * `tools/screenshots/`.
  */
 
 import { mount, signal, Text, View } from 'nsh'

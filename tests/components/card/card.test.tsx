@@ -9,7 +9,7 @@
  * (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`,
  * `material-theme.test.tsx`), the row addresses are walked once, globally, by
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
- * `screenshots/`.
+ * `tools/screenshots/`.
  *
  * What is left is what a declaration cannot answer: the state→style builders'
  * state→row MAPPING (fed stub rows with distinct shadows, so a builder wired to

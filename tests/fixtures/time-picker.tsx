@@ -12,7 +12,7 @@
  * committed value and the phase it reported, plus the dial-mode dialog behind
  * two opener buttons. Colours and typography are DECLARED in the component's
  * `tokens.ts` and resolved by the token suite; this fixture renders behavior
- * only (no probe Texts). Painted pixels are `screenshots/`'s to show, not
+ * only (no probe Texts). Painted pixels are `tools/screenshots/`'s to show, not
  * asserted.
  */
 

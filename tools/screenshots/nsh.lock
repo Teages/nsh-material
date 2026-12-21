@@ -4,7 +4,7 @@
     {
       "name": "nsh-material",
       "version": "0.1.0",
-      "path": "..",
+      "path": "../..",
       "exports": {
         "nsh-material": "src/index.ts"
       }

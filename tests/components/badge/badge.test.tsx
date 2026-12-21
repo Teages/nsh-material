@@ -8,7 +8,7 @@
  * `token-node.test.tsx`, `material-theme.test.tsx`), and the row ADDRESSES are
  * guarded once, globally, by `tests/foundation/token-naming.test.tsx` (which
  * already enumerates every `comp.badge.*` leaf). Painted pixels stay with
- * `screenshots/`.
+ * `tools/screenshots/`.
  *
  * What is left is what the playground cannot hold: `accessibilityLabel` is an
  * accessibility-only prop (no knob carries it, by the playground rules), and

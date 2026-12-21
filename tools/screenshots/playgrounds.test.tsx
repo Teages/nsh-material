@@ -4,7 +4,7 @@
  * design pages by eye.
  *
  * It asserts nothing and is not part of `pnpm test`: run it on demand with
- * `pnpm screenshots` (the macOS host) or `nsh test screenshots --target <host>`
+ * `pnpm screenshots` (the macOS host) or `nsh test tools/screenshots --target <host>`
  * and read the PNGs under `artifacts/screenshots/` (gitignored). One test per
  * playground: each opens its own app at 1200×900, the expanded width, and
  * closes with the test.
@@ -14,11 +14,11 @@
  */
 
 import { open, test } from 'nsh/test'
-import { ALL_ENTRIES } from '../playgrounds/registry'
+import { ALL_ENTRIES } from '../../playgrounds/registry'
 
 for (const entry of ALL_ENTRIES) {
   test(`playground screenshot: ${entry.id}`, async () => {
-    const app = await open(`../playgrounds/${entry.id}/App.tsx`, { clock: {}, width: 1200, height: 900 })
+    const app = await open(`../../playgrounds/${entry.id}/App.tsx`, { clock: {}, width: 1200, height: 900 })
     await app.screenshot(`artifacts/screenshots/${entry.section}-${entry.id}.png`)
   }, 120_000)
 }

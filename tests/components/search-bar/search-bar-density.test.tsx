@@ -8,7 +8,7 @@
  * `contained.leading-margin`, and the house `compact` set); what is asserted is that the gate picks
  * one or the other — the default bar above it is the control — read through `app.layout`, the
  * technique of ../bottom-sheet/bottom-sheet-layout.test.tsx. The compact pill's elevation, its
- * 20dp icons and its slot paddings stay with `screenshots/`.
+ * 20dp icons and its slot paddings stay with `tools/screenshots/`.
  *
  * The key channels: the headless host delivers a focused input's `onKeyPress` (the typed key here)
  * and none of its `onKeyDown` (the input keeps the keys that edit it), so `onKeyDown` is forwarded

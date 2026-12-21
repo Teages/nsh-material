@@ -115,7 +115,7 @@ test('center-aligned: the merged configuration renders the title between named s
   // The hub merged the center-aligned variant into the small bar's
   // centered-text configuration; spanStyle cannot read textAlign, so the
   // headless check is presence (the alignment projection is reviewed with
-  // the pixels `screenshots/` shows).
+  // the pixels `tools/screenshots/` shows).
   const app = await openAppBars({
     centerAligned: true,
     title: 'Expressive',

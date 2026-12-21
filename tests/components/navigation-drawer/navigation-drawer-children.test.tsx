@@ -13,7 +13,7 @@
  * EVIDENCE BOUNDARY: the body's scroller is read through the `scroll` step (it finds the scroll
  * view in or around the view it names, and rejects when there is none) and through the last row's
  * frame — the technique of ../bottom-sheet/bottom-sheet-layout.test.tsx. The sheet's own geometry
- * and paint stay with `screenshots/`.
+ * and paint stay with `tools/screenshots/`.
  */
 
 import type { App } from 'nsh/test'

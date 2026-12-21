@@ -10,7 +10,7 @@
  * `comp-tokens-direct.test.tsx`, `material-theme.test.tsx`), the row
  * ADDRESSES are walked once, globally, by
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
- * `screenshots/`.
+ * `tools/screenshots/`.
  *
  * What is left is what a declaration cannot answer: the AnimatedFab's shape
  * endpoints, its canvas-space draw points (the corner-clustering regression)

@@ -7,7 +7,7 @@
  * `tokens.ts` (+ the dialog set), resolution is the token core's contract
  * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`),
  * the row ADDRESSES are guarded by `tests/foundation/token-naming.test.tsx`,
- * and painted pixels are `screenshots/`'s to show, not asserted.
+ * and painted pixels are `tools/screenshots/`'s to show, not asserted.
  *
  * What is left is what a declaration cannot answer: the buffer re-seed on a
  * 12h/24h flip, the stepper wrap across midnight, and the dialog surface's

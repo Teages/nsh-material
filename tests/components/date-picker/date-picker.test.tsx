@@ -12,7 +12,7 @@
  * a theme override. What is left is what a declaration cannot answer: which
  * slots render, the enabled/disabled gating, the typed-buffer matrices
  * (display and committable date never disagree), the validator error strings
- * and Escape/reopen. Painted pixels are `screenshots/`'s to show, not asserted.
+ * and Escape/reopen. Painted pixels are `tools/screenshots/`'s to show, not asserted.
  *
  * The prop combinations — the month/year menus and their min/max gating, the
  * modal calendar↔input edit switch, the docked field's commit rules — are

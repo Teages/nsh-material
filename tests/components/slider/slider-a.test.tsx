@@ -20,7 +20,7 @@
  * `material-theme.test.tsx`, `token-node.test.tsx`) while the row ADDRESSES
  * are guarded once by `tests/foundation/token-naming.test.tsx`. A slider
  * renders no text of its own (every segment is View-drawn), so painted
- * pixels stay with `screenshots/`.
+ * pixels stay with `tools/screenshots/`.
  */
 
 import { expect, open, test } from 'nsh/test'

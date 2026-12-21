@@ -9,7 +9,7 @@
  * `tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`) and
  * the row addresses are walked once, globally, by
  * `tests/foundation/token-naming.test.tsx`. The painted rule stays with
- * `screenshots/`.
+ * `tools/screenshots/`.
  *
  * What is left is what a declaration cannot answer: the frame the component
  * derives per orientation from the thickness it reads (androidx

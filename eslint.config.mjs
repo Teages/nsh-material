@@ -25,7 +25,7 @@ export default antfu({
   files: [
     'tests/**/*.test.{ts,tsx}',
     'playgrounds/**/*.test.{ts,tsx}',
-    'screenshots/**/*.test.{ts,tsx}',
+    'tools/screenshots/**/*.test.{ts,tsx}',
   ],
   rules: {
     'test/consistent-test-it': 'off',

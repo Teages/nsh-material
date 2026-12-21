@@ -17,7 +17,7 @@
  * display-only indicators, and the pure geometry helpers whose expectations
  * come from an independent androidx derivation (`linearSegments`,
  * `circularArcGeometry`, the wavy math, `clamp01`). Painted pixels are
- * `screenshots/`'s to show, not asserted.
+ * `tools/screenshots/`'s to show, not asserted.
  */
 
 import { expect, open, test } from 'nsh/test'

@@ -19,7 +19,7 @@
  * edit, the error group, the `disabled`/`readOnly` gates, the uncapped counter,
  * multiline, the label's accessible name, the secure field's visibility toggle
  * and the platform branches) are `./text-field-playground.test.tsx`'s.
- * Painted pixels are `screenshots/`'s to show, not asserted.
+ * Painted pixels are `tools/screenshots/`'s to show, not asserted.
  */
 
 import type { TextFieldTokenSet } from '../../../src/components/text-field'

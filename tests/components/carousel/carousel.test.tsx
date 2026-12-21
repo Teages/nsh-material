@@ -16,7 +16,7 @@
  * (`tests/foundation/component-tokens.test.tsx`, `material-theme.test.tsx`),
  * the row ADDRESSES are guarded once by `tests/foundation/token-naming.test.tsx`
  * (it walks `comp.carouselItem.*`), and painted pixels stay with
- * `screenshots/`.
+ * `tools/screenshots/`.
  *
  * EVIDENCE BOUNDARY: the item frames' rendered widths ARE observable through
  * the fixture's onLayout captions ("mb item-0 199x180"), and the resolved

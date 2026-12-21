@@ -9,7 +9,7 @@
  * `comp-tokens-direct.test.tsx`, `material-theme.test.tsx`), the row
  * ADDRESSES are walked once, globally, by
  * `tests/foundation/token-naming.test.tsx`, and painted pixels stay with
- * `screenshots/`.
+ * `tools/screenshots/`.
  *
  * What is left is what a declaration cannot answer: the toggle shape
  * ladder's corner math, the toggle icon rule and its caller asset, the

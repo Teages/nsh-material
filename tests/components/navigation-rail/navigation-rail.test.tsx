@@ -22,7 +22,7 @@
  * viewport resize, the alignment's and hitSlop's pure rows, the compile-time
  * override surface, and the roving's disabled skip. Geometry claims use the
  * fixture's onLayout frame captions — the headless engine exposes no child
- * bounds reads. Painted pixels stay with `screenshots/`. The prop combinations
+ * bounds reads. Painted pixels stay with `tools/screenshots/`. The prop combinations
  * (per-instance press routing, the disabled gate, the expanded and modal
  * presentations, the dismissal paths, the label rule and the alignment and
  * orientation branches) are `./navigation-rail-playground.test.tsx`'s.

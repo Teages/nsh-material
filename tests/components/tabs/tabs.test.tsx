@@ -16,7 +16,7 @@
  * focus-outline channel. The prop combinations (the selection each item set
  * reports, the per-item disabled gate, the scrollable row, the leading-icon
  * composition, the custom-indicator slot and the fixed row's `align`) are
- * `./tabs-playground.test.tsx`'s. Painted pixels are `screenshots/`'s to show,
+ * `./tabs-playground.test.tsx`'s. Painted pixels are `tools/screenshots/`'s to show,
  * not asserted.
  */
 

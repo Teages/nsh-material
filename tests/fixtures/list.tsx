@@ -8,7 +8,7 @@
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
  * resolved by the token suite; this fixture renders behavior only (no probe
- * Texts). Painted pixels are `screenshots/`'s to show, not asserted.
+ * Texts). Painted pixels are `tools/screenshots/`'s to show, not asserted.
  */
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
