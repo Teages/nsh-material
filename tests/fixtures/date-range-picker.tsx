@@ -64,6 +64,18 @@ function FixtureApp() {
         >
           <Text>Open range dialog</Text>
         </View>
+        <View
+          role="button"
+          testID="fx-range-open-long"
+          onPress={() => {
+            dialogStart.set('2026-01-15')
+            dialogEnd.set('2026-01-20')
+            dialogOpen.set(true)
+          }}
+          style={{ padding: 8, backgroundColor: '#eeeeee' }}
+        >
+          <Text>Open long range dialog</Text>
+        </View>
         <Text testID="fx-range-dialog-caption">
           {caption('Dialog', dialogStart(), dialogEnd())}
         </Text>

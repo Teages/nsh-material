@@ -190,6 +190,19 @@ test('docked field: Enter and blur commit only a complete valid date', async () 
   expect(committed(app)).toHaveLength(3)
 })
 
+test('modal open from pointer: the previous-month arrow takes silent focus (no tooltip)', async () => {
+  const app = await openDatePicker({ component: 'dialog', value: '2025-06-15' }, 'web')
+  const dialog = 'id:subject-dialog'
+  await app.press('id:subject')
+  await app.waitFor(dialog)
+  // The open pass moves focus as the library's act: no tooltip on the control it lands on.
+  expect(app.shows('text:Previous month (Page Up)')).toBe(false)
+  // That control is the previous-month arrow: Enter navigates the month instead of switching modes.
+  await app.keyboard.press('enter')
+  await app.waitFor(`${dialog}-picker-month >> text:May`)
+  expect(app.count(`${dialog} >> role:grid`)).toBe(1)
+})
+
 test('Escape dismisses the modal calendar while its month navigation holds focus', async () => {
   const app = await openDatePicker({ component: 'dialog' }, 'web')
   await app.press('id:subject')

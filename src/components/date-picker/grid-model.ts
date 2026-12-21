@@ -23,6 +23,7 @@ import {
   parseISODate,
   todayISO,
 } from '../../foundation/calendar'
+import { focusSilently } from '../../foundation/focus'
 import { datePickerGridTokens } from './data'
 import { calendarFirstEnabled, calendarNearestEnabled } from './keyboard'
 
@@ -37,7 +38,8 @@ export function createPickerGridModel(
   const selected = () => normalizeISO(props.value)
   const isEnabled = (iso: string) =>
     isSelectableISO(iso, props.min, props.max, props.disabledDates)
-  // The dialog's opening focus lands on the first interactive element (the audited Dialog ruling).
+  // The dialog's opening focus lands on the first interactive element (the audited Dialog ruling)
+  // and is moved silently: the library's open pass reveals no tooltip on the arrow it lands on.
   const navPrevHost: { node: ViewRef | undefined } = { node: undefined }
   let focusedOnce = false
   effect(() => {
@@ -45,6 +47,7 @@ export function createPickerGridModel(
       return
     focusedOnce = true
     setAccessibilityFocus(navPrevHost.node)
+    focusSilently(navPrevHost.node)
   })
   const start = () => props.startWeekday ?? 0
 

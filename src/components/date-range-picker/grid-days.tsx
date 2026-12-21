@@ -14,6 +14,7 @@ import type { DateRangePickerModel } from './model'
 
 import { setAccessibilityFocus, View } from 'nsh'
 import { normalizeISO } from '../../foundation/calendar'
+import { focusSilently } from '../../foundation/focus'
 import { RangeBandLayer } from './band'
 import { DayCell } from './day-cell'
 import { daySlots, daySlotWeeks, rangeBandForRow } from './geometry'
@@ -35,7 +36,7 @@ export function RangeDays(props: { model: DateRangePickerModel }) {
     mountedFocusDone = true
     m.gridFocused.set(true)
     setAccessibilityFocus(node)
-    node.focus()
+    focusSilently(node)
   }
 
   return (

@@ -25,7 +25,7 @@ test('the modal dialog opens from its trigger and reports its confirm', async ()
 test('the component knob swaps in the range picker', async () => {
   const app = await openPlayground('./App.tsx', { component: 'range', headline: 'Pick a day' })
   expect(app.shows('id:subject-grid')).toBe(true)
-  expect(app.texts()).toContain('January 15, 2026')
+  expect(app.texts()).toContain('Jan 15, 2026')
   expect(app.texts()).toContain('Pick a day')
 })
 

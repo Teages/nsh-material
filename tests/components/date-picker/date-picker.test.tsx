@@ -79,6 +79,21 @@ test('a11y: a day cell and a weekday header name the complete date', async () =>
   expect(app.count('role:columnheader[Sunday]')).toBeGreaterThan(0)
 })
 
+test('a11y: weekday headers are column headers with hover tooltips, not a row of buttons', async () => {
+  const app = await open('../../fixtures/date-picker-keyboard.tsx', {
+    clock: { time: JUNE_15_2025 },
+    platform: 'web',
+  })
+  // accessibility.md §Labeling elements: days of the week are column headers and not interactive.
+  expect(app.count('role:button[Sunday]')).toBe(0)
+  expect(app.count('role:columnheader[Sunday]')).toBe(1)
+  // The tooltip still names the full weekday on pointer hover, and hides when the pointer leaves.
+  await app.hover('role:columnheader[Sunday]')
+  await app.waitFor('text:Sunday')
+  await app.hover('id:fx-key-grid-caption')
+  await app.waitFor('text:Sunday', { state: 'gone' })
+})
+
 test('a11y: the modal calendar is a named dialog with the calendar inside', async () => {
   const app = await open('../../fixtures/library.tsx', {
     clock: { time: JUNE_15_2025 },

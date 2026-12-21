@@ -39,11 +39,28 @@ test('modal: the card is ONE named group over a hidden scrim, with the range hea
   expect(app.shows('id:fx-range-dialog-scrim')).toBe(true)
   // The header draws the range headline (androidx's DateRangePickerHeadline)
   // seeded from the committed range, and names both ends for AT.
-  expect(app.texts()).toContain('June 10, 2025')
-  expect(app.texts()).toContain('June 20, 2025')
+  expect(app.texts()).toContain('Jun 10, 2025')
+  expect(app.texts()).toContain('Jun 20, 2025')
   expect(app.shows('id:fx-range-dialog-headline >> role:text[Start date: June 10, 2025, End date: June 20, 2025]')).toBe(true)
   // The grid lives inside the card, not beside it.
   expect(app.count('id:fx-range-dialog >> role:grid')).toBe(1)
+})
+
+test('modal: the headline stays inside the card for long month names', async () => {
+  const app = await open('../../fixtures/date-range-picker.tsx', {
+    clock: { time: JUNE_15_2025 },
+  })
+  await app.press('id:fx-range-open-long')
+  await app.waitFor('id:fx-range-dialog')
+  expect(app.texts()).toContain('Jan 15, 2026')
+  expect(app.texts()).toContain('Jan 20, 2026')
+  expect(app.shows('id:fx-range-dialog-headline >> role:text[Start date: January 15, 2026, End date: January 20, 2026]')).toBe(true)
+  const headline = app.layout('id:fx-range-dialog-headline')!
+  for (const text of ['Jan 15, 2026', 'Jan 20, 2026']) {
+    const box = app.layout(`id:fx-range-dialog-headline >> text:${text}`)!
+    expect(box.x).toBeGreaterThanOrEqual(headline.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(headline.x + headline.width)
+  }
 })
 
 test('modal: the opening focus is the grid\'s active day (the range state machine runs from the keyboard)', async () => {

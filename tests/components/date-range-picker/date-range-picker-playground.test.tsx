@@ -151,3 +151,30 @@ test('header: the `header` prop leaves the row out and the grid in place', async
   expect(app.count(RANGE.headline)).toBe(0)
   expect(app.shows('id:subject-grid')).toBe(true)
 })
+
+test('header: the compact start–end text stays inside the picker at desktop and narrow widths', async () => {
+  for (const { width, height } of [
+    { width: 1280, height: 900 },
+    { width: 420, height: 900 },
+  ]) {
+    const app = await openPlayground('date-pickers', {
+      component: 'range',
+      value: '2026-01-15',
+      end: '2026-01-20',
+    }, { width, height, platform: 'web' })
+    // Long month names are abbreviated for the headline; the composed a11y name keeps the long form.
+    expect(app.texts()).toContain('Jan 15, 2026')
+    expect(app.texts()).toContain('Jan 20, 2026')
+    expect(app.shows('role:text[Start date: January 15, 2026, End date: January 20, 2026]')).toBe(true)
+    const picker = app.layout('id:subject')!
+    const headline = app.layout(RANGE.headline)!
+    expect(headline.x).toBeGreaterThanOrEqual(picker.x)
+    expect(headline.x + headline.width).toBeLessThanOrEqual(picker.x + picker.width)
+    for (const text of ['Jan 15, 2026', 'Jan 20, 2026']) {
+      const box = app.layout(`${RANGE.headline} >> text:${text}`)!
+      expect(box.x).toBeGreaterThanOrEqual(headline.x)
+      expect(box.x + box.width).toBeLessThanOrEqual(headline.x + headline.width)
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
+    }
+  }
+})

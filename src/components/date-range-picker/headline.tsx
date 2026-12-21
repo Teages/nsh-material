@@ -11,7 +11,7 @@
 import type { DateRangePickerTokenContract } from './tokens'
 
 import { Text, View } from 'nsh'
-import { formatLongISO, normalizeISO } from '../../foundation/calendar'
+import { formatLongISO, MONTH_NAMES, normalizeISO, parseISODate } from '../../foundation/calendar'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens'
 
@@ -21,6 +21,15 @@ import { DATE_RANGE_PICKER_TOKEN_NAME, DATE_RANGE_PICKER_TOKENS } from './tokens
  */
 const NO_START = 'No start date selected'
 const NO_END = 'No end date selected'
+
+/** The visible headline's compact en-US date, e.g. `"Jan 15, 2026"` (the long form is read out). */
+function formatHeadlineISO(iso: string): string {
+  const d = parseISODate(iso)
+  if (d === null)
+    return iso
+  return `${MONTH_NAMES[d.getMonth()].slice(0, 3)} ${d.getDate()}, ${d.getFullYear()}`
+}
+
 /** The range header: the supporting label and the start–end row in the 128dp box. */
 export function DateRangeHeadline(props: {
   start?: string
@@ -37,11 +46,11 @@ export function DateRangeHeadline(props: {
   const startText = () =>
     start() === undefined
       ? 'Start date'
-      : formatLongISO(start()!)
+      : formatHeadlineISO(start()!)
   const endText = () =>
     end() === undefined
       ? 'End date'
-      : formatLongISO(end()!)
+      : formatHeadlineISO(end()!)
   const spoken = () =>
     `Start date: ${start() === undefined
       ? NO_START
@@ -77,7 +86,12 @@ export function DateRangeHeadline(props: {
         accessible
         role="text"
         accessibilityLabel={spoken()}
-        style={{ flexDirection: 'row', columnGap: 4 }}
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          columnGap: 4,
+        }}
       >
         {[
           startText(),
@@ -90,6 +104,7 @@ export function DateRangeHeadline(props: {
               tokens.rangeSelection.header.headline.type(),
               {
                 color: tokens.rangeSelection.header.headline.color(),
+                flexShrink: 1,
               },
             ]}
           >
