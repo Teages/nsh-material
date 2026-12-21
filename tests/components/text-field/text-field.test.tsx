@@ -26,7 +26,7 @@
 import type { TextFieldTokenSet } from '../../../src/components/text-field'
 
 import { expect, open, test } from 'nsh/test'
-import { createThemeSource, lightSys, materialRef } from '../../../src'
+import { createThemeSource, extendSys, lightSys, materialRef, themeOf } from '../../../src'
 import {
   connectedCornerRadii,
   FILLED_TEXT_FIELD_TOKEN_NAME,
@@ -40,6 +40,7 @@ import {
   seamEdges,
   textAreaHeight,
   textFieldColors,
+  textFieldFocusRing,
   textShift,
 } from '../../../src/components/text-field'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
@@ -173,6 +174,47 @@ test('connected corners: the per-position radii the joined fields draw (outer co
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
   })
+})
+
+test('focus ring: the secure visibility toggle reads the sys 3dp/2dp secondary ring; a null sys row draws none', () => {
+  const md = themeOf(BASE)
+  expect(textFieldFocusRing(md)).toEqual({
+    outlineWidth: 3,
+    outlineOffset: 2,
+    outlineColor: md.sys.color.secondary(),
+    outlineStyle: 'solid',
+  })
+  const noThickness = themeOf(createThemeSource({
+    reference: materialRef,
+    system: extendSys(lightSys, {
+      state: {
+        focusIndicator: { thickness: null },
+      },
+    }),
+  }))
+  expect(textFieldFocusRing(noThickness)).toEqual({})
+  const noOffset = themeOf(createThemeSource({
+    reference: materialRef,
+    system: extendSys(lightSys, {
+      state: {
+        focusIndicator: { outerOffset: null },
+      },
+    }),
+  }))
+  expect(textFieldFocusRing(noOffset)).toEqual({})
+})
+
+test('secure visibility: Tab reaches the toggle after the input, and Space/Return flips it', async () => {
+  const app = await open('../../fixtures/text-field.tsx', { clock: {}, platform: 'macos' })
+  await app.keyboard.press('tab')
+  await app.waitFor('text:secure-visible: no focused: yes')
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:secure-visible: yes focused: no')
+  expect(app.count('role:button[Hide password]')).toBe(1)
+  await app.keyboard.press('enter')
+  await app.waitFor('text:secure-visible: no focused: no')
+  expect(app.count('role:button[Show password]')).toBe(1)
 })
 
 test('filled focus: the focused underline stays the 2dp height row (the thickness leaf aliases the keyboard ring, which is not the underline)', () => {

@@ -23,7 +23,7 @@ const VARIANTS = ['outlined', 'filled'] as const
 
 function openTextFields(
   params: Record<string, unknown> = {},
-  options: { platform?: 'android' | 'web' } = {},
+  options: { platform?: 'android' | 'web', width?: number } = {},
 ): Promise<App> {
   return openPlayground('text-fields', params, options)
 }
@@ -166,6 +166,39 @@ test('a label-less field shows its affixes', async () => {
   // The `label` knob's initial is 'Label'; an empty string is the knob view's "no label".
   const app = await openTextFields({ label: '', prefix: '$' })
   expect(app.viewStyle('id:subject-prefix')!.opacity).toBe(1)
+})
+
+test('long labels stay inside the field: the label box shrinks to the content width', async () => {
+  const label = 'A very long label text that might not fit'
+  for (const variant of VARIANTS) {
+    const app = await openTextFields({ variant, label }, { width: 200 })
+    const field = app.layout('id:subject-field')!
+    const box = app.layout('id:subject-label')!
+    expect(box.width).toBeGreaterThan(0)
+    expect(box.x).toBeGreaterThanOrEqual(field.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(field.x + field.width)
+    // The label keeps one line even when the text is longer than the content box.
+    expect(box.height).toBeLessThanOrEqual(field.height)
+  }
+})
+
+test('prefix/suffix examples carry their spoken names, and the label knobs override them', async () => {
+  const prefix = await openTextFields({ view: 'prefix' })
+  expect(prefix.count('label:US dollars')).toBe(1)
+  expect(prefix.count('label:Euro')).toBe(1)
+  const suffix = await openTextFields({ view: 'suffix' })
+  expect(suffix.count('label:US dollars')).toBe(1)
+  expect(suffix.count('label:email domain')).toBe(1)
+  const connected = await openTextFields({ view: 'connected-fields' })
+  expect(connected.count('label:US dollars')).toBe(2)
+  const custom = await openTextFields({
+    prefix: '€',
+    prefixLabel: 'Euro amount',
+    suffix: 'USD',
+    suffixLabel: 'US currency',
+  })
+  expect(custom.count('label:Euro amount')).toBe(1)
+  expect(custom.count('label:US currency')).toBe(1)
 })
 
 test('typing: every variant echoes the edit it reports, appending to a seeded value', async () => {

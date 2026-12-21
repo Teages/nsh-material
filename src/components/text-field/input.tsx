@@ -66,7 +66,11 @@ export function TextFieldInput(props: { model: TextFieldModel }) {
             placeholderColor: m.props.label != null
               ? 'transparent'
               : m.colors().placeholder,
+            // The caret token drives both the caret (`caretColor`, nsh's web caret-color) and the
+            // selection highlight/handles (`selectionColor`), as androidx's textSelectionColors
+            // derives both from the same cursor color.
             selectionColor: m.colors().caret,
+            caretColor: m.colors().caret,
             ...(m.props.multiline
               ? { textAlignVertical: 'top' as const }
               : {}),

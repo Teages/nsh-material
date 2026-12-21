@@ -12,7 +12,6 @@
 
 import type { JSX } from 'nsh'
 import type { TextFieldModel } from './model'
-import type { FieldIcon } from './types'
 
 import { Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
@@ -31,36 +30,68 @@ function lift(px: number): { transform: Array<{ translateY: number }> } | undefi
       }
 }
 
-/** A name renders as an Icon in the state's colour; an element renders as-is in the slot box. */
-function renderIconSlot(
-  spec: FieldIcon | undefined,
-  color: string,
-  size: number,
-  shift: number,
-): JSX.Element | null {
-  if (spec === undefined)
-    return null
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexShrink: 0,
-        // android centres the icons in the container whatever the text does: a filled field's
-        // row sits a slot below the centre, so its icons rise back by half a slot.
-        ...lift(shift),
-      }}
-    >
-      {isIconSource(spec)
+/**
+ * A name renders as an Icon in the state's colour; an element renders as-is in the slot box. The
+ * slot is a component so the state colours update its style in place: re-evaluating a child
+ * expression on the field's focus change would replace a caller control in the trailing slot and
+ * drop the keyboard focus that just landed on it.
+ */
+function TextFieldIconSlot(props: { model: TextFieldModel, side: 'leading' | 'trailing' }) {
+  const m = props.model
+  const spec = () => props.side === 'leading'
+    ? m.props.leadingIcon
+    : m.props.trailingIcon !== undefined
+      ? m.props.trailingIcon
+      : m.props.error === true
         ? (
-            <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
+            <ErrorIcon
+              size={m.colors().trailingIconSize}
+              color={m.colors().trailingIcon}
+              testID={m.props.testID != null
+                ? `${m.props.testID}-error-icon`
+                : undefined}
+            />
           )
-        : (
-            spec
-          )}
-    </View>
+        : undefined
+  const size = () => props.side === 'leading'
+    ? m.colors().leadingIconSize
+    : m.colors().trailingIconSize
+  const color = () => props.side === 'leading'
+    ? m.colors().leadingIcon
+    : m.colors().trailingIcon
+  const custom = (): JSX.Element | undefined => {
+    const value = spec()
+    return value !== undefined && !isIconSource(value)
+      ? value
+      : undefined
+  }
+
+  return (
+    <If when={spec() !== undefined}>
+      <View
+        style={{
+          width: size(),
+          height: size(),
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+          // android centres the icons in the container whatever the text does: a filled field's
+          // row sits a slot below the centre, so its icons rise back by half a slot.
+          ...lift(m.iconShift()),
+        }}
+      >
+        {isIconSource(spec())
+          ? (
+              <Icon
+                name={iconName(spec())}
+                icon={iconData(spec())}
+                size={size()}
+                color={color()}
+              />
+            )
+          : custom()}
+      </View>
+    </If>
   )
 }
 
@@ -88,7 +119,7 @@ export function TextFieldRow(props: { model: TextFieldModel }) {
         columnGap: ICON_TEXT_GAP,
       }}
     >
-      {renderIconSlot(m.props.leadingIcon, m.colors().leadingIcon, m.colors().leadingIconSize, m.iconShift())}
+      <TextFieldIconSlot model={m} side="leading" />
       <View
         style={{
           flex: 1,
@@ -141,24 +172,7 @@ export function TextFieldRow(props: { model: TextFieldModel }) {
             )
           : null}
       </View>
-      {renderIconSlot(
-        m.props.trailingIcon !== undefined
-          ? m.props.trailingIcon
-          : m.props.error === true
-            ? (
-                <ErrorIcon
-                  size={m.colors().trailingIconSize}
-                  color={m.colors().trailingIcon}
-                  testID={m.props.testID != null
-                    ? `${m.props.testID}-error-icon`
-                    : undefined}
-                />
-              )
-            : undefined,
-        m.colors().trailingIcon,
-        m.colors().trailingIconSize,
-        m.iconShift(),
-      )}
+      <TextFieldIconSlot model={m} side="trailing" />
     </View>
   )
 }

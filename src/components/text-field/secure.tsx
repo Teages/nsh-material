@@ -11,9 +11,11 @@
 import type { SecureTextFieldProps, TextFieldVariant } from './types'
 
 import { signal, View } from 'nsh'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { textFieldColors } from './colors'
 import { useTextFieldTokens } from './data'
 import { EyeIcon } from './eye-icon'
+import { textFieldFocusRing } from './layout'
 import { TextField } from './text-field'
 
 /**
@@ -30,6 +32,7 @@ const VISIBILITY_TARGET = 48
  */
 export function SecureTextField(props: SecureTextFieldProps) {
   const tokens = useTextFieldTokens()
+  const md = useMaterialTheme()
   const internalVisible = signal(false)
   const visible = () => props.visible ?? internalVisible()
   const toggle = () => {
@@ -80,6 +83,9 @@ export function SecureTextField(props: SecureTextFieldProps) {
               hovered.set(true)
           }}
           onMouseLeave={() => hovered.set(false)}
+          // The keyboard ring follows `focus-visible:` (the toggle is a role=button stop); its
+          // pointer focus leaves no ring, matching the rest of the library.
+          focusVisibleStyle={textFieldFocusRing(md)}
           style={{
             // The 48dp target is the border box; the negative margin keeps the 24dp slot so the
             // field's 56dp row does not grow.
@@ -88,6 +94,7 @@ export function SecureTextField(props: SecureTextFieldProps) {
             margin: (iconSize() - VISIBILITY_TARGET) / 2,
             alignItems: 'center',
             justifyContent: 'center',
+            borderRadius: VISIBILITY_TARGET / 2,
           }}
         >
           <EyeIcon off={visible()} size={iconSize()} color={iconColor()} />

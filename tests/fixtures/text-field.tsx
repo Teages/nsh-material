@@ -11,7 +11,7 @@
 import type { InputRef, JSX } from 'nsh'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, TextField } from '../../src/index'
+import { Button, SecureTextField, TextField } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 /** A value probe for a numeric reading; the number rides the TEXT as `<id>: <n>`. */
@@ -35,6 +35,31 @@ function FieldRow(props: {
       {props.render(() => value(), (next: string) => value.set(next))}
       <Text testID={`caption-${props.id}`} style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`echo-${props.id}: ${value()}`}
+      </Text>
+    </View>
+  )
+}
+
+/** Secure field: the first Tab stop is its input, the next its visibility button. */
+function SecureRow() {
+  const visible = signal(false)
+  const focused = signal(false)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <SecureTextField
+        testID="tf-secure"
+        label="Password"
+        value="secret"
+        visible={visible()}
+        onVisibleChange={next => visible.set(next)}
+        onFocusChange={next => focused.set(next)}
+      />
+      <Text testID="caption-secure" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+        {`secure-visible: ${visible()
+          ? 'yes'
+          : 'no'} focused: ${focused()
+          ? 'yes'
+          : 'no'}`}
       </Text>
     </View>
   )
@@ -170,6 +195,7 @@ function TextFieldDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
+        <SecureRow />
         {/* Prefix and suffix names are the caller's spelling: no knob carries them. */}
         <FieldRow
           id="counter"

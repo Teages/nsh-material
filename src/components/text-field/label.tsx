@@ -42,52 +42,65 @@ export function TextFieldLabel(props: { model: TextFieldModel }) {
     : 0
 
   // The label stays in the tree so it can animate both ways; it must not take presses, and
-  // transform-origin top left anchors its leading edge while floating. The box keeps the resting
-  // start in layout, and the float slides the paint (outlined: back to the content padding) in the
-  // transform channels the spring drives.
+  // transform-origin top left anchors its leading edge while floating. The slot takes the full
+  // content width and clips there (the idle label scales to 4/3, and a long label must never paint
+  // past the field's padding); its padding keeps the resting start. The inner box still hugs short
+  // text so the notch measures the label, not the content width.
   return (
     <View
       // The Input already carries the label as its name; exposing this Text made screen
       // readers stop on the label and then on the field with the same words.
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      testID={m.props.testID != null
-        ? `${m.props.testID}-label`
-        : undefined}
       style={{
         pointerEvents: 'none',
         zIndex: 1,
-        // The slot hugs its text: a stretched box (the column's default) would report the whole
-        // content width from the Text's onLayout below and cut the notch across the entire border.
-        alignSelf: 'flex-start',
+        alignSelf: 'stretch',
         height: m.colors().labelPopulatedLineHeight,
-        opacity: 1,
-        marginLeft: restOffset(),
-        transformOrigin: 'top left',
-        transform: [
-          {
-            translateX: m.t.interpolate({
-              inputRange: [0, 1],
-              outputRange: [
-                0,
-                floatX(),
-              ],
-            }),
-          },
-          { translateY: m.labelShift },
-          { scale: m.labelScale },
-        ],
+        paddingLeft: restOffset(),
+        flexDirection: 'row',
+        overflow: 'hidden',
       }}
     >
-      <Text
-        onLayout={({ bounds: b }) => m.labelWidth.set(b.size.width)}
-        style={[
-          labelTextStyle(),
-          { color: m.colors().label },
-        ]}
+      <View
+        testID={m.props.testID != null
+          ? `${m.props.testID}-label`
+          : undefined}
+        style={{
+          flexShrink: 1,
+          minWidth: 0,
+          height: m.colors().labelPopulatedLineHeight,
+          opacity: 1,
+          transformOrigin: 'top left',
+          transform: [
+            {
+              translateX: m.t.interpolate({
+                inputRange: [0, 1],
+                outputRange: [
+                  0,
+                  floatX(),
+                ],
+              }),
+            },
+            { translateY: m.labelShift },
+            { scale: m.labelScale },
+          ],
+        }}
       >
-        {m.props.label}
-      </Text>
+        <Text
+          onLayout={({ bounds: b }) => m.labelWidth.set(b.size.width)}
+          style={[
+            labelTextStyle(),
+            {
+              color: m.colors().label,
+              numberOfLines: 1,
+              textOverflow: 'ellipsis',
+            },
+          ]}
+        >
+          {m.props.label}
+        </Text>
+      </View>
     </View>
   )
 }

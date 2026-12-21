@@ -11,15 +11,31 @@ import { ConnectedTextFields, SecureTextField, TextField } from 'nsh-material'
 import { choice, definePlayground, number, optionalToggle, text, toggle } from '../kit'
 import { entry } from './entry'
 
-const CONNECTED_FIELDS: Record<string, readonly { label: string, prefix?: string, suffix?: string }[]> = {
+const CONNECTED_FIELDS: Record<string, readonly {
+  label: string
+  prefix?: string
+  prefixLabel?: string
+  suffix?: string
+  suffixLabel?: string
+}[]> = {
   'amount-currency': [
-    { label: 'Amount', prefix: '$' },
-    { label: 'Currency', suffix: 'USD' },
+    { label: 'Amount', prefix: '$', prefixLabel: 'US dollars' },
+    { label: 'Currency', suffix: 'USD', suffixLabel: 'US dollars' },
   ],
   'name': [
     { label: 'First name' },
     { label: 'Last name' },
   ],
+}
+
+/** The spoken names the prefix/suffix example values stand for (the glyphs stay visible). */
+const PREFIX_LABELS: Record<string, string> = {
+  '$': 'US dollars',
+  '€': 'Euro',
+}
+const SUFFIX_LABELS: Record<string, string> = {
+  'USD': 'US dollars',
+  '@example.com': 'email domain',
 }
 
 export const playground = definePlayground(entry, {
@@ -32,7 +48,9 @@ export const playground = definePlayground(entry, {
     leadingIcon: choice(['none', 'search', 'mail'], 'none'),
     trailingIcon: choice(['none', 'check', 'close'], 'none'),
     prefix: text(''),
+    prefixLabel: text(''),
     suffix: text(''),
+    suffixLabel: text(''),
     maxChars: number(0, { min: 0, max: 40, step: 4 }),
     multiline: toggle(false),
     error: toggle(false),
@@ -70,9 +88,15 @@ export const playground = definePlayground(entry, {
               prefix={props.prefix === ''
                 ? undefined
                 : props.prefix}
+              prefixLabel={props.prefixLabel === ''
+                ? PREFIX_LABELS[props.prefix]
+                : props.prefixLabel}
               suffix={props.suffix === ''
                 ? undefined
                 : props.suffix}
+              suffixLabel={props.suffixLabel === ''
+                ? SUFFIX_LABELS[props.suffix]
+                : props.suffixLabel}
               maxChars={props.maxChars === 0
                 ? undefined
                 : props.maxChars}

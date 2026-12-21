@@ -8,7 +8,8 @@
  * - .agents/skills/material-implementation/source/androidx-material3/internal/TextFieldImpl.kt
  */
 
-import type { AnimatedNode, CanvasRenderingContext2D } from 'nsh'
+import type { AnimatedNode, CanvasRenderingContext2D, ViewStyle } from 'nsh'
+import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { CornerRadii } from './geometry'
 import type { TextFieldVariant } from './types'
 
@@ -130,6 +131,24 @@ export function textShift(placement: TextPlacement, variant: TextFieldVariant, p
  */
 export function iconShift(placement: LabelPlacement): number {
   return -placement.slotHeight / 2
+}
+
+/**
+ * The secure field's visibility toggle focus ring: the text-field set publishes no
+ * `focus.indicator` row, so the keyboard ring reads the sys rows — 3dp secondary, 2dp outside,
+ * the same M3E cue buttons and FABs draw. A null sys row draws none.
+ */
+export function textFieldFocusRing(md: BaseTheme): ViewStyle {
+  const thickness = md.sys.state.focusIndicator.thickness()
+  const offset = md.sys.state.focusIndicator.outerOffset()
+  if (thickness === null || offset === null)
+    return {}
+  return {
+    outlineWidth: thickness,
+    outlineColor: md.sys.color.secondary(),
+    outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
 }
 
 /**
