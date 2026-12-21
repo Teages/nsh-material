@@ -1,11 +1,13 @@
 /**
- * TextField's content row: the leading icon, the prefix, the input cell, the suffix and the trailing
- * slot (a caller icon, or the hub's error icon when the field is in error).
+ * TextField's content row: the leading icon, the text group (the prefix, the input cell and the
+ * suffix) and the trailing slot (a caller icon, or the hub's error icon when the field is in
+ * error).
  *
  * References:
  * - .agents/skills/material-design/references/components/text-fields/{specs,guidelines}.md
  * - .agents/skills/material-implementation/source/androidx-material3/
  *   {TextField,OutlinedTextField}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/internal/TextFieldImpl.kt
  */
 
 import type { JSX } from 'nsh'
@@ -16,13 +18,25 @@ import { Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { ErrorIcon } from './error-icon'
 import { TextFieldInput } from './input'
-import { ICON_TEXT_GAP } from './layout'
+import { AFFIX_TEXT_GAP, ICON_TEXT_GAP } from './layout'
+
+/** A translateY step for a slot the placement moves; undefined where it does not (no transform at all). */
+function lift(px: number): { transform: Array<{ translateY: number }> } | undefined {
+  return px === 0
+    ? undefined
+    : {
+        transform: [
+          { translateY: px },
+        ],
+      }
+}
 
 /** A name renders as an Icon in the state's colour; an element renders as-is in the slot box. */
 function renderIconSlot(
   spec: FieldIcon | undefined,
   color: string,
   size: number,
+  shift: number,
 ): JSX.Element | null {
   if (spec === undefined)
     return null
@@ -34,6 +48,9 @@ function renderIconSlot(
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
+        // android centres the icons in the container whatever the text does: a filled field's
+        // row sits a slot below the centre, so its icons rise back by half a slot.
+        ...lift(shift),
       }}
     >
       {isIconSource(spec)
@@ -49,63 +66,99 @@ function renderIconSlot(
 
 export function TextFieldRow(props: { model: TextFieldModel }) {
   const m = props.model
+  const textShift = m.textShift()
+  // An affix fades under its own fast transition, apart from the label's spring (androidx
+  // `affixAlpha`); its layout place stays while it hides, as the alpha-only layer does there.
+  const affixFade = () => ({
+    flexShrink: 0,
+    opacity: m.affixVisible()
+      ? 1
+      : 0,
+    transitionProperty: 'opacity',
+    ...m.transition(),
+  })
+  // The prefix, the input and the suffix travel together as the text group: androidx pads each
+  // affix by `PrefixSuffixTextPadding` (2dp) against the text and moves the three as one under a
+  // label (a filled field's text follows the label's float). The icons do not move with them.
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         columnGap: ICON_TEXT_GAP,
-        ...(m.props.label != null
-          ? {
-              transform: [
-                { translateY: m.rowShift },
-              ],
-            }
-          : {}),
       }}
     >
-      {renderIconSlot(m.props.leadingIcon, m.colors().leadingIcon, m.colors().leadingIconSize)}
-      {m.props.prefix != null
-        ? (
-            <Text
-              accessibilityLabel={m.props.prefixLabel}
-              onLayout={({ bounds: b }) => m.prefixWidth.set(b.size.width)}
-              style={[
-                m.colors().inputType,
-                { color: m.colors().prefix, flexShrink: 0 },
-              ]}
-            >
-              {m.props.prefix}
-            </Text>
-          )
-        : null}
-      <TextFieldInput model={m} />
-      {m.props.suffix != null
-        ? (
-            <Text
-              accessibilityLabel={m.props.suffixLabel}
-              style={[
-                m.colors().inputType,
-                { color: m.colors().suffix, flexShrink: 0 },
-              ]}
-            >
-              {m.props.suffix}
-            </Text>
-          )
-        : null}
-      {m.props.trailingIcon !== undefined
-        ? renderIconSlot(m.props.trailingIcon, m.colors().trailingIcon, m.colors().trailingIconSize)
-        : m.props.error === true
+      {renderIconSlot(m.props.leadingIcon, m.colors().leadingIcon, m.colors().leadingIconSize, m.iconShift())}
+      <View
+        style={{
+          flex: 1,
+          minWidth: 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          columnGap: AFFIX_TEXT_GAP,
+          ...(textShift === undefined
+            ? {}
+            : {
+                transform: [
+                  { translateY: textShift },
+                ],
+              }),
+        }}
+      >
+        {m.props.prefix != null
           ? (
-              <ErrorIcon
-                size={m.colors().trailingIconSize}
-                color={m.colors().trailingIcon}
+              <Text
+                accessibilityLabel={m.props.prefixLabel}
                 testID={m.props.testID != null
-                  ? `${m.props.testID}-error-icon`
+                  ? `${m.props.testID}-prefix`
                   : undefined}
-              />
+                style={[
+                  m.colors().inputType,
+                  affixFade(),
+                  { color: m.colors().prefix },
+                ]}
+              >
+                {m.props.prefix}
+              </Text>
             )
           : null}
+        <TextFieldInput model={m} />
+        {m.props.suffix != null
+          ? (
+              <Text
+                accessibilityLabel={m.props.suffixLabel}
+                testID={m.props.testID != null
+                  ? `${m.props.testID}-suffix`
+                  : undefined}
+                style={[
+                  m.colors().inputType,
+                  affixFade(),
+                  { color: m.colors().suffix },
+                ]}
+              >
+                {m.props.suffix}
+              </Text>
+            )
+          : null}
+      </View>
+      {renderIconSlot(
+        m.props.trailingIcon !== undefined
+          ? m.props.trailingIcon
+          : m.props.error === true
+            ? (
+                <ErrorIcon
+                  size={m.colors().trailingIconSize}
+                  color={m.colors().trailingIcon}
+                  testID={m.props.testID != null
+                    ? `${m.props.testID}-error-icon`
+                    : undefined}
+                />
+              )
+            : undefined,
+        m.colors().trailingIcon,
+        m.colors().trailingIconSize,
+        m.iconShift(),
+      )}
     </View>
   )
 }

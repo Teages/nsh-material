@@ -14,7 +14,7 @@ import { entry } from './entry'
 const CONNECTED_FIELDS: Record<string, readonly { label: string, prefix?: string, suffix?: string }[]> = {
   'amount-currency': [
     { label: 'Amount', prefix: '$' },
-    { label: 'Currency', suffix: ' USD' },
+    { label: 'Currency', suffix: 'USD' },
   ],
   'name': [
     { label: 'First name' },
@@ -157,4 +157,4 @@ export const playground = definePlayground(entry, {
       </View>
     )
   },
-})
+}, { fill: true, cell: 280 })

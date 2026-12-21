@@ -82,11 +82,21 @@ export function TextField(props: TextFieldProps) {
           {
             position: 'relative',
             minHeight: model.containerHeight(),
-            paddingLeft: model.hPadding(),
-            paddingRight: model.hPadding(),
+            // The hub's padding table applies per side: 12dp beside an icon, else 16dp.
+            paddingLeft: model.hPaddingLeading(),
+            paddingRight: model.hPaddingTrailing(),
             paddingTop: model.verticalPadding(),
             paddingBottom: model.verticalPadding(),
-            justifyContent: 'center',
+            // android aligns a single-line field's text components centred and a multi-line
+            // field's at its top padding (TextFieldImpl.kt `calculateVerticalPosition`); with a
+            // label the slot flows at the top padding and the row under it, and `./layout` moves
+            // the parts from there, so the stack starts at the top.
+            justifyContent: props.label != null || props.multiline === true
+              ? 'flex-start'
+              : 'center',
+            // KNOWN_ISSUES: androidx `defaultMinSize(minWidth = 280dp)` clamps to the parent's
+            // constraints; a CSS `minWidth` does not (it overflows a narrower parent — the kit's
+            // 256pt text knob, a 320pt stage), so the field takes its parent's width instead.
             ...model.corners(),
             backgroundColor: model.colors().container ?? undefined,
             transitionProperty: 'backgroundColor',

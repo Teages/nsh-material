@@ -11,8 +11,9 @@
  * `tests/foundation/token-naming.test.tsx` (which enumerates both namespaces).
  *
  * What is left is what a declaration cannot answer: the connected/notch
- * geometry (pure math over an independent derivation), the notch measurement
- * primitive, the filled field's focused underline (which declared row draws),
+ * geometry (pure math over an independent derivation), the outline seams and
+ * the label/text/icon placement invariants, the notch measurement primitive and
+ * the outlined label's hugging box, the filled field's focused underline (which declared row draws),
  * the prefix/suffix names the caller spells, the caller's trailing-control
  * slot, a ref-driven focus on a read-only field, and the onLayout frame probes
  * (density, a fixed-height text area). The prop combinations (every variant's
@@ -30,11 +31,16 @@ import {
   connectedCornerRadii,
   FILLED_TEXT_FIELD_TOKEN_NAME,
   FILLED_TEXT_FIELD_TOKENS,
+  iconShift,
+  labelFloatShift,
+  labelRestShift,
   notchGeometry,
   OUTLINED_TEXT_FIELD_TOKEN_NAME,
   OUTLINED_TEXT_FIELD_TOKENS,
+  seamEdges,
   textAreaHeight,
   textFieldColors,
+  textShift,
 } from '../../../src/components/text-field'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
@@ -51,12 +57,23 @@ test('prefix/suffix render beside the input with their spoken names', async () =
   expect(app.count('label:cents')).toBe(1)
 })
 
-test('notch measurement: the onLayout advance width of a label text reports headlessly (the primitive that sizes the outlined notch)', async () => {
+test('notch measurement: the outlined label box hugs its measured text width (not the content width), so the notch is cut to the label', async () => {
   const app = await open('../../fixtures/text-field.tsx', { clock: {} })
   // The probe text 'Name' at body-small must measure to a non-zero width.
-  expect(
-    app.texts().some(t => t.startsWith('probe-label-width: ') && !t.endsWith(': 0')),
-  ).toBe(true)
+  await app.waitUntil(() => {
+    const text = app.texts().find(t => t.startsWith('probe-label-width: '))
+    return text !== undefined && !text.endsWith(': 0')
+  })
+  const probe = app.texts().find(t => t.startsWith('probe-label-width: '))!
+  const measured = Number(probe.slice('probe-label-width: '.length))
+  const label = app.layout('id:tf-notch-label')!
+  const field = app.layout('id:tf-notch-field')!
+  expect(measured).toBeGreaterThan(0)
+  expect(Math.abs(label.width - measured)).toBeLessThanOrEqual(3)
+  expect(label.width).toBeGreaterThan(0)
+  // The old stretched box reported the whole content width and cut the notch
+  // across the entire border; a shrink-wrapped label is a small fraction of it.
+  expect(label.width).toBeLessThan(field.width / 3)
 })
 
 test('notch geometry: the pure gap edges match the hub/androidx derivation (gapStart = contentPadding − 4dp, full gap = labelWidth + 2×4dp, sweep anchored leading, edges clamped to the field)', () => {
@@ -80,6 +97,51 @@ test('notch geometry: the pure gap edges match the hub/androidx derivation (gapS
   expect(notchGeometry(16, 60, -1).gapWidth).toBe(0)
   // A zero-width label never opens the notch (androidx: labelWidth > 0).
   expect(notchGeometry(16, 0, 1).gapWidth).toBe(0)
+})
+
+test('seam edges: only the leading field strokes its left edge, while every field strokes the divider on its right', () => {
+  expect(seamEdges(undefined)).toEqual({ left: true, right: true })
+  expect(seamEdges('start')).toEqual({ left: true, right: true })
+  expect(seamEdges('middle')).toEqual({ left: false, right: true })
+  expect(seamEdges('end')).toEqual({ left: false, right: true })
+})
+
+test('placement: the label rests centred, an outlined label floats straddling the top border and a filled label stays in the top padding; the text and icons follow their variants', () => {
+  const scale = 4 / 3
+  const close = (actual: number, expected: number) => {
+    expect(Math.abs(actual - expected)).toBeLessThan(1e-9)
+  }
+  for (const placement of [
+    { containerHeight: 56, verticalPadding: 8, slotHeight: 16 },
+    { containerHeight: 48, verticalPadding: 4, slotHeight: 16 },
+  ]) {
+    // The resting label is centred on the container's centre line.
+    close(
+      placement.verticalPadding + labelRestShift(placement, scale) + 16 * scale / 2,
+      placement.containerHeight / 2,
+    )
+    // The outlined float centres its 16dp slot on the top border; filled stays put.
+    close(placement.verticalPadding + labelFloatShift(placement, 'outlined') + 8, 0)
+    expect(labelFloatShift(placement, 'filled')).toBe(0)
+    // The outlined input row is centred (or at the top padding when multi-line).
+    const single = { ...placement, inputLineHeight: 24, multiline: false }
+    close(
+      placement.verticalPadding + 16 + textShift(single, 'outlined', 1),
+      (placement.containerHeight - 24) / 2,
+    )
+    expect(
+      placement.verticalPadding + 16 + textShift({ ...single, multiline: true }, 'outlined', 1),
+    ).toBe(placement.verticalPadding + 8)
+    // The filled text follows the label: half a slot lower at rest, under it once floated.
+    expect(textShift(single, 'filled', 0)).toBe(8)
+    expect(textShift(single, 'filled', 1)).toBe(0)
+    // Both variants: the row flows a slot below the top padding, so a 24dp icon centred in it
+    // (its centre at `padding + slot + 12`) rises back onto the container's centre line.
+    close(
+      placement.verticalPadding + placement.slotHeight + 12 + iconShift(placement),
+      placement.containerHeight / 2,
+    )
+  }
 })
 
 test('connected corners: the per-position radii the joined fields draw (outer corners round at 4dp, seams stay square — the shared outline reads as one rounded rect)', () => {

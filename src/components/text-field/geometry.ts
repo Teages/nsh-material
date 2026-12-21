@@ -70,6 +70,19 @@ export function containerCorners(
     : { ...radii, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }
 }
 
+/**
+ * The vertical edges a joined field strokes. A seam carries ONE divider line, and it belongs to
+ * the field on its left: every field strokes its right edge, and a field that is not first omits
+ * its left (its neighbour's stroke is the divider). Overlapping two complete borders instead
+ * would paint a 2dp seam at rest and a 5dp one focused, as the strokes widen together.
+ */
+export function seamEdges(connected: ConnectedEdge | undefined): { left: boolean, right: boolean } {
+  return {
+    left: connected === undefined || connected === 'start',
+    right: true,
+  }
+}
+
 /** 'Left/right padding populated label text 4dp' (also the outline cutout pad). */
 const NOTCH_PADDING = 4
 

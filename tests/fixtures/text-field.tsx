@@ -1,9 +1,10 @@
 /**
  * Test fixture for tests/components/text-field/text-field.test.tsx — what the
  * text fields playground cannot hold: the onLayout frame probes (the notch's
- * measurement primitive, the dense and fixed-height text areas), the caller's
- * trailing-control slot, a ref-driven focus, and the prefix/suffix names the
- * caller spells. The prop combinations are driven through the playground
+ * measurement primitive and its hugged label box, the dense and fixed-height
+ * text areas), the caller's trailing-control slot, a ref-driven focus, and the
+ * prefix/suffix names the caller spells. The prop combinations are driven
+ * through the playground
  * (tests/components/text-field/text-field-playground.test.tsx).
  */
 
@@ -25,9 +26,10 @@ function Num(props: { id: string, value: number }) {
 /** One field with its own state and echo caption (prefixed with the id so assertions cannot cross rows). */
 function FieldRow(props: {
   id: string
+  initial?: string
   render: (value: () => string, set: (next: string) => void) => JSX.Element
 }) {
-  const value = signal('')
+  const value = signal(props.initial ?? '')
   return (
     <View style={{ flexDirection: 'column', rowGap: 6 }}>
       {props.render(() => value(), (next: string) => value.set(next))}
@@ -149,7 +151,12 @@ function MeasuredLabel(props: { id: string, text: string }) {
   return (
     <View style={{ flexDirection: 'row', columnGap: 6, alignItems: 'center' }}>
       <Text
-        style={{ fontSize: 12, lineHeight: 16 }}
+        style={{
+          fontSize: 12,
+          lineHeight: 16,
+          fontWeight: 400,
+          letterSpacing: 0.4,
+        }}
         onLayout={({ bounds: b }) => w.set(b.size.width)}
       >
         {props.text}
@@ -166,6 +173,7 @@ function TextFieldDemoApp() {
         {/* Prefix and suffix names are the caller's spelling: no knob carries them. */}
         <FieldRow
           id="counter"
+          initial="42"
           render={(value, set) => (
             <TextField
               testID="tf-counter"
@@ -189,6 +197,7 @@ function TextFieldDemoApp() {
         {/* ── The notch's measurement primitive: the onLayout advance
             width of a body-small label text (the same read the outlined
             notch's gap sizing uses). */}
+        <TextField testID="tf-notch" label="Name" value="" />
         <MeasuredLabel id="probe-label-width" text="Name" />
       </View>
     </Scroll>

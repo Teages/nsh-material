@@ -7,6 +7,7 @@
  *   {specs,guidelines,accessibility}.md
  * - .agents/skills/material-implementation/source/androidx-material3/
  *   {TextField,OutlinedTextField}.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/internal/TextFieldImpl.kt
  */
 
 import type { TextFieldModel } from './model'
@@ -24,21 +25,26 @@ export function TextFieldLabel(props: { model: TextFieldModel }) {
     lineHeight: m.colors().labelPopulatedLineHeight,
   })
 
-  // Where the input text starts: past the leading icon and the prefix. The resting label starts
-  // there too, so the two are aligned and never overlap.
+  // Where the input text starts: past the leading icon and its gap. The resting label starts there
+  // too, so the two are aligned and never overlap; a prefix never moves it (hidden while the label
+  // rests, it would only leave a gap).
   const restOffset = () => inputTextStart(
     m.props.leadingIcon !== undefined
       ? m.colors().leadingIconSize
       : undefined,
-    m.props.prefix != null
-      ? m.prefixWidth()
-      : undefined,
   )
+  // Floating, the outlined label returns to the content padding, where the notch is cut (androidx
+  // Cutout: `endX = leftPadding`, over the icon's edge in the design page's outlined table); the
+  // filled label keeps its start, aligned with the input text past the icon (androidx Inside:
+  // `labelEndX` keeps `leftIconWidth`) — only its height changes.
+  const floatX = () => m.outlined()
+    ? -restOffset()
+    : 0
 
   // The label stays in the tree so it can animate both ways; it must not take presses, and
   // transform-origin top left anchors its leading edge while floating. The box keeps the resting
-  // start in layout, and the float slides the paint back to the content padding in the one
-  // transform channel the spring drives.
+  // start in layout, and the float slides the paint (outlined: back to the content padding) in the
+  // transform channels the spring drives.
   return (
     <View
       // The Input already carries the label as its name; exposing this Text made screen
@@ -51,6 +57,9 @@ export function TextFieldLabel(props: { model: TextFieldModel }) {
       style={{
         pointerEvents: 'none',
         zIndex: 1,
+        // The slot hugs its text: a stretched box (the column's default) would report the whole
+        // content width from the Text's onLayout below and cut the notch across the entire border.
+        alignSelf: 'flex-start',
         height: m.colors().labelPopulatedLineHeight,
         opacity: 1,
         marginLeft: restOffset(),
@@ -59,7 +68,10 @@ export function TextFieldLabel(props: { model: TextFieldModel }) {
           {
             translateX: m.t.interpolate({
               inputRange: [0, 1],
-              outputRange: [0, -restOffset()],
+              outputRange: [
+                0,
+                floatX(),
+              ],
             }),
           },
           { translateY: m.labelShift },

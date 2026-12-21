@@ -78,15 +78,15 @@ export const entry = {
       source: 'spec',
       knob: 'prefix',
       values: ['$', '€'],
-      set: { label: 'Rent' },
+      set: { label: 'Rent', value: '1200' },
     },
     {
       id: 'suffix',
       title: 'Suffix',
       source: 'spec',
       knob: 'suffix',
-      values: [' USD', '@example.com'],
-      set: { label: 'Username' },
+      values: ['USD', '@example.com'],
+      set: { label: 'Username', value: 'ada' },
     },
     {
       id: 'character-counter',
@@ -95,7 +95,7 @@ export const entry = {
       source: 'spec',
       knob: 'maxChars',
       values: [0, 16, 40],
-      set: { label: 'Caption', value: 'Hello' },
+      set: { label: 'Caption', value: 'Hello', supportingText: 'Short caption' },
     },
     {
       id: 'multi-line',
@@ -103,7 +103,7 @@ export const entry = {
       description: 'The container grows past its 56dp minimum.',
       source: 'spec',
       knob: 'multiline',
-      set: { label: 'Note' },
+      set: { label: 'Note', value: 'A note that wraps onto a second line and keeps growing as the text does' },
     },
     {
       id: 'error',

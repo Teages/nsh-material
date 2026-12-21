@@ -8,9 +8,10 @@
  * spoken name, the alert on the supporting text) and that it still edits, the
  * `disabled`/`readOnly` gates, the uncapped counter, the multiline entry, the
  * accessible name a label leaves, the resting label's start (aligned with the
- * input text past a leading icon and a prefix), the secure field's visibility
- * toggle and the platform branches. The playground's own wiring is
- * `playgrounds/text-fields/text-fields.test.tsx`'s.
+ * input text past a leading icon, never moved by a prefix), the per-side
+ * padding, the affixes' hidden-while-resting opacity and 2dp gaps, the secure
+ * field's visibility toggle and the platform branches. The playground's own
+ * wiring is `playgrounds/text-fields/text-fields.test.tsx`'s.
  */
 
 import type { App } from 'nsh/test'
@@ -39,8 +40,7 @@ function lastEdit(app: App): unknown {
 
 /**
  * Where the resting label's box starts against the input cell's, in the root's
- * points. The prefix width arrives from an onLayout pass, so the frame is
- * stepped until the box settles (a measured field converges in one frame).
+ * points. The frame is stepped until the box settles (the first layout pass).
  */
 async function restingStarts(app: App, id: string): Promise<{ label: number, input: number }> {
   const read = () => ({
@@ -55,12 +55,12 @@ async function restingStarts(app: App, id: string): Promise<{ label: number, inp
   return { label: seen.label!, input: seen.input! }
 }
 
-test('the resting label starts where the input text does, past a leading icon and a prefix', async () => {
+test('the resting label starts where the input text does, past a leading icon', async () => {
   // guidelines.md "Label text": "Label text should be aligned with the input text";
   // specs.md measures that start as 12dp padding + 24dp icon + 16dp gap beside an
-  // icon, and as the prefix's own width when there is one. The float is a
-  // transform, so the box keeps the resting start either way and the notch is
-  // still cut at the content padding.
+  // icon. A prefix never moves it (androidx: "Prefix/suffix does not get applied
+  // to label"). The float is a transform, so the box keeps the resting start
+  // either way and the notch is still cut at the content padding.
   for (const variant of VARIANTS) {
     const plain = await openTextFields({ variant, label: 'Email' })
     const idle = await restingStarts(plain, 'subject')
@@ -80,6 +80,21 @@ test('the resting label starts where the input text does, past a leading icon an
     expect(mail.label - field('mail')).toBe(52)
   }
 
+  // Padding is per side: a lone trailing icon squares only the trailing edge
+  // (12 + 24 + 16 = 52), while the leading edge keeps its 16dp start; with no
+  // icons the input reaches the 16dp trailing padding.
+  const trailing = await openTextFields({ label: 'Email', trailingIcon: 'check' })
+  const tbField = trailing.layout('id:subject-field')!
+  const tbLabel = trailing.layout('id:subject-label')!
+  const tbInput = trailing.layout('id:subject-input')!
+  expect(tbLabel.x - tbField.x).toBe(16)
+  expect(tbInput.x + tbInput.width).toBe(tbField.x + tbField.width - 52)
+
+  const plain = await openTextFields({ label: 'Email' })
+  const plainField = plain.layout('id:subject-field')!
+  const plainInput = plain.layout('id:subject-input')!
+  expect(plainInput.x + plainInput.width).toBe(plainField.x + plainField.width - 16)
+
   // A live flip on the mounted field moves the label with the icon — the read
   // follows the prop, it is not a value taken at mount.
   const app = await openTextFields({ label: 'Search' })
@@ -92,25 +107,65 @@ test('the resting label starts where the input text does, past a leading icon an
   expect(flipped.label - app.layout('id:subject-field')!.x).toBe(52)
 })
 
-test('a prefix: the label starts past the measured prefix glyph, in both schemes', async () => {
+test('a prefix and a suffix follow the label: hidden while the field rests empty, shown once it floats, 2dp from the input', async () => {
+  const app = await openTextFields({ label: 'Rent', prefix: '$', suffix: '/mo' })
+  await app.waitUntil(() => {
+    const prefix = app.layout('id:subject-prefix')
+    const suffix = app.layout('id:subject-suffix')
+    return prefix !== null && prefix.width > 0 && suffix !== null && suffix.width > 0
+  })
+  expect(app.viewStyle('id:subject-prefix')!.opacity).toBe(0)
+  expect(app.viewStyle('id:subject-suffix')!.opacity).toBe(0)
+  const field = app.layout('id:subject-field')!
+  const label = app.layout('id:subject-label')!
+  const prefix = app.layout('id:subject-prefix')!
+  const input = app.layout('id:subject-input')!
+  const suffix = app.layout('id:subject-suffix')!
+  // The prefix never moves the resting label: it keeps the 16dp content start.
+  expect(label.x - field.x).toBe(16)
+  // Both affixes keep their layout place while hidden: 2dp from the input.
+  expect(input.x).toBe(prefix.x + prefix.width + 2)
+  expect(suffix.x).toBe(input.x + input.width + 2)
+  expect(suffix.x + suffix.width).toBe(field.x + field.width - 16)
+
+  // Once the field floats (a typed value), both affixes show.
+  await app.type('id:subject-input', '9')
+  expect(app.viewStyle('id:subject-prefix')!.opacity).toBe(1)
+  expect(app.viewStyle('id:subject-suffix')!.opacity).toBe(1)
+
+  // The prefix example now carries a value, so the affix is shown in both
+  // schemes; the label box stays laid out at the content start (the float is a
+  // paint transform).
   for (const scheme of ['light', 'dark'] as const) {
-    const app = await openTextFields({ view: 'prefix', scheme })
-    // The example sweeps '$' (slug 0) and '€' (slug 1) with the label held at 'Rent'.
-    for (const [slug, glyph] of [
-      ['0', '$'],
-      ['1', '€'],
-    ] as const) {
-      const run = await restingStarts(app, `subject-${slug}`)
-      expect(run.label).toBe(run.input)
-      const prefix = app.layout(`id:subject-${slug} >> text:${glyph}`)!
-      expect(run.label).toBeGreaterThan(prefix.x + prefix.width)
+    const example = await openTextFields({ view: 'prefix', scheme })
+    for (const slug of ['0', '1'] as const) {
+      const id = `subject-${slug}`
+      await example.waitUntil(() => (example.layout(`id:${id}-prefix`)?.width ?? 0) > 0)
+      const exField = example.layout(`id:${id}-field`)!
+      const exLabel = example.layout(`id:${id}-label`)!
+      const exPrefix = example.layout(`id:${id}-prefix`)!
+      const exInput = example.layout(`id:${id}-input`)!
+      expect(example.viewStyle(`id:${id}-prefix`)!.opacity).toBe(1)
+      expect(exPrefix.x - exField.x).toBe(16)
+      expect(exInput.x).toBe(exPrefix.x + exPrefix.width + 2)
+      expect(exLabel.x).toBe(exField.x + 16)
     }
   }
 
-  // The connected group's Amount row (prefix '$') takes the same start.
+  // The connected group's Amount row hides its prefix while it rests empty and
+  // keeps the same 16dp label start.
   const connected = await openTextFields({ view: 'connected-fields' })
-  const amount = await restingStarts(connected, 'subject-amount-currency-first')
-  expect(amount.label).toBe(amount.input)
+  const first = 'subject-amount-currency-first'
+  const cField = connected.layout(`id:${first}-field`)!
+  const cLabel = connected.layout(`id:${first}-label`)!
+  expect(connected.viewStyle(`id:${first}-prefix`)!.opacity).toBe(0)
+  expect(cLabel.x - cField.x).toBe(16)
+})
+
+test('a label-less field shows its affixes', async () => {
+  // The `label` knob's initial is 'Label'; an empty string is the knob view's "no label".
+  const app = await openTextFields({ label: '', prefix: '$' })
+  expect(app.viewStyle('id:subject-prefix')!.opacity).toBe(1)
 })
 
 test('typing: every variant echoes the edit it reports, appending to a seeded value', async () => {

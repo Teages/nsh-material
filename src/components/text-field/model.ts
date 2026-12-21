@@ -21,10 +21,12 @@ import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token
 import { textFieldColors } from './colors'
 import { containerCorners, textAreaHeight } from './geometry'
 import {
-  contentPadding,
-  LABEL_FLOAT_SHIFT,
-  LABEL_IDLE_SHIFT,
-  ROW_IDLE_SHIFT,
+  iconShift,
+  labelFloatShift,
+  labelRestShift,
+  leadingPadding,
+  textShift,
+  trailingPadding,
   VERTICAL_PADDING,
 } from './layout'
 
@@ -39,8 +41,6 @@ export function createTextFieldModel(
   const hovered = signal(false)
   // The measured label width sizes the outlined notch (androidx measures it for its cutout too).
   const labelWidth = signal(0)
-  // The measured prefix width: the resting label starts after it, where the input text does.
-  const prefixWidth = signal(0)
 
   // Floating = focused or populated: focus shows the populated form.
   const floating = () => focused() || props.value !== ''
@@ -50,7 +50,6 @@ export function createTextFieldModel(
     : 'filled')
   const hasLeading = () => props.leadingIcon !== undefined
   const hasTrailing = () => props.trailingIcon !== undefined || props.error === true
-  const hasIcons = () => hasLeading() || hasTrailing()
   const hasSupportingRow = () => props.supportingText != null || props.maxChars != null
   const density = () => props.density ?? 'default'
   const densityTokens = () => outlined()
@@ -98,16 +97,28 @@ export function createTextFieldModel(
 
   /** The label's float progress: 0 idle, 1 floating. */
   const t = createAnimatedValue(0)
-  // Idle → floating: starts +12px down (centred in the 56dp box) and rises to straddle the border −16
-  // puts its 16px line on the top edge, inside the notch, and scales down to body-small.
+  /** The box the label slot and the input row are placed in (./layout). */
+  const placement = () => ({
+    containerHeight: containerHeight(),
+    verticalPadding: verticalPadding(),
+    slotHeight: colors().labelPopulatedLineHeight,
+  })
+  // The idle label is the populated text scaled back up to body-large.
+  const labelScaleRatio = () => colors().labelSize / colors().labelPopulatedSize
+  // Idle: that scaled label centres on the container's centre line. Floating: outlined straddles
+  // the top border, filled rests in the top padding (./layout `labelRestShift` /
+  // `labelFloatShift`).
   const labelShift = t.interpolate({
     inputRange: [0, 1],
-    outputRange: [LABEL_IDLE_SHIFT, LABEL_FLOAT_SHIFT],
+    outputRange: [
+      labelRestShift(placement(), labelScaleRatio()),
+      labelFloatShift(placement(), variant()),
+    ],
   })
   const labelScale = t.interpolate({
     inputRange: [0, 1],
     outputRange: [
-      colors().labelSize / colors().labelPopulatedSize,
+      labelScaleRatio(),
       1,
     ],
   })
@@ -115,14 +126,38 @@ export function createTextFieldModel(
     inputRange: [0, 1],
     outputRange: [0, 1],
   })
-  // The label slot stays in flow, so the input row counter-shifts by half of it: −8 restores both
-  // rests exactly (8 + 16 + 24 + 8 = 56 floated). Label-less fields apply no transform at all.
-  const rowShift = t.interpolate({
-    inputRange: [0, 1],
-    outputRange: [-ROW_IDLE_SHIFT, 0],
+  // The label slot stays in flow under the top padding and the row flows under it. Inside the row
+  // the text group and the icons then take their own shifts (./layout `textShift` / `iconShift`):
+  // outlined keeps its text and icons centred; filled rests its text below the floated label
+  // while its icons stay centred. A label-less field centres the whole row and applies no
+  // transform.
+  const rowPlacement = () => ({
+    ...placement(),
+    inputLineHeight: colors().inputType.lineHeight ?? 24,
+    multiline: props.multiline === true,
   })
+  const textShiftNode = () => props.label == null
+    ? undefined
+    : outlined()
+      ? textShift(rowPlacement(), 'outlined', 1)
+      : t.interpolate({
+          inputRange: [0, 1],
+          outputRange: [
+            textShift(rowPlacement(), 'filled', 0),
+            textShift(rowPlacement(), 'filled', 1),
+          ],
+        })
+  const iconShiftPx = () => props.label == null
+    ? 0
+    : iconShift(placement())
+  // androidx `affixAlpha`: while a label rests expanded (unfocused and empty) the prefix and
+  // suffix hide; they show once it floats — and always in a label-less field (`showExpandedLabel`
+  // is false without a label). Its own fast fade (`transitionProperty: 'opacity'`), apart from
+  // the label's spring, as in androidx.
+  const affixVisible = () => props.label == null || floating()
 
-  const hPadding = () => contentPadding(hasIcons())
+  const hPaddingLeading = () => leadingPadding(hasLeading())
+  const hPaddingTrailing = () => trailingPadding(hasTrailing())
   const showPlaceholderHint = () =>
     props.label != null
     && props.placeholder != null
@@ -141,13 +176,11 @@ export function createTextFieldModel(
     focused,
     hovered,
     labelWidth,
-    prefixWidth,
     floating,
     outlined,
     variant,
     hasLeading,
     hasTrailing,
-    hasIcons,
     hasSupportingRow,
     density,
     densityTokens,
@@ -161,8 +194,12 @@ export function createTextFieldModel(
     labelShift,
     labelScale,
     placeholderOpacity,
-    rowShift,
-    hPadding,
+    // androidx `affixAlpha`: the prefix and suffix follow the label's float (see the read).
+    affixVisible,
+    textShift: textShiftNode,
+    iconShift: iconShiftPx,
+    hPaddingLeading,
+    hPaddingTrailing,
     showPlaceholderHint,
     radius,
     corners,

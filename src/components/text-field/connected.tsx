@@ -13,10 +13,11 @@ import { signal, View } from 'nsh'
 import { TextField } from './text-field'
 
 /**
- * Joins outlined fields into one control: each keeps its Canvas border and squares its seam corners
- * (the neighbouring strokes overlap into one divider line), while the group coordinates the BORDER
- * state only — labels, inputs and carets stay per-field. Disabled is coordinated (and the border
- * dimmed) only when every field is disabled.
+ * Joins outlined fields into one control: each keeps its Canvas border and squares its seam
+ * corners, and every field that is not first omits its left edge, so each seam carries the one
+ * divider line its left-hand neighbour strokes (`seamEdges`) whatever the border's width; the group
+ * coordinates the BORDER state only — labels, inputs and carets stay per-field. Disabled is
+ * coordinated (and the border dimmed) only when every field is disabled.
  */
 export function ConnectedTextFields(props: ConnectedTextFieldsProps) {
   const focusCount = signal(0)

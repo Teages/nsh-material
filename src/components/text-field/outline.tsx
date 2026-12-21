@@ -11,7 +11,7 @@
 import type { TextFieldModel } from './model'
 
 import { Canvas } from 'nsh'
-import { connectedCornerRadii, notchGeometry } from './geometry'
+import { connectedCornerRadii, notchGeometry, seamEdges } from './geometry'
 import { outlinePath } from './layout'
 
 export function TextFieldOutline(props: { model: TextFieldModel }) {
@@ -38,8 +38,9 @@ export function TextFieldOutline(props: { model: TextFieldModel }) {
           m.props.connected,
           Math.max(0, m.radius() - inset),
         )
-        // The full-open gap; the sweep animates gapEnd.
-        const { gapStart, gapEnd } = notchGeometry(m.hPadding(), m.labelWidth(), 1, width)
+        // The full-open gap; the sweep animates gapEnd. The gap is cut at the leading content
+        // padding, where the floated label returns.
+        const { gapStart, gapEnd } = notchGeometry(m.hPaddingLeading(), m.labelWidth(), 1, width)
         const sweepEnd = m.t.interpolate({
           inputRange: [0, 1],
           outputRange: [gapStart, gapEnd],
@@ -51,6 +52,7 @@ export function TextFieldOutline(props: { model: TextFieldModel }) {
           corners,
           gapStart,
           sweepEnd,
+          leftEdge: seamEdges(m.props.connected).left,
         })
         cx.strokeStyle = bc.outline ?? 'transparent'
         cx.lineWidth = sw

@@ -90,7 +90,7 @@ export function SecureTextField(props: SecureTextFieldProps) {
             justifyContent: 'center',
           }}
         >
-          <EyeIcon open={visible()} size={iconSize()} color={iconColor()} />
+          <EyeIcon off={visible()} size={iconSize()} color={iconColor()} />
         </View>
       )}
       multiline={undefined}
