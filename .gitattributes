@@ -18,6 +18,7 @@
 /package.json export-ignore
 /eslint.config.mjs export-ignore
 /pnpm-lock.yaml export-ignore
+/pnpm-workspace.yaml export-ignore
 
 /README.md export-ignore
 /skills-lock.json export-ignore

@@ -15,35 +15,26 @@
     }
   },
   "scripts": {
-    "lint": "eslint && node --test tools/eslint-rules/*.test.mjs tools/manifest/*.test.mjs .github/release/*.test.ts",
-    "lint:rules": "node --test tools/eslint-rules/*.test.mjs",
+    "lint": "eslint && pnpm --filter @nsh-material/eslint-rules test && pnpm --filter @nsh-material/manifest test && node --test .github/release/*.test.ts",
+    "lint:rules": "pnpm --filter @nsh-material/eslint-rules test",
     "fmt": "eslint --fix",
-    "typecheck": "pnpm check:manifest && pnpm check:library && pnpm check:playgrounds && pnpm check:example && pnpm check:screenshots",
-    "check:manifest": "node tools/manifest/manifest.mjs",
-    "check:library": "nsh check tests",
-    "check:playgrounds": "nsh check playgrounds",
-    "check:example": "nsh check examples/todo/App.tsx",
-    "check:screenshots": "nsh check tools/screenshots",
-    "test": "pnpm test:library && pnpm test:playgrounds",
-    "test:library": "nsh test tests",
-    "test:playgrounds": "nsh test playgrounds",
-    "dev": "nsh dev examples/todo/App.tsx",
-    "play:build": "node docs/.vitepress/play.mjs",
-    "docs:dev": "pnpm play:build && vitepress dev docs",
-    "docs:build": "pnpm play:build && DOCS_REQUIRE_PLAYGROUNDS=1 vitepress build docs",
-    "docs:preview": "vitepress preview docs",
-    "screenshots": "mkdir -p artifacts/screenshots && nsh test tools/screenshots --target macos"
+    "check:manifest": "pnpm --filter @nsh-material/manifest check",
+    "typecheck": "pnpm check:manifest && pnpm -r --workspace-concurrency=1 --if-present typecheck",
+    "test": "pnpm --filter @nsh-material/tests test && pnpm --filter @nsh-material/playgrounds test",
+    "test:library": "pnpm --filter @nsh-material/tests test",
+    "test:playgrounds": "pnpm --filter @nsh-material/playgrounds test",
+    "dev": "pnpm --filter @nsh-material/todo dev",
+    "play:build": "pnpm --filter @nsh-material/docs play:build",
+    "docs:dev": "pnpm --filter @nsh-material/docs dev",
+    "docs:build": "pnpm --filter @nsh-material/docs build",
+    "docs:preview": "pnpm --filter @nsh-material/docs preview",
+    "screenshots": "pnpm --filter @nsh-material/screenshots screenshots"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "@types/node": "^26.6.6",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "@vitejs/plugin-vue-jsx": "^5.1.6",
     "eslint": "^10.14.0",
-    "material": "3.16.18",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.3.8",
-    "vitepress": "2.0.0-alpha.21",
-    "vue": "^3.5.46"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

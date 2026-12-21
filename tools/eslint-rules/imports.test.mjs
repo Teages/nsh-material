@@ -4,9 +4,16 @@
  * comes from node_modules.
  */
 
+import process from 'node:process'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { RuleTester } from 'eslint'
 import plugin from './index.mjs'
+
+// These rules resolve a spec's `filename` and its imports against the repo tree
+// on disk, from RuleTester's cwd (the process's): start from the repo root
+// wherever `node --test` does (`pnpm --filter` starts in `tools/eslint-rules/`).
+process.chdir(fileURLToPath(new URL('../../', import.meta.url)))
 
 const languageOptions = { ecmaVersion: 'latest', sourceType: 'module' }
 const ruleTester = new RuleTester({ languageOptions })

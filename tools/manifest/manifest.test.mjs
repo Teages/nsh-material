@@ -7,12 +7,15 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import process from 'node:process'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { appManifestProblems, manifestProblems, packageProblems } from './manifest.mjs'
 
-const manifest = () => JSON.parse(fs.readFileSync(path.join(process.cwd(), 'nsh.json'), 'utf8'))
-const pkg = () => JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'))
+// The repo root, not the working directory: `pnpm --filter @nsh-material/manifest test`
+// runs this file from `tools/manifest/`.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const manifest = () => JSON.parse(fs.readFileSync(path.join(root, 'nsh.json'), 'utf8'))
+const pkg = () => JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 
 test('the real nsh.json keeps the module contract', () => {
   assert.deepEqual(manifestProblems(manifest()), [])
@@ -72,14 +75,14 @@ test('every real app manifest carries its identity and known keys', () => {
     'tests/fixtures/nsh.json',
     'examples/todo/nsh.json',
   ])
-    assert.ok(fs.existsSync(path.join(process.cwd(), file)), file)
+    assert.ok(fs.existsSync(path.join(root, file)), file)
   for (const file of [
     'playgrounds/nsh.json',
     'tests/nsh.json',
     'tests/fixtures/nsh.json',
     'examples/todo/nsh.json',
   ]) {
-    const app = JSON.parse(fs.readFileSync(path.join(process.cwd(), file), 'utf8'))
+    const app = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
     assert.deepEqual(appManifestProblems(app), [], file)
   }
 })

@@ -1,0 +1,10 @@
+minimumReleaseAgeExcludePrune: true
+trustPolicy: no-downgrade
+shellEmulator: true
+
+packages:
+  - docs
+  - tests
+  - playgrounds
+  - examples/*
+  - tools/*

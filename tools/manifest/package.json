@@ -1,0 +1,9 @@
+{
+  "name": "@nsh-material/manifest",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "check": "node manifest.mjs",
+    "test": "node --test manifest.test.mjs"
+  }
+}

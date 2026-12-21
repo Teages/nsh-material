@@ -3,9 +3,16 @@
  * type-only imports, and the subject stays inside `render` carrying `ctx.testID`.
  */
 
+import process from 'node:process'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { RuleTester } from 'eslint'
 import plugin from './playgrounds.mjs'
+
+// These rules resolve a spec's `filename` and its imports against the repo tree
+// on disk, from RuleTester's cwd (the process's): start from the repo root
+// wherever `node --test` does (`pnpm --filter` starts in `tools/eslint-rules/`).
+process.chdir(fileURLToPath(new URL('../../', import.meta.url)))
 
 const languageOptions = {
   ecmaVersion: 'latest',

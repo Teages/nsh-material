@@ -3,9 +3,16 @@
  * and take `props` whole rather than destructuring.
  */
 
+import process from 'node:process'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import plugin from './index.mjs'
 import { ruleTester } from './rule-tester.mjs'
+
+// `no-theme-token-import` reads the neighbours of a spec's `filename` from disk,
+// from RuleTester's cwd (the process's): start from the repo root wherever
+// `node --test` does (`pnpm --filter` starts in `tools/eslint-rules/`).
+process.chdir(fileURLToPath(new URL('../../', import.meta.url)))
 
 test('no-theme-token-import: a component reads the token tree, not a theme data module', () => {
   ruleTester().run('no-theme-token-import', plugin.rules['no-theme-token-import'], {

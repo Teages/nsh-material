@@ -1,0 +1,9 @@
+{
+  "name": "@nsh-material/tests",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "nsh check",
+    "test": "nsh test"
+  }
+}

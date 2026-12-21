@@ -1,0 +1,9 @@
+{
+  "name": "@nsh-material/playgrounds",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "nsh check",
+    "test": "nsh test"
+  }
+}

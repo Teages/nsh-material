@@ -1,0 +1,9 @@
+{
+  "name": "@nsh-material/todo",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "nsh check",
+    "dev": "nsh dev"
+  }
+}

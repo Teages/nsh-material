@@ -1,0 +1,9 @@
+{
+  "name": "@nsh-material/screenshots",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "nsh check",
+    "screenshots": "mkdir -p ../../artifacts/screenshots && cd ../.. && nsh test tools/screenshots --target macos"
+  }
+}
