@@ -1,6 +1,7 @@
 /**
- * Chip's resolvers over its component tokens: the variant's container/size rows, its focus
- * indicator ring and the selection-check rule.
+ * Chip's resolvers over its component tokens: the variant's container/size rows, which variants
+ * the expressive appearance and a shape ladder reach, its focus indicator ring and the
+ * selection-check rule.
  *
  * References:
  * - .agents/skills/material-design/references/components/chips/
@@ -13,7 +14,26 @@
 
 import type { ViewStyle } from 'nsh'
 import type { ChipContainerTokenContract } from './tokens'
-import type { ChipTokenTrees, ChipVariant } from './types'
+import type { ChipAppearance, ChipTokenTrees, ChipVariant } from './types'
+
+/**
+ * The two selectable variants — filter and input: the expressive set's ("For expressive filter and
+ * input chips") and the only ones androidx gives a `shapes` parameter (Chip.kt:734/1009/1302).
+ */
+export function hasChipShapeLadder(variant: ChipVariant): boolean {
+  return variant === 'filter' || variant === 'input'
+}
+
+/**
+ * Whether the expressive appearance reaches a variant: the two selectable ones, unless the
+ * appearance is `"baseline"`. Assist and suggestion have no expressive set.
+ */
+export function isExpressiveChip(
+  variant: ChipVariant,
+  appearance: ChipAppearance = 'expressive',
+): boolean {
+  return appearance !== 'baseline' && hasChipShapeLadder(variant)
+}
 
 /** The variant's `container.{shape,height}` rows. */
 export function chipContainer(
@@ -30,17 +50,25 @@ export function chipContainer(
 }
 
 /**
- * The set's `focus.indicator.*` ring as an nsh OUTLINE — the channel for a line outside the border
- * (a `borderWidth` would eat into the chip's own outline row).
+ * The focus ring as an nsh OUTLINE — the channel for a line outside the border (a `borderWidth` would
+ * eat into the chip's own outline row). An expressive filter/input chip reads the chips set's
+ * `focused.indicator.*` (3dp thick, 2dp outside); every other chip its own set's `focus.indicator.*`.
  */
-export function chipFocusIndicator(trees: ChipTokenTrees, variant: ChipVariant = 'assist'): ViewStyle {
-  const indicator = variant === 'filter'
-    ? trees.filter.focus.indicator
-    : variant === 'input'
-      ? trees.input.focus.indicator
-      : variant === 'suggestion'
-        ? trees.suggestion.focus.indicator
-        : trees.assist.focus.indicator
+export function chipFocusIndicator(
+  trees: ChipTokenTrees,
+  variant: ChipVariant = 'assist',
+  appearance: ChipAppearance = 'expressive',
+): ViewStyle {
+  const chips = trees.chips
+  const indicator = isExpressiveChip(variant, appearance) && chips !== undefined
+    ? chips.focused.indicator
+    : variant === 'filter'
+      ? trees.filter.focus.indicator
+      : variant === 'input'
+        ? trees.input.focus.indicator
+        : variant === 'suggestion'
+          ? trees.suggestion.focus.indicator
+          : trees.assist.focus.indicator
   const thickness = indicator.thickness()
   const offset = indicator.outline.offset()
   if (thickness === null || offset === null || thickness <= 0)

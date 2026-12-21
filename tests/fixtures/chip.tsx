@@ -3,8 +3,9 @@
  * tests/components/badge/badge.test.tsx — what the chips and badges
  * playgrounds cannot hold: the chips' keyboard paths (a focused removable
  * input chip, a group's roving focus and its wrap), the element slots (the
- * input chip's avatar against its icon), the remove-only anatomy, the corner a
- * mounted chip morphs to, and the two caller-owned toggles a wrapped and a
+ * input chip's avatar against its icon), the remove-only anatomy, the selection
+ * roles (a single-select group's radios, a chip's own `selectionRole`, an
+ * action chip's button role), and the two caller-owned toggles a wrapped and a
  * host-pinned badge follow, plus the caller's own `accessibilityLabel`.
  *
  * The prop combinations are driven through the playgrounds
@@ -13,32 +14,14 @@
  */
 
 import type { ViewRef } from 'nsh'
-import type { AssistChipTokenContract, ChipTokenTrees, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from '../../src/index'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Input } from 'nsh/base'
 import {
-  ASSIST_CHIP_TOKEN_NAME,
-  ASSIST_CHIP_TOKENS,
-
   Badge,
   BadgeSlot,
   Chip,
-  CHIP_SHAPES,
-  chipContainer,
   ChipGroup,
-  chipShape,
-
-  FILTER_CHIP_TOKEN_NAME,
-  FILTER_CHIP_TOKENS,
-
-  INPUT_CHIP_TOKEN_NAME,
-  INPUT_CHIP_TOKENS,
-  SUGGESTION_CHIP_TOKEN_NAME,
-  SUGGESTION_CHIP_TOKENS,
-
-  useCompTokens,
-  useMaterialTheme,
 } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
@@ -52,24 +35,16 @@ function Caption(props: { id: string, text: string }) {
 }
 
 function ChipDemoApp() {
-  // The shape captions read the same FOUR component-token trees the component
-  // does (one registration namespace per hub set; defaults live in the
-  // definitions).
-  const trees: ChipTokenTrees = {
-    assist: useCompTokens<AssistChipTokenContract>(ASSIST_CHIP_TOKEN_NAME, ASSIST_CHIP_TOKENS),
-    filter: useCompTokens<FilterChipTokenContract>(FILTER_CHIP_TOKEN_NAME, FILTER_CHIP_TOKENS),
-    input: useCompTokens<InputChipTokenContract>(INPUT_CHIP_TOKEN_NAME, INPUT_CHIP_TOKENS),
-    suggestion: useCompTokens<SuggestionChipTokenContract>(SUGGESTION_CHIP_TOKEN_NAME, SUGGESTION_CHIP_TOKENS),
-  }
-  // The reading scope the shape ladder resolves its corner tokens in.
-  const md = useMaterialTheme()
-  const filterContainer = chipContainer(trees, 'filter')
-  const inputContainer = chipContainer(trees, 'input')
   // Behavior signals (REAL components drive these).
-  const morphFilterSel = signal(false)
-  const morphInputSel = signal(false)
   const inputTaps = signal(0)
   const removed = signal(0)
+  const shapeTaps = signal(0)
+  // The single-select group's caller-owned selection (ONE id, moved by each
+  // press) and its focus caption.
+  const radioValue = signal('r2')
+  const radioFocus = signal('')
+  const mixedValue = signal('m1')
+  const loneSelected = signal(false)
   // The two caller-owned toggles a wrapped and a host-pinned badge follow.
   const bellCount = signal(3)
   const pinnedCount = signal(42)
@@ -91,6 +66,7 @@ function ChipDemoApp() {
   let filterRemoveNode: ViewRef | undefined
   let groupBeforeNode: ViewRef | undefined
   let wrapBeforeNode: ViewRef | undefined
+  let radioBeforeNode: ViewRef | undefined
 
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
@@ -101,6 +77,14 @@ function ChipDemoApp() {
         alignItems: 'flex-start',
       }}
       >
+        {/* An action chip stays a button under the expressive default. */}
+        <Chip
+          variant="assist"
+          label="Expressive assist"
+          testID="chip-expr-assist"
+          onPress={() => shapeTaps.update(n => n + 1)}
+        />
+
         {/* Input chip with both handlers: the ✕ removes without pressing
             the chip (the innermost-pressable rule; fx-chip contract). */}
         <Chip
@@ -121,45 +105,6 @@ function ChipDemoApp() {
           testID="chip-input-only"
           ref={node => (inputOnlyNode = node)}
           onDelete={() => removed.update(n => n + 1)}
-        />
-
-        {/* Opt-in corner morphing (androidx ChipShapes): filter + input
-            apply the 12dp/16dp/8dp ladder; the caption prints the target. */}
-        <Chip
-          variant="filter"
-          label="Morph filter"
-          selected={morphFilterSel()}
-          shapes={CHIP_SHAPES}
-          testID="chip-morph-filter"
-          onPress={() => morphFilterSel.set(!morphFilterSel())}
-        />
-        <Caption
-          id="morph-filter"
-          text={`${morphFilterSel()
-            ? 'selected'
-            : 'unselected'} radius ${chipShape(md, {
-            variant: 'filter',
-            selected: morphFilterSel(),
-            shapes: CHIP_SHAPES,
-          }, filterContainer).radius}`}
-        />
-        <Chip
-          variant="input"
-          label="Morph input"
-          selected={morphInputSel()}
-          shapes={CHIP_SHAPES}
-          testID="chip-morph-input"
-          onPress={() => morphInputSel.set(!morphInputSel())}
-        />
-        <Caption
-          id="morph-input"
-          text={`${morphInputSel()
-            ? 'selected'
-            : 'unselected'} radius ${chipShape(md, {
-            variant: 'input',
-            selected: morphInputSel(),
-            shapes: CHIP_SHAPES,
-          }, inputContainer).radius}`}
         />
 
         {/* ── The input chip's avatar (md.comp.input-chip.with-avatar.*) ─ */}
@@ -394,6 +339,116 @@ function ChipDemoApp() {
             <Text>pinned: count {pinnedCount()}</Text>
           </View>
         </View>
+
+        {/* ── ChipGroup, single-select: radios in a radiogroup ─────────── */}
+        {/* The caller owns the selection: ONE id, moved by each press
+            (chips/accessibility.md §Selection: "Selecting another chip from
+            the set deselects the current one"). The group reports the model
+            (radiogroup / radio) and enters on the selected chip; the arrows
+            move the focus alone. */}
+        <View role="button" testID="chip-radio-focus-before" onPress={() => radioBeforeNode?.focus()} style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Focus single-select start</Text>
+        </View>
+        <View
+          testID="chip-radio-before"
+          role="button"
+          accessibilityLabel="Before the single-select chips"
+          focusable
+          ref={node => (radioBeforeNode = node)}
+          onFocus={() => radioFocus.set('before')}
+          style={{ padding: 8, backgroundColor: '#dddddd', alignSelf: 'flex-start' }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Before the single-select chips</Text>
+        </View>
+        <ChipGroup
+          label="Sort order"
+          selectionMode="single"
+          testID="chip-radio-group"
+          items={[
+            {
+              id: 'r1',
+              variant: 'filter',
+              label: 'Relevance',
+              testID: 'chip-radio-one',
+              selected: radioValue() === 'r1',
+              onPress: () => radioValue.set('r1'),
+              onFocus: () => radioFocus.set('r1'),
+            },
+            {
+              id: 'r2',
+              variant: 'filter',
+              label: 'Newest',
+              testID: 'chip-radio-two',
+              selected: radioValue() === 'r2',
+              onPress: () => radioValue.set('r2'),
+              onFocus: () => radioFocus.set('r2'),
+            },
+            {
+              id: 'r3',
+              variant: 'filter',
+              label: 'Rating',
+              testID: 'chip-radio-three',
+              selected: radioValue() === 'r3',
+              onPress: () => radioValue.set('r3'),
+              onFocus: () => radioFocus.set('r3'),
+            },
+          ]}
+        />
+        <View
+          testID="chip-radio-after"
+          role="button"
+          accessibilityLabel="After the single-select chips"
+          focusable
+          onFocus={() => radioFocus.set('after')}
+          style={{ padding: 8, backgroundColor: '#dddddd', alignSelf: 'flex-start' }}
+        >
+          <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>After the single-select chips</Text>
+        </View>
+        <Caption id="radio" text={`focus ${radioFocus() || 'none'} · selected ${radioValue()}`} />
+
+        {/* ── The selection role: the chip's own word, and the standalone default ── */}
+        {/* Outside a group a selectable chip is a checkbox; `selectionRole`
+            names another; inside a single-select group an item inherits the
+            radio unless it says otherwise. */}
+        <Chip
+          variant="filter"
+          label="Lone checkbox"
+          selected={loneSelected()}
+          testID="chip-role-default"
+          onPress={() => loneSelected.set(!loneSelected())}
+        />
+        <Chip
+          variant="filter"
+          label="Lone radio"
+          selectionRole="radio"
+          selected
+          testID="chip-role-radio"
+          onPress={() => shapeTaps.update(n => n + 1)}
+        />
+        <ChipGroup
+          label="Mixed roles"
+          selectionMode="single"
+          testID="chip-mixed-group"
+          items={[
+            {
+              id: 'm1',
+              variant: 'filter',
+              label: 'Inherited',
+              testID: 'chip-mixed-inherited',
+              selected: mixedValue() === 'm1',
+              onPress: () => mixedValue.set('m1'),
+            },
+            {
+              id: 'm2',
+              variant: 'filter',
+              label: 'Override',
+              selectionRole: 'checkbox',
+              testID: 'chip-mixed-override',
+              selected: mixedValue() === 'm2',
+              onPress: () => mixedValue.set('m2'),
+            },
+          ]}
+        />
       </View>
     </Scroll>
   )

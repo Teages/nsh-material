@@ -16,7 +16,19 @@ import type { IconSource } from '../../foundation/icon'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { CornerToken } from '../../foundation/token/keys'
 import type { ElevationRow } from '../../foundation/token/material-theme'
-import type { AssistChipTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from './tokens'
+import type { AssistChipTokenContract, ExpressiveChipTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from './tokens'
+
+/**
+ * Which visual set the two selectable chips render: the M3 Expressive one (the default) or the M3
+ * baseline one (`ChipProps.appearance`).
+ */
+export type ChipAppearance = 'expressive' | 'baseline'
+
+/** The selection model a `ChipGroup` declares (`ChipGroupProps.selectionMode`). */
+export type ChipSelectionMode = 'multiple' | 'single'
+
+/** The selection control a selectable chip reports to assistive technology. */
+export type ChipSelectionRole = 'checkbox' | 'radio'
 
 export type ChipVariant = 'assist' | 'filter' | 'input' | 'suggestion'
 /** An icon slot: a name from ./icon (sized and coloured by the chip) or a caller element. */
@@ -33,7 +45,12 @@ export interface ChipShapes {
 }
 
 export interface ChipProps {
-  /** Which token set renders (default `"assist"`). */
+  /**
+   * Which token set renders (default `"assist"`). `assist` and `suggestion` are BASELINE-ONLY: the M3
+   * Expressive update gives only filter and input an expressive set and recommends an extra-small
+   * button in their place for new designs (overview.md §M3 Expressive update), so they keep their
+   * baseline rows under either `appearance`.
+   */
   variant?: ChipVariant
   /** The chip's text. */
   label: string
@@ -46,6 +63,21 @@ export interface ChipProps {
   avatar?: JSX.Element
   /** Selection: filter adds the rows and a check, input has its own rows, assist/suggestion borrow colours. */
   selected?: boolean
+  /**
+   * The visual set of the two selectable variants (default `"expressive"`, the M3 Expressive chips).
+   * Expressive renders `md.comp.chips.*`: a 12dp unselected corner that morphs to 8dp while pressed
+   * (the standard fast-spatial spring) and is fully rounded when selected, a 4dp element gap, an
+   * input chip with an avatar fully rounded at rest, and an unselected leading icon on surface
+   * variant. `"baseline"` reverts to `md.comp.filterChip.*` / `inputChip.*`: the static 8dp corner
+   * and the 8dp gap. A `ChipGroup` hands its own `appearance` down; a chip's explicit prop wins.
+   */
+  appearance?: ChipAppearance
+  /**
+   * The role a selectable chip reports (chips/accessibility.md §Labeling elements): a `radio` inside
+   * a `<ChipGroup selectionMode="single">`, else a `checkbox`. An explicit value wins over the
+   * group's model. A non-selectable chip stays a `button` whatever this says.
+   */
+  selectionRole?: ChipSelectionRole
   /** Elevated form (assist/filter/suggestion): surface-container-low, no outline, L1 rest / L2 hover. */
   elevated?: boolean
   /**
@@ -71,18 +103,28 @@ export interface ChipProps {
   testID?: string
   /** Layout-only classes; visual overrides go through `style`, which merges last. */
   class?: string
-  /** Opt-in corner morphing (filter and input only); omit it for the hub's static 8dp corner. */
+  /**
+   * The corner ladder of the two selectable variants (androidx `ChipShapes`): it REPLACES the
+   * appearance's default — the expressive 12dp → fully-rounded → 8dp morph, the avatar chip's pill
+   * included — or, under `"baseline"`, opts into morphing from the static corner.
+   */
   shapes?: ChipShapes
   /** Extra style, merged over the component's own (wins). */
   style?: any
 }
 
-/** The four token trees the renderer binds, one namespace per hub set. */
+/** The token trees the renderer binds: the four baseline hub sets, one namespace each, and the expressive set. */
 export interface ChipTokenTrees {
   assist: ComponentTokenTree<AssistChipTokenContract>
   filter: ComponentTokenTree<FilterChipTokenContract>
   input: ComponentTokenTree<InputChipTokenContract>
   suggestion: ComponentTokenTree<SuggestionChipTokenContract>
+  /**
+   * `md.comp.chips.*`: the default appearance of the filter and input chips. Optional so a
+   * legacy caller building only the four baseline sets keeps working; the resolvers fall back to
+   * the published shape ladder and the baseline focus/colour rows when it is omitted.
+   */
+  chips?: ComponentTokenTree<ExpressiveChipTokenContract>
 }
 
 /**
@@ -98,10 +140,23 @@ export interface ChipGroupProps {
   /** The chips, in focus order. */
   items: ChipGroupItem[]
   /**
-   * The group's accessible name (`role="group"`: a container role on iOS, so the label does not
-   * collapse the chips). Omit it when a visible label outside already introduces the set.
+   * The group's accessible name (`role="group"` / `"radiogroup"`, both container roles: the label
+   * names what the screen reader moves into and never collapses the chips). Omit it when a visible
+   * label outside already introduces the set.
    */
   label?: string
+  /**
+   * The selection model the group declares (default `"multiple"`). `"single"` makes every
+   * selectable chip a RADIO and the group a `radiogroup` (chips/accessibility.md §Labeling elements:
+   * "single-select chips … should use a Radio button role"), and Tab enters on the SELECTED chip,
+   * the first when none is (radio-button/accessibility.md §Keyboard navigation). The group itself
+   * never selects: each item's `selected`/`onPress` stays the caller's, so a single-select caller
+   * deselects the current chip in its own press handler, and the arrows move the focus alone
+   * (chips/accessibility.md §Keyboard navigation).
+   */
+  selectionMode?: ChipSelectionMode
+  /** The appearance every chip of the group renders (see `ChipProps.appearance`); an item's own prop wins. */
+  appearance?: ChipAppearance
   /** The arrow axis: "horizontal" (default: Left/Right) or "vertical" (Up/Down). */
   orientation?: 'horizontal' | 'vertical'
   /**
@@ -129,6 +184,8 @@ export interface ChipColorState {
    * The interaction rows to resolve (ignored while disabled — the engine skips hover/focus/active).
    */
   interaction?: ChipInteraction
+  /** The appearance the selectable variants render (default `"expressive"`); assist/suggestion ignore it. */
+  appearance?: ChipAppearance
 }
 
 export interface ChipColors {

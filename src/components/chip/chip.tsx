@@ -1,6 +1,7 @@
 /**
- * The `Chip` component: it binds the theme and the four token namespaces, builds the model, binds the
- * keys and composes the layers (the face, the ring, the content and the remove action).
+ * The `Chip` component: it binds the theme and the five token namespaces (the four hub sets and the
+ * expressive set), looks its `ChipGroup` up, builds the model, binds the keys and composes the
+ * layers (the face, the ring, the content and the remove action).
  *
  * References:
  * - .agents/skills/material-design/references/components/chips/
@@ -11,13 +12,14 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/ChipsTokens.kt
  */
 
-import type { AssistChipTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from './tokens'
+import type { AssistChipTokenContract, ExpressiveChipTokenContract, FilterChipTokenContract, InputChipTokenContract, SuggestionChipTokenContract } from './tokens'
 import type { ChipProps, ChipTokenTrees } from './types'
 
 import { View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { chipGroupContext } from './context'
 import { ChipDeleteAction } from './delete-action'
 import { bindChipKeys } from './keys'
 import { createChipModel } from './model'
@@ -25,6 +27,9 @@ import { ChipRoot } from './root'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
+
+  EXPRESSIVE_CHIP_TOKEN_NAME,
+  EXPRESSIVE_CHIP_TOKENS,
 
   FILTER_CHIP_TOKEN_NAME,
   FILTER_CHIP_TOKENS,
@@ -43,7 +48,8 @@ export function Chip(props: ChipProps) {
   const ripple = createRipple()
   const deleteRipple = createRipple()
 
-  // One namespace per hub set: an unregistered chip still renders from the defaults.
+  // One namespace per hub set, plus the expressive set: an unregistered chip still renders from the
+  // defaults.
   const assistTokens = useCompTokens<AssistChipTokenContract>(
     ASSIST_CHIP_TOKEN_NAME,
     ASSIST_CHIP_TOKENS,
@@ -57,14 +63,21 @@ export function Chip(props: ChipProps) {
     SUGGESTION_CHIP_TOKEN_NAME,
     SUGGESTION_CHIP_TOKENS,
   )
+  const chipsTokens = useCompTokens<ExpressiveChipTokenContract>(
+    EXPRESSIVE_CHIP_TOKEN_NAME,
+    EXPRESSIVE_CHIP_TOKENS,
+  )
   const trees: ChipTokenTrees = {
     assist: assistTokens,
     filter: filterTokens,
     input: inputTokens,
     suggestion: suggestionTokens,
+    chips: chipsTokens,
   }
+  // The nearest group, looked up once here: nsh reads a context at lookup.
+  const group = chipGroupContext()
 
-  const model = createChipModel(props, md, trees)
+  const model = createChipModel(props, md, trees, group)
   bindChipKeys(model)
 
   const chip = <ChipRoot model={model} ripple={ripple} />

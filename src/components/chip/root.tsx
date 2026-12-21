@@ -1,6 +1,7 @@
 /**
- * The chip's interactive root: the press host, its a11y surface and state styles, the clipped
- * content layer inside it, and the composition of the ink, ring and content layers.
+ * The chip's interactive root: the press host, its a11y surface (the radio / checkbox / button
+ * role and its state) and state styles, the clipped content layer inside it, and the composition of
+ * the ink, ring and content layers.
  *
  * References:
  * - .agents/skills/material-design/references/components/chips/
@@ -30,6 +31,7 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
     trailing: m.hasTrailing(),
     twoActions: m.twoActions(),
     iconSize: m.iconSize(),
+    gap: m.elementGap(),
   })
 
   return (
@@ -41,8 +43,10 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
         : {})}
       // The native default when omitted: a pressable body is a Tab stop.
       focusable={m.props.focusable}
+      // chips/accessibility.md §Labeling elements: a selectable chip is a checkbox — a RADIO in a
+      // single-select set — and any other pressable chip a button.
       role={m.selectableRole()
-        ? 'checkbox'
+        ? m.selectionRole()
         : m.rootPress()
           ? 'button'
           : undefined}
@@ -51,6 +55,7 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
       accessibilityState={m.selectableRole()
         ? {
             checked: m.selected(),
+            disabled: m.props.disabled,
           }
         : undefined}
       onPress={m.props.disabled || m.rootPress() === undefined
@@ -79,6 +84,7 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
             shadow: m.colors().elevation.boxShadow ?? undefined,
             paddingLeft: padding().left,
             paddingRight: padding().right,
+            gap: m.elementGap(),
           }),
           ...m.shapeMotion(),
         },

@@ -6,10 +6,11 @@
  * (`view=variant&removable=true`) rather than a fixture row. What is asserted
  * is the component's: press routing per variant, the selection cycle, the
  * remove control's own path, the `disabled` gate over every variant and the
- * remove control, the role a variant's press leaves, the two-action split and
- * the platform press branches. `./chip.test.tsx` keeps what the playground
- * cannot hold: a chip with no press action at all (its knobs always wire
- * `onPress`), the element slots, the keyboard paths and the pure resolvers.
+ * remove control, the role a variant's press leaves (the checkbox / radio /
+ * button split per selection model), the two-action split and the platform
+ * press branches. `./chip.test.tsx` keeps what the playground cannot hold: a
+ * chip with no press action at all (its knobs always wire `onPress`), the
+ * element slots, the keyboard paths and the pure shape/appearance resolvers.
  * The playground's own wiring is `playgrounds/chips/chips.test.tsx`'s.
  */
 
@@ -110,6 +111,36 @@ test('a11y: a two-action chip is two elements — the body checkbox and its own 
   const app = await openChips({ variant: 'input', label: 'ada@example.com', removable: true })
   expect(app.count('role:checkbox[ada@example.com]')).toBe(1)
   expect(app.count('role:button[Remove ada@example.com]')).toBe(1)
+})
+
+test('a11y: a single-select group is a radio group — only the selectable sets become radios', async () => {
+  // chips/accessibility.md §Labeling elements: "single-select chips … should use a Radio button
+  // role". The group declares the model; an assist or suggestion chip in it stays a button.
+  for (const variant of VARIANTS) {
+    const app = await openChips({
+      group: 'group',
+      variant,
+      label: 'Size',
+      selectionMode: 'single',
+    })
+    const role = ROLE[variant] === 'checkbox'
+      ? 'radio'
+      : 'button'
+    const other = role === 'radio'
+      ? 'checkbox'
+      : 'radio'
+    // Addressed by role alone: the group's name is the label knob's text, which its first chip shares.
+    expect(app.count('role:radiogroup')).toBe(1)
+    expect(app.count(`role:${role}[Size 2]`)).toBe(1)
+    expect(app.count(`role:${other}[Size 2]`)).toBe(0)
+  }
+})
+
+test('a11y: the default group keeps the checkbox model — a group of checkboxes, never a radio group', async () => {
+  const app = await openChips({ group: 'group', variant: 'filter', label: 'Size' })
+  expect(app.count('role:radiogroup')).toBe(0)
+  expect(app.count('role:radio[Size 2]')).toBe(0)
+  expect(app.count('role:checkbox[Size 2]')).toBe(1)
 })
 
 test('disabled gates every variant and the remove control with them', async () => {

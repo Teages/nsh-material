@@ -16,6 +16,10 @@
  * NOTE: the hub's shadow-color / surface-tint / superseded generic rows are never emitted (the shadow
  * follows the tinted md.sys.elevation rows), and `dragged.*` stays addressable with no consumer — nsh
  * has no drag interaction.
+ *
+ * FIVE sets, then: the four baseline hub sets above, and `md.comp.chips` (`./tokens-expressive*`), the
+ * M3 Expressive rows the two selectable variants render by default (`ChipProps.appearance`). Assist and
+ * suggestion chips have no expressive set.
  */
 
 export * from './tokens-assist'
@@ -29,6 +33,8 @@ export type {
   ChipSelectionInteractionTokenContract,
   ChipStateLayerTokenContract,
 } from './tokens-common'
+export * from './tokens-expressive'
+export * from './tokens-expressive-values'
 export * from './tokens-filter'
 export * from './tokens-filter-values'
 export * from './tokens-input'
