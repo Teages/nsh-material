@@ -38,11 +38,20 @@ export function FabControl(props: {
   })
 
   const corner = () => cornerRadiusFrom(props.md, model.metrics().shape, model.metrics().height)
+  /** The container fill: press outranks hover, and both sit over the resting container row. */
+  const background = () => {
+    const rows = model.colors()
+    if (model.down())
+      return model.layer(rows.pressed)
+    if (model.hovered())
+      return model.layer(rows.hovered)
+    return rows.container.color()
+  }
   const box = () => fabBoxStyle({
     height: model.metrics().height,
     width: model.metrics().width,
     corner: corner(),
-    background: model.colors().container.color(),
+    background: background(),
     shadow: rowShadow(model.colors().container.elevation(), model.colors().container.shadowColor()),
     spring: springFrom(props.md, 'fastEffects'),
     standard: bezierFrom(props.md, 'standard'),
@@ -89,7 +98,8 @@ export function FabControl(props: {
         model.props.style,
       ]}
       hoverStyle={{
-        backgroundColor: model.layer(model.colors().hovered),
+        // The fill follows the interaction signals above (press outranks hover, including a
+        // pointer that arrived with hover); hover keeps the hub FAB's L4 elevation.
         // The hub FAB sets KEEP hover elevation (L3 → L4), unlike buttons.
         ...rowShadow(model.colors().hovered.container.elevation(), model.colors().container.shadowColor()),
       }}
@@ -101,6 +111,7 @@ export function FabControl(props: {
         ...focusRing(),
       }}
       activeStyle={{
+        backgroundColor: model.layer(model.colors().pressed),
         ...rowShadow(model.colors().pressed.container.elevation(), model.colors().container.shadowColor()),
       }}
       disabledStyle={{

@@ -166,6 +166,18 @@ test('expanded: the controlled flip collapses the label and keeps the one button
   expect(app.texts()).toContain('Create')
 })
 
+test('extended FAB: a held press after hover paints the pressed layer, not the hover layer', async () => {
+  const app = await openPlayground('extended-fab', {}, { platform: 'web' })
+  await app.hover('id:subject')
+  const hovered = app.viewStyle('id:subject')?.backgroundColor
+  await app.dragAndHold('id:subject', { x: 0, y: 0 }, { hold: 140 })
+  const pressed = app.viewStyle('id:subject')?.backgroundColor
+  await app.drop()
+  expect(hovered).toBeTruthy()
+  expect(pressed).toBeTruthy()
+  expect(pressed).not.toBe(hovered)
+})
+
 test('the expanded example: the collapsed square drops the label, the others keep it', async () => {
   const app = await openPlayground('extended-fab', { view: 'expanded' })
   expect(app.shows('id:subject-off')).toBe(true)
