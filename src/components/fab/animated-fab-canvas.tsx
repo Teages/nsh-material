@@ -14,8 +14,6 @@ import { Canvas } from 'nsh'
 import { VERTEX_COUNT } from '../../foundation/shape'
 import { animatedFabPoints } from './shapes'
 
-/** Padding around the 56dp face for the canvas shadow (level3/4 offset + blur + spread ≤ 20). */
-const SHADOW_PAD = 24
 /**
  * Source exile for a shadow pass: the shape is drawn far off-canvas while the
  * shadow offset brings its shadow back in place, so the shape's own fill cannot
@@ -26,6 +24,7 @@ const SHADOW_SOURCE_EXILE = 10000
 export function AnimatedFabCanvas(props: { model: AnimatedFabModel }) {
   const model = props.model
   const size = model.size()
+  const pad = () => model.shadowPad()
   return (
     // Per-vertex radius interpolation on the shared grid: animated values
     // replay natively, so the draw re-runs on the colorway / interaction
@@ -33,14 +32,14 @@ export function AnimatedFabCanvas(props: { model: AnimatedFabModel }) {
     <Canvas
       style={{
         position: 'absolute',
-        left: -SHADOW_PAD,
-        top: -SHADOW_PAD,
-        width: size.width + SHADOW_PAD * 2,
-        height: size.height + SHADOW_PAD * 2,
+        left: -pad(),
+        top: -pad(),
+        width: size.width + pad() * 2,
+        height: size.height + pad() * 2,
         pointerEvents: 'none',
       }}
       draw={(cx, { width, height }) => {
-        const box = Math.min(width, height) - SHADOW_PAD * 2
+        const box = Math.min(width, height) - pad() * 2
         const half = box / 2
         const centerX = width / 2
         const centerY = height / 2

@@ -77,7 +77,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
           ? `${props.testID}-viewport`
           : undefined}
         onLayout={model.measure}
-        style={carouselViewportStyle(model.itemHeight(), CAROUSEL_DEFAULTS.verticalPadding)}
+        style={carouselViewportStyle(model.itemHeight(), model.verticalPadding())}
       >
         <If when={model.measuredWidth() > 0 && model.geometry().itemWidths.length > 0}>
           <View style={carouselClipStyle(model.geometry(), model.clippedAtPadding())}>
@@ -117,7 +117,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                 style={carouselRowStyle({
                   geometry: model.geometry(),
                   clipped: model.clippedAtPadding(),
-                  verticalPadding: CAROUSEL_DEFAULTS.verticalPadding,
+                  verticalPadding: model.verticalPadding(),
                 })}
               >
                 {/* Keep the focus hosts mounted while their frames morph with the scroll position. */}

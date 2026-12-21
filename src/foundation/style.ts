@@ -6,8 +6,8 @@
  */
 
 import type { ViewStyle } from 'nsh'
-import type { SpringSpec } from './token/keys'
-import { SYS_A11Y } from './theme/tokens/sys'
+import type { ElevationLevel, SpringSpec } from './token/keys'
+import { SYS_A11Y, SYS_ELEVATION } from './theme/tokens/sys'
 
 /** Parses `#rgb`, `#rrggbb` or `#rrggbbaa` to [r, g, b, a]; null if not hex. */
 function parseHex(color: string): [number, number, number, number] | null {
@@ -126,6 +126,165 @@ export function elevationShadow(boxShadow: string | null, color: string): string
   if (p !== null && p[0] === 0 && p[1] === 0 && p[2] === 0 && p[3] === 1)
     return boxShadow
   return shadowWithColor(boxShadow, color)
+}
+
+/** One parsed outer layer of a CSS `box-shadow` string (`x y blur [spread] color`). */
+export interface ShadowLayer {
+  readonly offsetX: number
+  readonly offsetY: number
+  readonly blur: number
+  readonly spread: number
+  readonly color: string
+}
+
+/** Per-side outer penumbra reach of a `box-shadow`, in dp (rounded up to whole points). */
+export interface ShadowBleed {
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+  readonly left: number
+  readonly max: number
+}
+
+const ZERO_BLEED: ShadowBleed = {
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+  max: 0,
+}
+
+/** Splits a comma-separated CSS `box-shadow` list without breaking inside `rgba(...)`. */
+function splitShadowLayers(value: string): string[] {
+  const out: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i]
+    if (char === '(') {
+      depth++
+    }
+    else if (char === ')') {
+      depth = Math.max(0, depth - 1)
+    }
+    else if (char === ',' && depth === 0) {
+      out.push(value.slice(start, i))
+      start = i + 1
+    }
+  }
+  out.push(value.slice(start))
+  return out.map(layer => layer.trim()).filter(layer => layer.length > 0)
+}
+
+/** Whitespace tokenizer that keeps parenthesized colour arguments together. */
+function shadowLayerTokens(layer: string): string[] {
+  const out: string[] = []
+  let current = ''
+  let depth = 0
+  for (const char of layer) {
+    if (char === '(') {
+      depth++
+    }
+    else if (char === ')') {
+      depth = Math.max(0, depth - 1)
+    }
+    if (/\s/.test(char) && depth === 0) {
+      if (current.length > 0) {
+        out.push(current)
+        current = ''
+      }
+    }
+    else {
+      current += char
+    }
+  }
+  if (current.length > 0)
+    out.push(current)
+  return out
+}
+
+/** Parses an optional-px length token as a number, or null when it is not one. */
+function shadowLength(token: string): number | null {
+  const value = Number(token.endsWith('px')
+    ? token.slice(0, -2)
+    : token)
+  return Number.isFinite(value)
+    ? value
+    : null
+}
+
+/**
+ * Parses the sys elevation `boxShadow` strings into outer layers (`x y blur [spread] colour`).
+ * `null`, empty, `inset` or unparseable layers are dropped.
+ */
+export function parseShadowLayers(boxShadow: string | null): ShadowLayer[] {
+  if (boxShadow === null)
+    return []
+  const out: ShadowLayer[] = []
+  for (const layer of splitShadowLayers(boxShadow)) {
+    const tokens = shadowLayerTokens(layer)
+    if (tokens.some(token => token.toLowerCase() === 'inset'))
+      continue
+    if (tokens.length < 4 || tokens.length > 5)
+      continue
+    const geometry = tokens.slice(0, -1).map(shadowLength)
+    if (geometry.includes(null))
+      continue
+    const [offsetX, offsetY, blur, spread] = geometry as number[]
+    out.push({
+      offsetX,
+      offsetY,
+      blur,
+      spread: spread ?? 0,
+      color: tokens[tokens.length - 1],
+    })
+  }
+  return out
+}
+
+/**
+ * Outer penumbra reach of a `boxShadow` string on each side, matching NSH's own popup shadow room
+ * (`reach = spread + 1.5 * max(0, blur)`). Use for explicit canvas/strip/viewport padding around
+ * elevated surfaces — never pair with negative-margin or negative-offset compensation.
+ */
+export function shadowBleed(boxShadow: string | null): ShadowBleed {
+  const layers = parseShadowLayers(boxShadow)
+  if (layers.length === 0)
+    return ZERO_BLEED
+  let top = 0
+  let right = 0
+  let bottom = 0
+  let left = 0
+  for (const layer of layers) {
+    const reach = layer.spread + 1.5 * Math.max(0, layer.blur)
+    top = Math.max(top, reach - layer.offsetY)
+    right = Math.max(right, reach + layer.offsetX)
+    bottom = Math.max(bottom, reach + layer.offsetY)
+    left = Math.max(left, reach - layer.offsetX)
+  }
+  const t = Math.ceil(top)
+  const r = Math.ceil(right)
+  const b = Math.ceil(bottom)
+  const l = Math.ceil(left)
+  return {
+    top: t,
+    right: r,
+    bottom: b,
+    left: l,
+    max: Math.max(t, r, b, l),
+  }
+}
+
+/** Per-side outer penumbra reach of a baseline `md.sys.elevation` level. */
+export function elevationBleed(level: ElevationLevel): ShadowBleed {
+  return shadowBleed(SYS_ELEVATION[level].boxShadow)
+}
+
+/** Rounds a positive shadow bleed up to the MD3 4dp grid for explicit strip/canvas/viewport room. */
+export function shadowBleedGrid(bleed: number): number {
+  return bleed <= 0
+    ? 0
+    : Math.ceil(bleed / 4) * 4
 }
 
 /** The style-engine type of a CSS timing function. */

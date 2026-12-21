@@ -9,9 +9,10 @@
 
 import type { ViewStyle } from 'nsh'
 import type { BaseTheme } from '../../foundation/token/material-theme'
+import { elevationBleed, shadowBleed, shadowBleedGrid } from '../../foundation/style'
 
-/** Level2 penumbra room (`0 2px 6px 2px`, ~13px); the strip still clips above its top. */
-const INDICATOR_SHADOW_BLEED = 16
+/** Level2's bottom penumbra room, on the 4dp grid; the strip still clips above its top. */
+const INDICATOR_SHADOW_BLEED = shadowBleedGrid(elevationBleed('level2').bottom)
 
 /** The indicator box's offsets along the pull axis, in px. */
 export interface PullIndicatorOffsets {
@@ -34,9 +35,15 @@ export function pullIndicatorOffsets(input: {
   return { rest: -size, atThreshold: travel - size }
 }
 
-/** The clipping strip's height: the travel distance plus the Level2 shadow's bleed past it. */
-export function pullIndicatorStripHeight(travel: number): number {
-  return travel + INDICATOR_SHADOW_BLEED
+/**
+ * The clipping strip's height: the travel distance plus the shadow's bleed past it. Without a
+ * shadow, the Level2 default bleed keeps pure callers on the shipped baseline.
+ */
+export function pullIndicatorStripHeight(travel: number, shadow?: string | null): number {
+  const bleed = shadow === undefined
+    ? INDICATOR_SHADOW_BLEED
+    : shadowBleedGrid(shadowBleed(shadow).bottom)
+  return travel + bleed
 }
 
 /**

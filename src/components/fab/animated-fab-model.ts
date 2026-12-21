@@ -14,6 +14,7 @@ import type { FabSpecTokenContract } from './tokens-contracts'
 import type { AnimatedFabProps } from './types'
 
 import { computed, createAnimatedValue } from 'nsh'
+import { shadowBleed, shadowBleedGrid } from '../../foundation/style'
 import { fabColorSources, layerBackground, parseShadowLayers, rowShadow } from './colors'
 import { createFabInteraction } from './interaction'
 
@@ -69,6 +70,25 @@ export function createAnimatedFabModel(
     )
   }
   /**
+   * The canvas padding that keeps every interaction row's shadow penumbra on
+   * the canvas, on the 4dp grid. Taking the max across states keeps the box
+   * stable while hover/focus/press changes the elevation row.
+   */
+  const shadowPad = () => {
+    const rows = colors()
+    const bleed = Math.max(
+      ...[
+        rows.container,
+        rows.hovered.container,
+        rows.focused.container,
+        rows.pressed.container,
+      ].map(row =>
+        shadowBleed(rowShadow(row.elevation(), rows.container.shadowColor()).boxShadow ?? null).max,
+      ),
+    )
+    return shadowBleedGrid(bleed)
+  }
+  /**
    * Circle rests on an opaque circular background so the elevation reads like the
    * other FABs; the cookie keeps the view transparent, or the bites get painted.
    */
@@ -99,6 +119,7 @@ export function createAnimatedFabModel(
     colors,
     layer,
     shadowLayers,
+    shadowPad,
     fillColor,
     contentColor,
     shapeBackground,

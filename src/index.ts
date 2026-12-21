@@ -85,7 +85,7 @@ export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, the r
 export * from './foundation/ripple' // createRipple + RippleApi/PressedLayer — the Material ink ripple
 export * from './foundation/roving-focus' // rovingFocus/rovingWebHandoff + RovingFocus/RovingFocusOptions/RovingItemProps/… types, rovingFirstIndex/rovingLastIndex/rovingNextIndex
 export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes
-export * from './foundation/style' // withAlpha/blend/shadowWithColor/elevationShadow/stateLayerBackground/springTransition/hitSlopForTarget — style math over token values
+export * from './foundation/style' // withAlpha/blend/shadowWithColor/elevationShadow/parseShadowLayers/shadowBleed/elevationBleed/shadowBleedGrid/stateLayerBackground/springTransition/hitSlopForTarget — style math over token values
 // Foundation — theme: building themes (the shipped baseline, merge tools, scheme generation)
 export * from './foundation/theme/baseline' // materialRef, lightSys, darkSys, the medium/high contrast sys layers, BASELINE_COLOR — the shipped baseline layers
 export * from './foundation/theme/color-scheme' // createColorScheme/sourceColorFromPixels/schemeRole/schemeTheme + ColorScheme(ColorSchemeOptions/SourceColorOptions/ColorSchemeVariant) types

@@ -20,6 +20,7 @@ import type { CarouselTokenContract } from './tokens'
 import type { CarouselProps } from './types'
 
 import { computed, createAnimatedValue, effect, reduceMotion, signal } from 'nsh'
+import { shadowBleed, shadowBleedGrid } from '../../foundation/style'
 import { carouselColors } from './colors'
 import { carouselItemAlpha, carouselParallaxNode } from './effects'
 import {
@@ -284,6 +285,23 @@ export function createCarouselModel<T = unknown>(
 
   const colors = (): CarouselColors => carouselColors(md, tokens)
 
+  /**
+   * The viewport's vertical room for the item shadow's penumbra: the largest top/bottom bleed across the
+   * item's rest and interaction elevations, rounded up to the 4dp grid. Reactive to token overrides.
+   */
+  const verticalPadding = () => {
+    const bleed = [
+      tokens.container.elevation(),
+      tokens.hover.container.elevation(),
+      tokens.focus.container.elevation(),
+      tokens.pressed.container.elevation(),
+    ].reduce((max, row) => {
+      const reach = shadowBleed(row.boxShadow)
+      return Math.max(max, reach.top, reach.bottom)
+    }, 0)
+    return shadowBleedGrid(bleed)
+  }
+
   return {
     measuredWidth,
     selectedIndex,
@@ -301,6 +319,7 @@ export function createCarouselModel<T = unknown>(
     frameWidth,
     alphaAt,
     colors,
+    verticalPadding,
     measure,
     settle,
     trackScroll,

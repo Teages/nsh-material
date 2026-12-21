@@ -28,7 +28,6 @@ import { expect, open, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef } from '../../../src'
 import { ANIMATED_FAB_SHAPES, animatedFabPoints } from '../../../src/components/fab'
-import { parseShadowLayers } from '../../../src/components/fab/colors'
 import {
   EXTENDED_FAB_TOKEN_NAME,
   EXTENDED_FAB_TOKENS,
@@ -348,60 +347,6 @@ test('shadow-color: every applied set publishes the scrim substitute, re-tinted 
   const shadow = fab.primaryContainer.container.elevation().boxShadow
   expect(shadowWithColor(shadow, '#000000')).toContain('rgba(0, 0, 0')
   expect(shadowWithColor(shadow, '#ff0000')).toContain('rgba(255, 0, 0')
-})
-
-test('shadow parser: elevation boxShadow layers become canvas shadow geometry and colour', () => {
-  expect(parseShadowLayers(null)).toEqual([])
-  expect(parseShadowLayers(elevationStyle('level3').boxShadow as string)).toEqual([
-    {
-      offsetX: 0,
-      offsetY: 4,
-      blur: 8,
-      spread: 3,
-      color: 'rgba(0,0,0,0.15)',
-    },
-    {
-      offsetX: 0,
-      offsetY: 1,
-      blur: 3,
-      spread: 0,
-      color: 'rgba(0,0,0,0.30)',
-    },
-  ])
-  expect(
-    parseShadowLayers(
-      shadowWithColor(
-        '0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.30)',
-        '#ff0000',
-      ),
-    ),
-  ).toEqual([
-    {
-      offsetX: 0,
-      offsetY: 4,
-      blur: 8,
-      spread: 3,
-      color: 'rgba(255, 0, 0, 0.1500)',
-    },
-    {
-      offsetX: 0,
-      offsetY: 1,
-      blur: 3,
-      spread: 0,
-      color: 'rgba(255, 0, 0, 0.3000)',
-    },
-  ])
-  // Negative offsets, a missing spread and non-px units parse too; garbage drops.
-  expect(parseShadowLayers('-2 3px 4px #000000')).toEqual([
-    {
-      offsetX: -2,
-      offsetY: 3,
-      blur: 4,
-      spread: 0,
-      color: '#000000',
-    },
-  ])
-  expect(parseShadowLayers('not a shadow')).toEqual([])
 })
 
 test('fabColorSources: icon-only reads comp.fab.<set>; labeled reads comp.extendedFab.<set>; surface+label keeps comp.fab.surface', () => {

@@ -44,7 +44,7 @@ export function PullToRefreshCustomIndicator(props: { model: PullToRefreshModel 
         top: 0,
         left: 0,
         right: 0,
-        height: pullIndicatorStripHeight(m.threshold()),
+        height: pullIndicatorStripHeight(m.threshold(), m.indicatorShadow()),
         alignItems: 'center',
         overflow: 'hidden',
       }}

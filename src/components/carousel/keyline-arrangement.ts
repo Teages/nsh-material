@@ -9,6 +9,8 @@
  *   {Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  */
 
+import { elevationBleed, shadowBleedGrid } from '../../foundation/style'
+
 /** The provider defaults (also the defaults of the exported pure helpers). */
 export const CAROUSEL_DEFAULTS = {
   /** 8dp between items (16dp in the full-screen table). */
@@ -16,7 +18,8 @@ export const CAROUSEL_DEFAULTS = {
   fullScreenItemSpacing: 16,
   leadingPadding: 16,
   trailingPadding: 16,
-  verticalPadding: 8,
+  /** Level1 hover shadow bottom bleed, on the 4dp grid. */
+  verticalPadding: shadowBleedGrid(elevationBleed('level1').bottom),
   /** Small items clamp to 40–56dp (specs.md / guidelines.md). */
   minSmallItemWidth: 40,
   maxSmallItemWidth: 56,
