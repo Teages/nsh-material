@@ -1,8 +1,9 @@
 /**
- * TimePicker's DIAL geometry: the angle mapping, the per-phase quantization,
- * the 24h ring split and the label sets — pure functions, no app (the dial's
- * interactions are `./time-picker-playground.test.tsx`'s, driven through
- * `playgrounds/time-pickers/`).
+ * TimePicker's DIAL pure helpers: the angle mapping, the per-phase
+ * quantization, the 24h ring split, the label sets, the label focus ring and
+ * the phase crossfade config — no app (the dial's interactions are
+ * `./time-picker-playground.test.tsx`'s and
+ * `./time-picker-dial-interaction.test.tsx`'s).
  *
  * COLORS and typescales are not read here: the dial/container/display-label
  * rows are DECLARED in the family's `tokens.ts` (+ the vibrant set's resolver
@@ -13,6 +14,7 @@
  */
 
 import { expect, test } from 'nsh/test'
+import { createThemeSource, lightSys, materialRef, themeOf } from '../../../src'
 import {
   DIAL_METRICS,
   dialBearing,
@@ -23,6 +25,12 @@ import {
   dialRingFromPoint,
   dialValueFromPoint,
 } from '../../../src/components/time-picker/index'
+import {
+  dialLabelFocusRing,
+  dialPhaseLayout,
+} from '../../../src/components/time-picker/layout'
+
+const MD = themeOf(createThemeSource({ reference: materialRef, system: lightSys }))
 
 /** `expect` has no tolerance matcher: compare to 3 decimals. */
 const round3 = (n: number): number => Math.round(n * 1000) / 1000
@@ -106,6 +114,42 @@ test('dial geometry: the 24h rings split at androidx\'s 74dp and map to 0-11 / 1
   expect(dialRingFromPoint(0, -74)).toBe('outer')
   expect(dialRingFromPoint(60, 40)).toBe('inner') // 72.1dp
   expect(dialRingFromPoint(60, 50)).toBe('outer') // 78.1dp
+})
+
+test('dial focus: the label ring reads the sys 3dp secondary indicator 2dp outside; a null/zero row draws none', () => {
+  expect(dialLabelFocusRing(MD)).toEqual({
+    outlineWidth: 3,
+    outlineColor: MD.sys.color.secondary(),
+    outlineOffset: 2,
+    outlineStyle: 'solid',
+  })
+  const stub = (thickness: number | null) => ({
+    sys: {
+      state: {
+        focusIndicator: {
+          thickness: () => thickness,
+          outerOffset: () => 2,
+        },
+      },
+      color: {
+        secondary: () => '#625b71',
+      },
+    },
+  }) as unknown as Parameters<typeof dialLabelFocusRing>[0]
+  expect(dialLabelFocusRing(stub(null))).toEqual({})
+  expect(dialLabelFocusRing(stub(0))).toEqual({})
+})
+
+test('dial phase transition: the hour/minute swap is a DefaultEffects create/delete opacity crossfade', () => {
+  const config = dialPhaseLayout(MD)
+  const phase = {
+    type: 'spring',
+    springDamping: 1,
+    property: 'opacity',
+  }
+  expect(config.create).toEqual(phase)
+  expect(config.delete).toEqual(phase)
+  expect(config.duration).toBeGreaterThan(0)
 })
 
 test('dial geometry: the label sets are 12 outer hours, 12 inner hours (24h) and 12 minute marks', () => {

@@ -1,6 +1,7 @@
 /**
- * The time dial's canvas drawing: the face circle, the 60-mark minute rim, the selector track and
- * the centre dot (androidx drawSelector) — the handle itself stays a view above the numbers.
+ * The time dial's canvas drawing: the static face (circle, 60-mark minute rim and centre dot) and
+ * one phase's selector track (androidx drawSelector) — the handle itself stays a view above the
+ * numbers. The track lives in the phase layer so it crossfades with the numbers on a phase flip.
  *
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/specs.md
@@ -16,8 +17,16 @@ import { withAlpha } from '../../foundation/style'
 import { DISABLED_CONTENT_OPACITY } from './constants'
 import { DEG, DIAL_METRICS, dialPoint } from './dial-math'
 
-/** One face paint: the resolved reads the canvas draws from (every read happens during `draw`). */
+/** The phase-independent face paint: circle, minute rim ticks and centre dot. */
 export interface DialFaceView {
+  dialSize: number
+  colors: TimePickerColorSet
+  dim: (color: string) => string
+  centerRadius: number
+}
+
+/** One phase's selector track paint (phase, value and handle radius pick the endpoint). */
+export interface DialTrackView {
   dialSize: number
   colors: TimePickerColorSet
   dim: (color: string) => string
@@ -26,14 +35,10 @@ export interface DialFaceView {
   variant: TimePickerVariant
   trackWidth: number
   handleRadius: number
-  centerRadius: number
 }
 
-/**
- * The face's own drawing: the circle, the 60-mark minute rim, the selector
- * track and centre dot (androidx drawSelector).
- */
-export function drawTimeDial(
+/** The static face: the dial circle, the 60-mark minute rim and the centre dot. */
+export function drawTimeDialFace(
   cx: CanvasRenderingContext2D,
   size: { width: number, height: number },
   view: DialFaceView,
@@ -60,22 +65,29 @@ export function drawTimeDial(
     )
     cx.fill()
   }
-  // The selector track stops at the handle's edge. The handle itself is a view
-  // above the numbers: drawing it here would leave the other ring's glyphs on
-  // top of the circle.
+  cx.fillStyle = view.dim(set.center)
+  cx.beginPath()
+  cx.arc(cx0, cy0, view.centerRadius, 0, Math.PI * 2)
+  cx.fill()
+}
+
+/** The selector track for one phase: from the centre to the handle's edge. */
+export function drawTimeDialTrack(
+  cx: CanvasRenderingContext2D,
+  size: { width: number, height: number },
+  view: DialTrackView,
+) {
+  const set = view.colors
+  const cx0 = size.width / 2
+  const cy0 = size.height / 2
   const at = dialPoint(view.phase, view.value, view.variant)
   const handle = view.handleRadius
   const len = Math.hypot(at.x, at.y) || 1
-  const trackColor = view.dim(set.track)
-  cx.strokeStyle = trackColor
+  cx.strokeStyle = view.dim(set.track)
   cx.lineWidth = view.trackWidth
   cx.lineCap = 'round'
   cx.beginPath()
   cx.moveTo(cx0, cy0)
   cx.lineTo(cx0 + at.x * (1 - handle / len), cy0 + at.y * (1 - handle / len))
   cx.stroke()
-  cx.fillStyle = view.dim(set.center)
-  cx.beginPath()
-  cx.arc(cx0, cy0, view.centerRadius, 0, Math.PI * 2)
-  cx.fill()
 }

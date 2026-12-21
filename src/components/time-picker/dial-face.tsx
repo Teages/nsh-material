@@ -1,7 +1,9 @@
 /**
  * The clock face: the canvas with the phase's numbers as 48×48 pressable views on top, plus the
- * selector handle layer. The face OWNS the responder, so a press on a number reaches the number and
- * everything else reaches the canvas, whose origin makes `locationX/Y` dial coordinates.
+ * selector handle layer. The face OWNS the responder (and the scroll pan gate), so a press on a
+ * number reaches the number and everything else reaches the face; the gesture maps every pointer
+ * from page coordinates against the face's measured origin. The phase-dependent layers swap
+ * through the DefaultEffects crossfade.
  *
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/
@@ -13,28 +15,91 @@
 import type { CanvasRenderingContext2D } from 'nsh'
 import type { TimePickerGesture } from './picker-gesture'
 import type { TimePickerModel } from './picker-model'
+import type { TimePickerPhase } from './types'
 
-import { Canvas, View } from 'nsh'
-import { drawTimeDial } from './dial-draw'
+import { Canvas, effect, LayoutAnimation, View } from 'nsh'
+import { layoutAnimationAllowed } from '../../foundation/motion'
+import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { drawTimeDialFace, drawTimeDialTrack } from './dial-draw'
 import { TimePickerDialHandle } from './dial-handle'
 import { TimePickerDialLabel } from './dial-label'
 import { dialLabels } from './dial-labels'
 import { dialFaceHour } from './dial-math'
+import { dialPhaseLayout } from './layout'
 
-export function TimePickerDial(props: { model: TimePickerModel, gesture: TimePickerGesture }) {
+/** One phase's face content: selector track, numbered targets and selector handle. */
+function TimePickerDialPhase(props: {
+  model: TimePickerModel
+  gesture: TimePickerGesture
+  phase: TimePickerPhase
+}) {
   const m = props.model
-  const drawFace = (cx: CanvasRenderingContext2D, size: { width: number, height: number }) => {
-    drawTimeDial(cx, size, {
+  const phase = props.phase
+  const drawTrack = (cx: CanvasRenderingContext2D, size: { width: number, height: number }) => {
+    drawTimeDialTrack(cx, size, {
       dialSize: m.dialSize(),
       colors: m.c(),
       dim: m.dim,
-      phase: m.phase(),
-      value: m.phase() === 'hour'
+      phase,
+      value: phase === 'hour'
         ? m.hour()
         : m.minute(),
       variant: m.variant(),
       trackWidth: m.tokens.clockDial.selector.track.container.width(),
       handleRadius: m.tokens.clockDial.selector.handle.container.size() / 2,
+    })
+  }
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: m.dialSize(),
+        height: m.dialSize(),
+        pointerEvents: 'box-none',
+      }}
+    >
+      <Canvas
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: m.dialSize(),
+          height: m.dialSize(),
+          pointerEvents: 'none',
+        }}
+        draw={drawTrack}
+      />
+      {dialLabels(phase, m.variant()).map((label, index) => (
+        <TimePickerDialLabel model={m} gesture={props.gesture} label={label} index={index} />
+      ))}
+      <TimePickerDialHandle model={m} phase={phase} />
+    </View>
+  )
+}
+
+export function TimePickerDial(props: { model: TimePickerModel, gesture: TimePickerGesture }) {
+  const m = props.model
+  const md = useMaterialTheme()
+
+  // AndroidX Crossfades the clock face on DefaultEffects when the phase flips;
+  // the layout animation leads the commit that swaps the phase layers.
+  let announcedPhase = m.phase()
+  effect(() => {
+    const next = m.phase()
+    if (next === announcedPhase)
+      return
+    announcedPhase = next
+    if (layoutAnimationAllowed())
+      LayoutAnimation.configureNext(dialPhaseLayout(md))
+  })
+
+  const drawFace = (cx: CanvasRenderingContext2D, size: { width: number, height: number }) => {
+    drawTimeDialFace(cx, size, {
+      dialSize: m.dialSize(),
+      colors: m.c(),
+      dim: m.dim,
       centerRadius: m.tokens.clockDial.selector.center.container.size() / 2,
     })
   }
@@ -53,39 +118,38 @@ export function TimePickerDial(props: { model: TimePickerModel, gesture: TimePic
 
   return (
     <View
+      ref={node => props.gesture.attachFace(node)}
       role="group"
       accessibilityLabel={faceA11y()}
+      // panActivation lets the PLATFORM claim the drag on the main thread once
+      // the finger travels (10 points, any direction), so a scroll view around
+      // the picker cannot take the gesture first (touch-and-gestures.md §Pans
+      // inside scroll views), including a drag that starts on a number label.
+      // The face OWNS the responder so label-start drags bubble to it and
+      // the gesture maps pointer events from dial-relative page coordinates.
+      panActivation={{}}
+      {...props.gesture.responders}
       style={{
+        position: 'relative',
         width: m.dialSize(),
         height: m.dialSize(),
       }}
     >
-      {/* panActivation lets the PLATFORM claim the drag on the main thread
-          once the finger travels (10 points, any direction), so a scroll
-          view around the picker cannot take the gesture first
-          (touch-and-gestures.md §Pans inside scroll views). A tap never
-          activates the pan and reaches `onPress`. */}
       <Canvas
         testID={m.idOf('dial')}
         style={{
           width: m.dialSize(),
           height: m.dialSize(),
+          pointerEvents: 'none',
         }}
         draw={drawFace}
-        panActivation={{}}
-        {...props.gesture.responders}
       />
       <If when={m.phase() === 'hour'}>
-        {dialLabels('hour', m.variant()).map(label => (
-          <TimePickerDialLabel model={m} gesture={props.gesture} label={label} />
-        ))}
+        <TimePickerDialPhase model={m} gesture={props.gesture} phase="hour" />
       </If>
       <If when={m.phase() === 'minute'}>
-        {dialLabels('minute', m.variant()).map(label => (
-          <TimePickerDialLabel model={m} gesture={props.gesture} label={label} />
-        ))}
+        <TimePickerDialPhase model={m} gesture={props.gesture} phase="minute" />
       </If>
-      <TimePickerDialHandle model={m} />
     </View>
   )
 }

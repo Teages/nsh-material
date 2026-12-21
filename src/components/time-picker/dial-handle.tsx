@@ -10,6 +10,7 @@
  */
 
 import type { TimePickerModel } from './picker-model'
+import type { TimePickerPhase } from './types'
 
 import { Text, View } from 'nsh'
 import { dialLabels, dialLabelSelected } from './dial-labels'
@@ -22,12 +23,13 @@ import { dialLabelBox, dialPointBox } from './layout'
  * drawn again on top of the circle — androidx drawSelector's
  * "redraw the selected number" step, without a blend mode.
  */
-export function TimePickerDialHandle(props: { model: TimePickerModel }) {
+export function TimePickerDialHandle(props: { model: TimePickerModel, phase: TimePickerPhase }) {
   const m = props.model
+  const phase = props.phase
   const handleSize = () => m.tokens.clockDial.selector.handle.container.size()
   const point = () => dialPoint(
-    m.phase(),
-    m.phase() === 'hour'
+    phase,
+    phase === 'hour'
       ? m.hour()
       : m.minute(),
     m.variant(),
@@ -45,7 +47,7 @@ export function TimePickerDialHandle(props: { model: TimePickerModel }) {
           backgroundColor: m.dim(m.c().handle),
         }}
       />
-      {dialLabels(m.phase(), m.variant()).map(label => (
+      {dialLabels(phase, m.variant()).map(label => (
         <If when={dialLabelSelected(label, m.hour(), m.minute(), m.variant())}>
           <View
             accessibilityElementsHidden

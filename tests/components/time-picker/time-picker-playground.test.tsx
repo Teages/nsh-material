@@ -311,6 +311,14 @@ test('the dial display fields: typed digits move the value and the face, commit 
   expect(app.value('id:subject-minute-field')).toBe('06')
 })
 
+test('the hour face: a drag that starts on a number moves the selection and advances', async () => {
+  const app = await openTimePickers({ component: 'dial', value: '09:30' })
+  // 12 sits 101dp above the center; the 3 o'clock point is (+101, +101) away.
+  await app.drag('id:subject-dial-hour-12', { x: 101, y: 101 })
+  expect(lastReport(app, 'onChange')).toBe('03:30')
+  expect(lastReport(app, 'onPhaseChange')).toBe('minute')
+})
+
 test('the minute face: a drag maps the bearing, quadrant by quadrant', async () => {
   const app = await openTimePickers({ component: 'dial', value: '00:00' })
   // The outer 12 advances to the minute phase with midnight selected.
