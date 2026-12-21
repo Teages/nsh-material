@@ -27,24 +27,41 @@ export function scrollFieldRowTop(offset: number, itemHeight: number, height: nu
 export interface ScrollFieldRow {
   /** The slot's distance from the displayed position, in rows (fractional while travelling). */
   offset: number
-  /** The option the slot shows (wrapped into the count). */
+  /** The option the slot shows (wrapped into the count while the list loops). */
   index: number
   /** A nearer slot already shows the same option, so this one carries no `testID`. */
   duplicate: boolean
 }
 
-/** The slots around `position`: the visible window, each slot mapped to its option. */
+/**
+ * The slots around `position`: the visible window, each slot mapped to its option. A looping list
+ * wraps every slot into the count (the end options repeat past the ends); a finite one mounts only
+ * the slots the list holds, so nothing wraps in above its first option or below its last.
+ */
 export function scrollFieldRowWindow(
   position: number,
   count: number,
   height: number,
   itemHeight: number,
+  looping: boolean = true,
 ): ScrollFieldRow[] {
+  const n = Number.isFinite(count)
+    ? Math.max(1, Math.floor(count))
+    : 1
   const half = Math.max(
     1,
     ...scrollFieldVisibleOffsets(height, itemHeight).map(offset => Math.abs(offset)),
   ) + 1
   const base = Math.floor(position)
+  if (!looping) {
+    const slots: ScrollFieldRow[] = []
+    for (let slot = base - half; slot <= base + half; slot++) {
+      if (slot < 0 || slot > n - 1)
+        continue
+      slots.push({ offset: slot - position, index: slot, duplicate: false })
+    }
+    return slots
+  }
   const slots: number[] = []
   for (let slot = base - half; slot <= base + half; slot++) slots.push(slot)
   const nearest = new Map<number, number>()

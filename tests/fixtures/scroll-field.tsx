@@ -1,17 +1,20 @@
 /**
  * Test fixture for tests/components/scroll-field/scroll-field.test.tsx — the
- * generic ScrollField (androidx ScrollField.kt) with the rows a playground
- * cannot hold: the caller's imperative handle, a controlled value change on a
- * mounted wheel and the paired hour/minute and amount/unit fields. Every
- * caption echoes the component's committed index through its real
- * onValueChange. The wheel's drag, tap, wrap and disabled gate are driven
- * through `playgrounds/scroll-field/`
- * (`tests/components/scroll-field/scroll-field-playground.test.tsx`).
+ * generic ScrollField (androidx ScrollField.kt, the M3 scroll-field spec) with
+ * the rows a playground cannot hold: the caller's imperative handle, a
+ * controlled value change on a mounted wheel, the paired hour/minute and
+ * amount/unit fields, the unknobbed `renderItem` slot and — each on its own
+ * screen (`host.params.screen = "keyboard"` / `"edges"`), so the Tab walk
+ * starts on it — the first-Tab keyboard flows: the paired text entry, and the
+ * end and page keys at a finite list's edges. Every caption echoes
+ * the component's committed index through its real onValueChange. The wheel's
+ * drag, tap, wrap and disabled gate are driven through
+ * `playgrounds/scroll-field/` (`./scroll-field-playground.test.tsx`).
  */
 
 import type { ScrollFieldHandle, ScrollFieldTokenContract } from '../../src/index'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
+import { host, mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, SCROLL_FIELD_TOKEN_NAME, SCROLL_FIELD_TOKENS, ScrollField, scrollFieldColors, useCompTokens } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
@@ -36,6 +39,7 @@ function WheelApp() {
   const value = signal(5)
   const unit = signal(1)
   const dynamic = signal(2)
+  const slot = signal(5)
   const apiValue = signal(3)
   const apiCommits = signal(0)
   const apiStartedAt = signal(0)
@@ -190,6 +194,28 @@ function WheelApp() {
           onPress={() => dynamic.set(8)}
           testID="sf-dynamic-set"
         />
+
+        {/* The caller's row slot: each row names its option, how far it sits toward the
+            selected slot (the live selection, in percent) and whether it is the committed
+            one — the values a custom row interpolates along. */}
+        <ScrollField
+          testID="sf-slot"
+          count={10}
+          value={slot()}
+          onValueChange={next => slot.set(next)}
+          width={120}
+          accessibilityLabel="Slot value"
+          renderItem={(index, selected, enabled, selection) => (
+            <Text>
+              {`slot:${index}:${Math.round(selection * 100)}:${selected
+                ? 'S'
+                : '-'}${enabled
+                ? ''
+                : 'x'}`}
+            </Text>
+          )}
+        />
+        <Caption testID="sf-slot-caption">slot:{slot()}</Caption>
         {/* Color probes: the token resolver's real mounted values (the
             headless API reads text spans only). */}
         <Caption testID="sf-colors">container:{fieldColors().container} content:{fieldColors().content} selected:{fieldColors().selectedContent} disabledContainer:{fieldColors().disabledContainer} disabledContent:{fieldColors().disabledContent}</Caption>
@@ -199,8 +225,67 @@ function WheelApp() {
   )
 }
 
+/**
+ * The first-Tab keyboard screen: ONE field with the paired text entry allowed, so Tab lands on
+ * the wheel and Space swaps it for the entry. The caption echoes the committed option and the
+ * mode through the component's own callbacks.
+ */
+function KeyboardApp() {
+  const entry = signal(9)
+  const mode = signal('scroll')
+  return (
+    <Scroll class="flex-1">
+      <View class="flex-col gap-2 p-4">
+        <ScrollField
+          testID="sf-kb-entry"
+          count={10}
+          value={entry()}
+          onValueChange={next => entry.set(next)}
+          allowTextInput
+          onModeChange={next => mode.set(next)}
+          width={120}
+          accessibilityLabel="Entry value 0 to 9"
+        />
+        <Caption testID="sf-kb-caption">entry:{entry()} mode:{mode()}</Caption>
+      </View>
+    </Scroll>
+  )
+}
+
+/**
+ * The first-Tab keyboard screen for the end and page keys: ONE finite field, so Tab lands on the
+ * wheel and its edges are a few keys away.
+ */
+function EdgesApp() {
+  const edge = signal(5)
+  return (
+    <Scroll class="flex-1">
+      <View class="flex-col gap-2 p-4">
+        <ScrollField
+          testID="sf-edge"
+          count={10}
+          looping={false}
+          value={edge()}
+          onValueChange={next => edge.set(next)}
+          height={200}
+          width={120}
+          accessibilityLabel="Edge value 0 to 9"
+        />
+        <Caption testID="sf-edge-caption">edge:{edge()}</Caption>
+      </View>
+    </Scroll>
+  )
+}
+
+/** Which screen a test opens: the whole catalog of rows, or one keyboard screen alone. */
+const screen = String(host.params.screen ?? 'all')
+
 mount(() => (
   <BaselineTheme>
-    <WheelApp />
+    {screen === 'keyboard'
+      ? <KeyboardApp />
+      : screen === 'edges'
+        ? <EdgesApp />
+        : <WheelApp />}
   </BaselineTheme>
 ))
