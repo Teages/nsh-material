@@ -11,7 +11,7 @@
 import type { Motion } from 'nsh'
 import type { SearchViewModel } from './model'
 
-import { View } from 'nsh'
+import { safeArea, View } from 'nsh'
 import { SearchBarHeader } from './bar-header'
 import {
   searchDockedContainerRadius,
@@ -22,6 +22,7 @@ import { SearchDividedHeader } from './divided-header'
 import { SearchViewDivider } from './divider'
 import { SearchDockedFrame } from './docked-frame'
 import {
+  SEARCH_DOCKED_MIN_TOP_INSET,
   searchDockedColumnBox,
   searchDockedStageBox,
   searchFillBox,
@@ -52,9 +53,8 @@ export function SearchDockedSurface(props: { model: SearchViewModel, surface: Mo
         style={searchScrimBox(searchViewScrimTint(tokens))}
       />
       <View
-        class="pt-[env(safe-area-inset-top)]"
         style={{
-          ...searchDockedStageBox(),
+          ...searchDockedStageBox(Math.max(safeArea().top, SEARCH_DOCKED_MIN_TOP_INSET)),
           ...props.surface.style,
         }}
       >

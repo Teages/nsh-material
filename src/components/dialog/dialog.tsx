@@ -26,6 +26,19 @@ export function Dialog(props: DialogProps) {
 
   bindDialogDismissKeys(() => props.open, dismiss)
 
+  const onExited = () => {
+    mounted.set(false)
+    const returnFocus = props.returnFocus
+    if (returnFocus === undefined)
+      return
+    // After the unmount commit: the trigger it points at may have been out of
+    // the focus scope while the modal layer was still mounted.
+    setTimeout(() => {
+      if (!props.open)
+        returnFocus()
+    }, 0)
+  }
+
   return (
     <If when={mounted()}>
       <ModalSurface
@@ -35,7 +48,7 @@ export function Dialog(props: DialogProps) {
         // 24dp bounds the card off the window edges.
         style={{ padding: CARD_SIDE_INSET }}
       >
-        <DialogSurface {...props} onExited={() => mounted.set(false)} />
+        <DialogSurface {...props} onExited={onExited} />
       </ModalSurface>
     </If>
   )

@@ -220,3 +220,21 @@ test('resultItems: one Tab stop and the arrows move between the family rows', as
   await app.keyboard.press('enter')
   expect(reported(app, 'onPress')).toBe('Earth')
 })
+
+test('the docked layout clears the top edge so the header focus ring is not clipped', async () => {
+  const app = await openSearch({ layout: 'docked' }, { width: 900 })
+  await openSurface(app)
+  // The pill draws a 3dp ring 2dp outside its box: its top edge needs at least 5dp.
+  const bar = app.layout('id:subject-view')
+  expect(bar).not.toBeNull()
+  expect(bar!.y).toBeGreaterThanOrEqual(5)
+})
+
+test('the divided header search role node is named, above the native field', async () => {
+  const app = await openSearch({ variant: 'divided' }, { platform: 'web' })
+  await openSurface(app)
+  const node = app.accessibility('role:search[Search planets]')
+  expect(node?.role).toBe('search')
+  expect(node?.label).toBe('Search planets')
+  expect(node?.children.some(child => child.label === 'Search planets')).toBe(true)
+})

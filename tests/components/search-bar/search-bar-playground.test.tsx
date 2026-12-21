@@ -164,3 +164,13 @@ test('platform branches: android and web type, hover and clear every variant', a
     }
   }
 })
+
+test('the search role node itself is named, above the native field', async () => {
+  for (const variant of VARIANTS) {
+    const app = await openSearch({ variant, placeholder: 'Search planets' }, { platform: 'web' })
+    const node = app.accessibility('role:search[Search planets]')
+    expect(node?.role).toBe('search')
+    expect(node?.label).toBe('Search planets')
+    expect(node?.children.some(child => child.label === 'Search planets')).toBe(true)
+  }
+})

@@ -56,6 +56,8 @@ export interface SearchViewProps {
   onFocusChange?: (focused: boolean) => void
   /** Spoken name of the query field. Defaults to the hinted search text. */
   accessibilityLabel?: string
+  /** Returns keyboard focus to the trigger after the view finishes closing. */
+  returnFocus?: () => void
   testID?: string
   /** Extra classes, merged after the component's own (can override). */
   class?: string

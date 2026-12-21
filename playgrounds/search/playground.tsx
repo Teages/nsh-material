@@ -6,6 +6,7 @@
  * `SearchBar` picks its measuring structure at mount.
  */
 
+import type { ViewRef } from 'nsh'
 import type { IconSource } from 'nsh-material'
 
 import { signal, View } from 'nsh'
@@ -70,6 +71,8 @@ export const playground = definePlayground(entry, {
   render: (props, ctx) => {
     const open = signal(false)
     const query = signal(props.query)
+    // The trigger the search view returns keyboard focus to after it closes.
+    let trigger: ViewRef | undefined
     return (
       <View class="w-full flex-col items-center">
         <If when={props.component === 'bar'}>
@@ -105,6 +108,7 @@ export const playground = definePlayground(entry, {
           {() => (
             <View class="flex-col items-center">
               <Button
+                ref={node => (trigger = node)}
                 variant="tonal"
                 label="Open search"
                 onPress={() => open.set(true)}
@@ -116,6 +120,7 @@ export const playground = definePlayground(entry, {
                   open.set(next)
                   ctx.emit('onOpenChange', next)
                 }}
+                returnFocus={() => trigger?.focus()}
                 query={query()}
                 placeholder={props.placeholder}
                 variant={props.variant}

@@ -115,3 +115,40 @@ test('modal: the background never gains the keyboard focus while open (macOS)', 
   // The native layer's focus scope: the background probe stays unfocused.
   expect(app.texts()).toContain('bg-focus:no')
 })
+
+test('focus return: closing a basic or full-screen dialog hands focus back to its trigger (web)', async () => {
+  const app = await open(FIXTURE, { clock: {}, platform: 'web' })
+  const reopen = async (trigger: string, surface: string) => {
+    await app.clock!.runFor(40)
+    await app.keyboard.press('enter')
+    await app.waitFor(`id:${surface}`)
+    expect(app.shows(`id:${trigger}`)).toBe(true)
+  }
+  // Escape
+  await app.press('id:dx-open')
+  await app.waitFor('id:mx')
+  await app.keyboard.press('escape')
+  await app.clock!.runFor(1000)
+  await app.waitFor('id:mx', { state: 'gone' })
+  await reopen('dx-open', 'mx')
+  // Dismiss action
+  await app.press('id:mx-dismiss')
+  await app.clock!.runFor(1000)
+  await app.waitFor('id:mx', { state: 'gone' })
+  await reopen('dx-open', 'mx')
+  // Scrim press
+  await app.press('id:mx-scrim')
+  await app.clock!.runFor(1000)
+  await app.waitFor('id:mx', { state: 'gone' })
+  await reopen('dx-open', 'mx')
+  await app.keyboard.press('escape')
+  await app.clock!.runFor(1000)
+  await app.waitFor('id:mx', { state: 'gone' })
+  // Full-screen Escape
+  await app.press('id:dx-full-open')
+  await app.waitFor('id:fx')
+  await app.keyboard.press('escape')
+  await app.clock!.runFor(1000)
+  await app.waitFor('id:fx', { state: 'gone' })
+  await reopen('dx-full-open', 'fx')
+})

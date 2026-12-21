@@ -16,6 +16,13 @@ const TARGET = 48
 const DOCKED_WIDTH_MIN = 360
 const DOCKED_WIDTH_MAX = 720
 
+/**
+ * The docked stage's minimum top clearance. The header pill's focus ring is
+ * 3dp thick, 2dp outside the pill: 5dp of ring extends above the pill, so a
+ * zero web safe-area inset would clip its top edge against the viewport.
+ */
+export const SEARCH_DOCKED_MIN_TOP_INSET = 8
+
 // NOTE: The search-view set only gives a divider colour. Use Divider’s 1dp thickness because nsh has no hairline unit.
 const DIVIDER_THICKNESS = 1
 
@@ -149,12 +156,13 @@ export function searchScrimBox(color: string): ViewStyle {
 }
 
 /** The transparent stage the popup column is centred in; only its children take presses. */
-export function searchDockedStageBox(): ViewStyle {
+export function searchDockedStageBox(topInset: number): ViewStyle {
   return {
     ...searchFillBox(),
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'center',
+    paddingTop: topInset,
     // NOTE: The transparent stage would intercept taps meant for the backdrop. Only popup children take presses.
     pointerEvents: 'box-none',
   }

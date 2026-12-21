@@ -18,6 +18,8 @@
  * Texts). Painted pixels are `tools/screenshots/`'s to show, not asserted.
  */
 
+import type { ViewRef } from 'nsh'
+
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, Icon, SearchBar, SearchView } from '../../src/index'
 import { BaselineTheme } from './test-theme'
@@ -50,9 +52,18 @@ function trailingState() {
   return {
     open: signal(false),
     actions: signal(0),
+    trigger: undefined as ViewRef | undefined,
   }
 }
 type TrailingState = ReturnType<typeof trailingState>
+
+function dockedState() {
+  return {
+    open: signal(false),
+    trigger: undefined as ViewRef | undefined,
+  }
+}
+type DockedState = ReturnType<typeof dockedState>
 
 /**
  * The hub's focused-search flow, in-flow part: an entry SearchBar whose
@@ -130,6 +141,7 @@ function TrailingControls(props: { s: TrailingState }) {
       />
       <Caption id="caption-tx-actions" text={`tx actions:${s.actions()}`} />
       <Button
+        ref={node => (s.trigger = node)}
         variant="tonal"
         label="Open trailing"
         onPress={() => s.open.set(true)}
@@ -147,6 +159,7 @@ function TrailingSurface(props: { s: TrailingState }) {
       testID="tx"
       open={s.open()}
       onOpenChange={o => s.open.set(o)}
+      returnFocus={() => s.trigger?.focus()}
       query=""
       placeholder="Voice search"
       trailing={(
@@ -169,11 +182,41 @@ function TrailingSurface(props: { s: TrailingState }) {
   )
 }
 
+/** A docked surface row: its trigger and the scrim dismissal path. */
+function DockedControls(props: { s: DockedState }) {
+  const s = props.s
+  return (
+    <Button
+      ref={node => (s.trigger = node)}
+      variant="tonal"
+      label="Open docked search"
+      onPress={() => s.open.set(true)}
+      testID="dk-open"
+    />
+  )
+}
+
+function DockedSurface(props: { s: DockedState }) {
+  const s = props.s
+  return (
+    <SearchView
+      testID="dk"
+      open={s.open()}
+      onOpenChange={o => s.open.set(o)}
+      returnFocus={() => s.trigger?.focus()}
+      layout="docked"
+      query=""
+      placeholder="Docked search"
+    />
+  )
+}
+
 function SearchViewDemoApp() {
   // Per-row state: the in-flow controls and the root-hosted surfaces share
   // one record per mount (see the header's root-host ruling).
   const pair = pairingState()
   const tx = trailingState()
+  const dk = dockedState()
   // The native modal focus scope probe: a background Tab stop that must
   // never gain focus while a surface is open.
   const bgFocused = signal(false)
@@ -189,6 +232,7 @@ function SearchViewDemoApp() {
 
           <PairingControls s={pair} />
           <TrailingControls s={tx} />
+          <DockedControls s={dk} />
 
           {/* The focus-scope probe (a background control outside any modal). */}
           <View
@@ -220,6 +264,7 @@ function SearchViewDemoApp() {
           the later siblings stack over the Scroll (z-50). */}
       <PairingSurface s={pair} />
       <TrailingSurface s={tx} />
+      <DockedSurface s={dk} />
     </View>
   )
 }

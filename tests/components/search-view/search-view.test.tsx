@@ -65,3 +65,28 @@ test('modal: the background is not a Tab stop while the surface is open (macOS)'
     await app.keyboard.press('tab')
   expect(app.texts()).toContain('bg-focus:no')
 })
+
+test('focus return: Escape and the docked scrim return focus to the trigger, so Enter reopens', async () => {
+  const app = await open(FIXTURE, { clock: {}, platform: 'web' })
+  // Full-screen surface: Escape.
+  await app.press('id:tx-open')
+  await app.waitFor('id:tx')
+  await app.keyboard.press('escape')
+  await app.clock!.runFor(1000)
+  await app.waitFor('id:tx', { state: 'gone' })
+  await app.clock!.runFor(40)
+  await app.keyboard.press('enter')
+  await app.waitFor('id:tx')
+  await app.keyboard.press('escape')
+  await app.clock!.runFor(1000)
+  await app.waitFor('id:tx', { state: 'gone' })
+  // Docked surface: scrim press.
+  await app.press('id:dk-open')
+  await app.waitFor('id:dk')
+  await app.press('id:dk-scrim')
+  await app.clock!.runFor(1000)
+  await app.waitFor('id:dk', { state: 'gone' })
+  await app.clock!.runFor(40)
+  await app.keyboard.press('enter')
+  await app.waitFor('id:dk')
+})

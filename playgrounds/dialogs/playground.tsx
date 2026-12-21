@@ -10,6 +10,8 @@
  * measurement rather than an interaction.
  */
 
+import type { ViewRef } from 'nsh'
+
 import { signal, Text, View } from 'nsh'
 import {
   Button,
@@ -46,6 +48,8 @@ export const playground = definePlayground(entry, {
     const md = useMaterialTheme()
     const open = signal(props.open)
     const name = signal('')
+    // The trigger the dialog returns keyboard focus to after it closes.
+    let trigger: ViewRef | undefined
     const close = () => {
       open.set(false)
       ctx.emit('onDismiss')
@@ -81,6 +85,7 @@ export const playground = definePlayground(entry, {
     return (
       <View class="flex-col items-center">
         <Button
+          ref={node => (trigger = node)}
           variant="tonal"
           label="Open dialog"
           onPress={() => open.set(true)}
@@ -90,6 +95,7 @@ export const playground = definePlayground(entry, {
           <Dialog
             open={open()}
             onDismiss={close}
+            returnFocus={() => trigger?.focus()}
             icon={props.icon === 'none'
               ? undefined
               : props.icon}
@@ -109,6 +115,7 @@ export const playground = definePlayground(entry, {
           <FullScreenDialog
             open={open()}
             onDismiss={close}
+            returnFocus={() => trigger?.focus()}
             headline={props.headline}
             divider={props.divider}
             confirm={confirm()}

@@ -34,6 +34,8 @@ export interface DialogProps {
   onDismiss?: () => void
   /** The FIRST interactive element (a function is read at open); default: first action, else card. */
   initialFocus?: ViewRef | (() => ViewRef | undefined)
+  /** Returns keyboard focus to the trigger after the dialog finishes closing. */
+  returnFocus?: () => void
   /** An icon NAME (the withIcon.icon tokens) or an element, centered above the headline. */
   icon?: DialogIcon
   /** Headline-small; optional in the hub, and labels the dialog for AT. */
@@ -60,6 +62,8 @@ export interface FullScreenDialogProps {
   onDismiss?: () => void
   /** Defaults to the header's close button; a function is read at open. */
   initialFocus?: ViewRef | (() => ViewRef | undefined)
+  /** Returns keyboard focus to the trigger after the dialog finishes closing. */
+  returnFocus?: () => void
   /** Header title-large (optional in the hub); long titles belong in the content. */
   headline?: string
   /** A plain view below the header, NOT inside a styled `<Text>`; sibling spacing is the caller's. */

@@ -29,6 +29,17 @@ export function FullScreenDialog(props: FullScreenDialogProps) {
 
   bindDialogDismissKeys(() => props.open, dismiss)
 
+  const onExited = () => {
+    mounted.set(false)
+    const returnFocus = props.returnFocus
+    if (returnFocus === undefined)
+      return
+    setTimeout(() => {
+      if (!props.open)
+        returnFocus()
+    }, 0)
+  }
+
   return (
     <If when={mounted()}>
       <ModalSurface
@@ -36,7 +47,7 @@ export function FullScreenDialog(props: FullScreenDialogProps) {
         onDismissAttempt={dismiss}
         placement="center"
       >
-        <FullScreenSurface {...props} onExited={() => mounted.set(false)} />
+        <FullScreenSurface {...props} onExited={onExited} />
       </ModalSurface>
     </If>
   )

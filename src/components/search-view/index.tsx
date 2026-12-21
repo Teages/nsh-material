@@ -39,6 +39,19 @@ export function SearchView(props: SearchViewProps) {
   }
   bindSearchViewKeys(props, close)
 
+  const onExited = () => {
+    mounted.set(false)
+    const returnFocus = props.returnFocus
+    if (returnFocus === undefined)
+      return
+    // After the unmount commit: the trigger sits outside the native modal's
+    // focus scope until then.
+    setTimeout(() => {
+      if (!props.open)
+        returnFocus()
+    }, 0)
+  }
+
   return (
     <If when={mounted()}>
       <ModalSurface
@@ -46,7 +59,7 @@ export function SearchView(props: SearchViewProps) {
         onDismissAttempt={close}
         placement="center"
       >
-        <SearchSurface {...props} onClose={close} onExited={() => mounted.set(false)} />
+        <SearchSurface {...props} onClose={close} onExited={onExited} />
       </ModalSurface>
     </If>
   )

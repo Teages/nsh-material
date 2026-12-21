@@ -31,7 +31,7 @@
  * at the scrim testID's middle lands on the scrim, not on the card.
  */
 
-import type { InputRef } from 'nsh'
+import type { InputRef, ViewRef } from 'nsh'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import {
@@ -71,6 +71,12 @@ function DialogDemoApp() {
   let anatomyField: InputRef | undefined
   // What the header action committed (the Escape/close paths never set it).
   const saved = signal('')
+  // The triggers each dialog returns keyboard focus to after closing.
+  let basicTrigger: ViewRef | undefined
+  let anatomyTrigger: ViewRef | undefined
+  let fullTrigger: ViewRef | undefined
+  let longTrigger: ViewRef | undefined
+  let gateTrigger: ViewRef | undefined
   const bump = (id: string) => counts.update(c => ({ ...c, [id]: (c[id] ?? 0) + 1 }))
   const log = (msg: string) => events.update(e => [...e, msg])
 
@@ -89,6 +95,7 @@ function DialogDemoApp() {
           <Caption>Basic dialog (root-hosted overlay)</Caption>
           <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
             <Button
+              ref={node => (basicTrigger = node)}
               testID="dx-open"
               label="Open dialog"
               onPress={() => {
@@ -105,6 +112,7 @@ function DialogDemoApp() {
           {/* 2 — anatomy: icon NAME slot, divider, form, disabled confirm */}
           <Caption>Anatomy (icon, divider, form, disabled confirm)</Caption>
           <Button
+            ref={node => (anatomyTrigger = node)}
             testID="dx-anatomy-open"
             label="Open anatomy dialog"
             onPress={() => {
@@ -117,6 +125,7 @@ function DialogDemoApp() {
           {/* 3 — full-screen: the hub's second set (header + content). */}
           <Caption>Full-screen dialog</Caption>
           <Button
+            ref={node => (fullTrigger = node)}
             testID="dx-full-open"
             label="Open full-screen dialog"
             onPress={() => {
@@ -128,6 +137,7 @@ function DialogDemoApp() {
           {/* 4 — long content: the card bounds and scrolls its form. */}
           <Caption>Long dialog (scrolling content)</Caption>
           <Button
+            ref={node => (longTrigger = node)}
             testID="dx-long-open"
             label="Open long dialog"
             onPress={() => {
@@ -140,6 +150,7 @@ function DialogDemoApp() {
               attempts are refused (the actions still close it themselves). */}
           <Caption>Gated dialog (no onDismiss)</Caption>
           <Button
+            ref={node => (gateTrigger = node)}
             testID="dx-gate-open"
             label="Open gated dialog"
             onPress={() => {
@@ -200,6 +211,7 @@ function DialogDemoApp() {
           open.set(false)
           log('dismiss')
         }}
+        returnFocus={() => basicTrigger?.focus()}
         headline="Reset settings?"
         style={{ marginBottom: 384 }}
         confirm={{
@@ -234,6 +246,7 @@ function DialogDemoApp() {
           anatomyOpen.set(false)
           log('anatomy-dismiss')
         }}
+        returnFocus={() => anatomyTrigger?.focus()}
         icon="warning"
         headline="Delete project?"
         divider
@@ -283,6 +296,7 @@ function DialogDemoApp() {
           longOpen.set(false)
           log('long-dismiss')
         }}
+        returnFocus={() => longTrigger?.focus()}
         headline="Long dialog"
         form={(
           <View style={{ flexDirection: 'column', rowGap: 8 }}>
@@ -314,6 +328,7 @@ function DialogDemoApp() {
           the native back/swipe attempts are refused; its own action closes. */}
       <Dialog
         open={gateOpen()}
+        returnFocus={() => gateTrigger?.focus()}
         headline="Gated dialog"
         confirm={{
           label: 'Close',
@@ -336,6 +351,7 @@ function DialogDemoApp() {
           fullOpen.set(false)
           log('full-dismiss')
         }}
+        returnFocus={() => fullTrigger?.focus()}
         headline="Edit profile"
         divider
         confirm={{

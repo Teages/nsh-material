@@ -33,30 +33,40 @@ export function SearchDividedHeader(props: { model: SearchViewModel }) {
         width: tokens.leadingIcon.leadingIconLabelSpace(),
       }}
       />
-      <Input
-        ref={(node) => {
-          m.nodes.field = node
-        }}
-        value={m.props.query}
-        onChange={m.props.onChange}
-        placeholder={m.props.placeholder}
-        returnKeyType="search"
+      <View
         role="search"
         accessibilityLabel={m.props.accessibilityLabel ?? m.props.placeholder}
-        onFocus={() => m.props.onFocusChange?.(true)}
-        onBlur={() => m.props.onFocusChange?.(false)}
-        onSubmit={e => m.props.onSubmit?.(e.text)}
-        testID={m.testIDOf('input')}
-        style={[
-          tokens.header.inputText.type(),
-          {
-            flex: 1,
-            minWidth: 0,
-            color: tokens.header.inputText.color(),
-            placeholderColor: tokens.header.supportingText.color(),
-          },
-        ]}
-      />
+        style={{
+          flex: 1,
+          minWidth: 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+        }}
+      >
+        <Input
+          ref={(node) => {
+            m.nodes.field = node
+          }}
+          value={m.props.query}
+          onChange={m.props.onChange}
+          placeholder={m.props.placeholder}
+          returnKeyType="search"
+          accessibilityLabel={m.props.accessibilityLabel ?? m.props.placeholder}
+          onFocus={() => m.props.onFocusChange?.(true)}
+          onBlur={() => m.props.onFocusChange?.(false)}
+          onSubmit={e => m.props.onSubmit?.(e.text)}
+          testID={m.testIDOf('input')}
+          style={[
+            tokens.header.inputText.type(),
+            {
+              flex: 1,
+              minWidth: 0,
+              color: tokens.header.inputText.color(),
+              placeholderColor: tokens.header.supportingText.color(),
+            },
+          ]}
+        />
+      </View>
       <View style={{
         width: tokens.trailingIcon.labelTrailingIconSpace(),
       }}
