@@ -28,6 +28,7 @@
  */
 
 import { expect, open, test } from 'nsh/test'
+import { appBarCenterTitleOffset } from '../../../src/components/top-app-bar/geometry'
 import { flexibleTitlePadding } from '../../../src/components/top-app-bar/layout'
 import { appBarTakesOnScroll } from '../../../src/components/top-app-bar/scroll'
 
@@ -45,6 +46,41 @@ test('flexible title box: the expanded headline starts 16dp in and ends 4dp from
     paddingRight: 16,
     paddingBottom: 0,
   })
+})
+
+test('center-aligned title: centered on the full bar, then clamped between the leading slot and actions', () => {
+  // androidx placeTopAppBar centers the title on the entire bar width, not the
+  // leading↔actions span; a 254dp bar with a 48dp leading control and 96dp of
+  // actions puts a 40dp title at x=107 (offset 55 from the 52dp start boundary).
+  const bar = {
+    barWidth: 254,
+    leadingWidth: 48,
+    actionWidth: 96,
+    leadingSpace: 4,
+    trailingSpace: 4,
+  }
+  expect(appBarCenterTitleOffset({ ...bar, titleWidth: 40 })).toBe(55)
+  // The same title's span midpoint would be x=83, 24dp left of the bar center.
+  expect(appBarCenterTitleOffset({ ...bar, titleWidth: 40 })).not.toBe(31)
+  // A wider title whose centered box would cross the actions clamps to their edge
+  // (right edge 154 = 254 - 4 - 96), leaving the leading side slack.
+  expect(appBarCenterTitleOffset({ ...bar, titleWidth: 80 })).toBe(22)
+  // A title that fills the whole span starts at the start boundary; one wider than
+  // the span is capped to it and starts there too.
+  expect(appBarCenterTitleOffset({ ...bar, titleWidth: 102 })).toBe(0)
+  expect(appBarCenterTitleOffset({ ...bar, titleWidth: 200 })).toBe(0)
+  // Clamp the other way: a wide title with small actions gives way to the leading slot.
+  expect(appBarCenterTitleOffset({
+    ...bar,
+    actionWidth: 0,
+    titleWidth: 190,
+  })).toBe(0)
+  // Without a leading slot the 12dp TopAppBarTitleInset still bounds the start (x=16).
+  expect(appBarCenterTitleOffset({
+    ...bar,
+    leadingWidth: 0,
+    titleWidth: 40,
+  })).toBe(91)
 })
 
 test('scroll fill: only a behavior that reacts to scrolling takes the on-scroll face', () => {

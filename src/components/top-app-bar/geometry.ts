@@ -72,6 +72,29 @@ export function appBarTitleBottomPadding(input: {
 }
 
 /**
+ * Where a center-aligned single-row title sits inside the leading↔actions span, as an offset from
+ * that span's start boundary. androidx placeTopAppBar centers the title on the ENTIRE bar width and
+ * only then clamps it against the navigation icon and the actions; the title is capped to the span.
+ */
+export function appBarCenterTitleOffset(input: {
+  barWidth: number
+  titleWidth: number
+  leadingWidth: number
+  actionWidth: number
+  leadingSpace: number
+  trailingSpace: number
+}): number {
+  if (input.barWidth <= 0 || input.titleWidth <= 0)
+    return 0
+  const start = input.leadingSpace + Math.max(TITLE_INSET, input.leadingWidth)
+  const end = input.barWidth - input.trailingSpace - input.actionWidth
+  const available = Math.max(0, end - start)
+  const width = Math.min(input.titleWidth, available)
+  const centeredLeft = (input.barWidth - width) / 2
+  return Math.max(0, Math.min(centeredLeft - start, available - width))
+}
+
+/**
  * The width the adaptive actions must leave the title: its measured width plus its paddings.
  * Capped so the overflow indicator can still show when the title is wider than the bar.
  */

@@ -14,12 +14,17 @@ import type { TopAppBarModel } from './model'
 
 import { Text, View } from 'nsh'
 import { renderTopAppBarActions } from './actions'
-import { singleRowTitlePadding } from './layout'
+import {
+  centerAlignedTitleBox,
+  singleRowTitlePadding,
+  singleRowTitleStartInset,
+} from './layout'
 import { renderTopAppBarLeading } from './leading'
 import { renderTopAppBarTitle } from './title'
 
 export function TopAppBarSingleRow(props: { model: TopAppBarModel }) {
   const m = props.model
+  const center = m.props.centerAligned === true
   return (
     <View
       style={{
@@ -32,25 +37,45 @@ export function TopAppBarSingleRow(props: { model: TopAppBarModel }) {
       }}
     >
       {renderTopAppBarLeading(m)}
+      {center
+        ? (
+            <View
+              style={{
+                width: singleRowTitleStartInset(m.measuredLeadingWidth()),
+                flexShrink: 0,
+              }}
+            />
+          )
+        : null}
       <View
-        style={{
-          flexGrow: 1,
-          flexShrink: m.props.adaptiveActions
-            ? 0
-            : 1,
-          minWidth: m.props.adaptiveActions
-            ? m.titleReserve()
-            : undefined,
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: m.props.centerAligned
-            ? 'center'
-            : 'stretch',
-          // The title's own 4dp horizontal padding, plus the 12dp inset only when no
-          // leading icon fills it (androidx TopAppBarTitleInset). The title centers
-          // within the leading↔actions span — androidx centers across the full bar.
-          ...singleRowTitlePadding(m.props.leading !== undefined),
-        }}
+        onLayout={center
+          ? ({ bounds }) => {
+              const next = Math.ceil(bounds.size.width)
+              if (next !== m.titleCellWidth())
+                m.titleCellWidth.set(next)
+            }
+          : undefined}
+        style={center
+          ? centerAlignedTitleBox({
+              available: m.singleRowTitleAvailable(),
+              offset: m.singleRowTitleOffset(),
+            })
+          : {
+              flexGrow: 1,
+              flexShrink: m.props.adaptiveActions
+                ? 0
+                : 1,
+              minWidth: m.props.adaptiveActions
+                ? m.titleReserve()
+                : undefined,
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'stretch',
+              // The title's own 4dp horizontal padding, plus the 12dp inset only when no
+              // leading icon fills it (androidx TopAppBarTitleInset). Center alignment is
+              // positioned across the whole bar by the model instead.
+              ...singleRowTitlePadding(m.props.leading !== undefined),
+            }}
       >
         {/* Collapsed uses the SMALL set's styles; the expanded flexible phase uses
             the size's own. Small/collapsed titles clamp to 1 line, flexible titles
@@ -100,6 +125,17 @@ export function TopAppBarSingleRow(props: { model: TopAppBarModel }) {
             )
           : null}
       </View>
+      {center
+        ? (
+            <View
+              style={{
+                flexGrow: 1,
+                flexShrink: 1,
+                minWidth: 0,
+              }}
+            />
+          )
+        : null}
       {renderTopAppBarActions(m)}
     </View>
   )

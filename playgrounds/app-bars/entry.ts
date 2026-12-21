@@ -46,7 +46,7 @@ export const entry = {
     {
       id: 'center-aligned',
       title: 'Center-aligned',
-      description: 'The title stack centers between the slots.',
+      description: 'The title stack centers on the bar, clamping between the slots.',
       source: 'spec',
       knob: 'centerAligned',
       set: { leading: 'menu', subtitle: 'Center-aligned' },

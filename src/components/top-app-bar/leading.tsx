@@ -42,15 +42,19 @@ function leadingControl(m: TopAppBarModel): JSX.Element | null {
   )
 }
 
-/** The slot, wrapped so the adaptive actions can measure it (a render helper: a body runs once). */
+/** The slot, wrapped so the adaptive actions or center-aligned title can measure it. */
 export function renderTopAppBarLeading(m: TopAppBarModel): JSX.Element | null {
   const slot = leadingControl(m)
-  if (!m.props.adaptiveActions || m.props.leading === undefined)
+  if ((!m.props.adaptiveActions && !m.props.centerAligned) || m.props.leading === undefined)
     return slot
   return (
     <View
       style={{ flexDirection: 'row', alignItems: 'center' }}
-      onLayout={({ bounds }) => m.leadingWidth.set(bounds.size.width)}
+      onLayout={({ bounds }) => {
+        const next = Math.ceil(bounds.size.width)
+        if (next !== m.leadingWidth())
+          m.leadingWidth.set(next)
+      }}
     >
       {slot}
     </View>

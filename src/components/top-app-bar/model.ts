@@ -30,6 +30,7 @@ import {
 } from './data'
 import {
   appBarBarHeight,
+  appBarCenterTitleOffset,
   appBarTitleBottomPadding,
   appBarTitleReserve,
   appBarVisibleActionCount,
@@ -38,6 +39,7 @@ import {
   ACTION_WIDTH_ESTIMATE,
   OVERFLOW_INDICATOR_WIDTH,
   TITLE_BOTTOM_PADDING,
+  TITLE_INSET,
 } from './layout'
 import { topAppBarScrollBackground } from './scroll'
 
@@ -58,6 +60,8 @@ export function createTopAppBarModel(
   // component); the visible count then follows androidx's measure loop.
   const barWidth = signal(0)
   const leadingWidth = signal(0)
+  const actionsWidth = signal(0)
+  const titleCellWidth = signal(0)
   const actionWidths = signal<number[]>([])
   const overflowOpen = signal(false)
   const titleWidth = signal(0)
@@ -71,6 +75,12 @@ export function createTopAppBarModel(
   const titleStackHeight = signal(0)
   const secondRowHeight = signal(0)
   const heightOffset = signal(0)
+
+  /** The leading slot's current width: 0 when the slot is absent, never a stale measurement. */
+  const measuredLeadingWidth = () =>
+    props.leading === undefined
+      ? 0
+      : leadingWidth()
 
   const recordActionWidth = (index: number, width: number) => {
     actionWidths.update((list) => {
@@ -184,13 +194,41 @@ export function createTopAppBarModel(
 
   // ── The trailing actions region ─────────────────────────────────────
   const actionList = () => props.actions ?? []
+  const measuredActionsWidth = () =>
+    actionList().length === 0
+      ? 0
+      : actionsWidth()
+
+  // ── The center-aligned single-row title ─────────────────────────────
+  /** The leading↔actions span; undefined until the bar has measured. */
+  const singleRowTitleAvailable = (): number | undefined => {
+    if (barWidth() <= 0)
+      return undefined
+    const start = leadingSpace() + Math.max(TITLE_INSET, measuredLeadingWidth())
+    const end = barWidth() - trailingSpace() - measuredActionsWidth()
+    return Math.max(0, end - start)
+  }
+
+  /** The title cell's offset from the span's start: centered on the bar, clamped between the slots. */
+  const singleRowTitleOffset = () => {
+    if (barWidth() <= 0 || titleCellWidth() <= 0)
+      return 0
+    return appBarCenterTitleOffset({
+      barWidth: barWidth(),
+      titleWidth: titleCellWidth(),
+      leadingWidth: measuredLeadingWidth(),
+      actionWidth: measuredActionsWidth(),
+      leadingSpace: leadingSpace(),
+      trailingSpace: trailingSpace(),
+    })
+  }
 
   const titleReserve = () => props.adaptiveActions
     ? appBarTitleReserve({
         measured: titleWidth(),
         hasLeading: props.leading !== undefined,
         barWidth: barWidth(),
-        leadingWidth: leadingWidth(),
+        leadingWidth: measuredLeadingWidth(),
         leadingSpace: tokens.leadingSpace(),
         trailingSpace: tokens.trailingSpace(),
         reserved: OVERFLOW_INDICATOR_WIDTH,
@@ -202,7 +240,7 @@ export function createTopAppBarModel(
     if (!props.adaptiveActions || list.length === 0)
       return list.length
     const available = barWidth()
-      - leadingWidth()
+      - measuredLeadingWidth()
       - tokens.leadingSpace()
       - tokens.trailingSpace()
       - titleReserve()
@@ -240,6 +278,8 @@ export function createTopAppBarModel(
     collapsed,
     barWidth,
     leadingWidth,
+    actionsWidth,
+    titleCellWidth,
     actionWidths,
     overflowOpen,
     titleWidth,
@@ -273,6 +313,9 @@ export function createTopAppBarModel(
     trailingSpace,
     iconButtonSpace,
     actionList,
+    measuredLeadingWidth,
+    singleRowTitleAvailable,
+    singleRowTitleOffset,
     titleReserve,
     visibleActionCount,
     actionLabel,

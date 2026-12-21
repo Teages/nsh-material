@@ -86,6 +86,13 @@ function renderAction(m: TopAppBarModel, action: TopAppBarActionItem, index: num
 export function renderTopAppBarActions(m: TopAppBarModel): JSX.Element {
   return (
     <View
+      onLayout={m.props.centerAligned
+        ? ({ bounds }) => {
+            const next = Math.ceil(bounds.size.width)
+            if (next !== m.actionsWidth())
+              m.actionsWidth.set(next)
+          }
+        : undefined}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
