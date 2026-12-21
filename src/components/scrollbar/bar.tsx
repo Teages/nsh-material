@@ -1,5 +1,6 @@
 /**
- * The scrollbar's own frame: the hidden absolute overlay that holds the track and the thumb.
+ * The scrollbar's own frame: the hidden absolute overlay that holds the track and the thumb of
+ * the visual-only bar. (The interactive bar — the one that takes presses — is `./interactive-bar`.)
  *
  * References:
  * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
@@ -12,7 +13,7 @@ import type { ScrollbarProps } from './types'
 import { View } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { scrollbarOverlayStyle } from './layout'
-import { createScrollbarModel } from './model'
+import { createScrollbarModel, propsMetrics, scrollbarThumbColor } from './model'
 import { renderScrollbarThumb } from './thumb'
 import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from './tokens'
 import { renderScrollbarTrack } from './track'
@@ -24,7 +25,7 @@ export function Scrollbar(props: ScrollbarProps) {
     SCROLLBAR_TOKEN_NAME,
     SCROLLBAR_TOKENS,
   )
-  const model = createScrollbarModel(props, tokens)
+  const model = createScrollbarModel(props, tokens, propsMetrics(props))
 
   return (
     <View
@@ -47,8 +48,15 @@ export function Scrollbar(props: ScrollbarProps) {
         ? null
         : (
             <View style={scrollbarOverlayStyle()}>
-              {renderScrollbarTrack(model)}
-              {renderScrollbarThumb(model)}
+              {renderScrollbarTrack(model, {
+                trackColor: props.trackColor,
+                onTrackLayout: props.onTrackLayout,
+              })}
+              {renderScrollbarThumb(model, {
+                testID: props.testID,
+                onThumbLayout: props.onThumbLayout,
+                thumbColor: scrollbarThumbColor(model.thumb, props.thumbColor),
+              })}
             </View>
           )}
     </View>

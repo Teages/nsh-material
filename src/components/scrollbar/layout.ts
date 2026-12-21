@@ -24,6 +24,47 @@ export function scrollbarOverlayStyle(): ViewStyle {
 }
 
 /**
+ * The interactive bar's frame: the same viewport box, but `box-none` — the frame itself takes
+ * no pointer, and only its track (the hit surface) can. A press anywhere else reaches the
+ * content under the bar.
+ */
+export function scrollbarInteractiveFrameStyle(): ViewStyle {
+  return {
+    ...scrollbarOverlayStyle(),
+    pointerEvents: 'box-none',
+  }
+}
+
+/** The interactive bar's track: the full-length pill that is also the hit surface. */
+export function scrollbarTrackStyle(geometry: ScrollbarThumbGeometry): ViewStyle {
+  return scrollbarBarStyle(geometry, geometry.trackStart, geometry.trackLength)
+}
+
+/**
+ * The interactive thumb inside its track: `start` is its distance from the track's start edge
+ * (the thumb is the track's child, so a press on it is the track's own).
+ */
+export function scrollbarThumbOnTrackStyle(geometry: ScrollbarThumbGeometry): ViewStyle {
+  return {
+    position: 'absolute',
+    ...(geometry.orientation === 'vertical'
+      ? {
+          top: geometry.thumbStart - geometry.trackStart,
+          height: geometry.thumbLength,
+          left: 0,
+          right: 0,
+        }
+      : {
+          left: geometry.thumbStart - geometry.trackStart,
+          width: geometry.thumbLength,
+          top: 0,
+          bottom: 0,
+        }),
+    borderRadius: geometry.thickness / 2,
+  }
+}
+
+/**
  * One bar's box: `start`/`length` run along the scroll axis, the cross axis sits at `crossStart`,
  * and the track and the thumb share the pill radius of their thickness.
  */

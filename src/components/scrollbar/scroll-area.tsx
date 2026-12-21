@@ -1,8 +1,12 @@
 /**
- * The scroll host: a native Scroll with the visual scrollbar overlaid on its viewport.
+ * The scroll host: a native Scroll with the scrollbar overlaid on its viewport — the visual-only
+ * bar by default, or (`interactive`) the one that takes presses: the frame hears the pointer's
+ * hover over the bar and keeps it visible, and each press scrolls the host to the offset the bar
+ * asks for.
  *
  * References:
  * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/InteractiveScrollbar.kt
  * - .agents/skills/material-design/references/foundations/writing/text-resizing.md
  */
 
@@ -15,11 +19,13 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { Scrollbar } from './bar'
 import { createScrollbarFade } from './fade'
+import { createScrollbarGesture } from './gesture'
+import { InteractiveBar } from './interactive-bar'
 import { scrollAreaFocusRing } from './layout'
-import { createScrollAreaModel } from './model'
+import { createScrollAreaModel, createScrollbarModel } from './model'
 import { SCROLLBAR_TOKEN_NAME, SCROLLBAR_TOKENS } from './tokens'
 
-/** Renders a native scroll view with a non-interactive scrollbar overlay. */
+/** Renders a native scroll view with the scrollbar overlay (visual-only, or `interactive`). */
 export function ScrollArea(props: ScrollAreaProps) {
   // nsh looks a context up once: bind the tokens and the theme in the body (the defaults keep it rendering).
   const tokens = useCompTokens<ScrollbarTokenContract>(
@@ -36,6 +42,30 @@ export function ScrollArea(props: ScrollAreaProps) {
     delayMillis: model.fadeDelay,
     durationMillis: model.fadeDuration,
     md,
+  })
+
+  // TODO(nsh): clicks leave keyboard focus on the previous view — remove this touch
+  // handler when Scroll focuses on pointer input without hiding accessible children.
+  let scrollNode: ScrollRef | undefined
+  const interactive = () => props.interactive === true
+  // The interactive bar reads THIS model's signals, so the thumb follows a scroll — and a
+  // scroll the bar itself asks for — without the area rendering again.
+  const barModel = createScrollbarModel(props, tokens, model, 'interactive')
+  const gesture = createScrollbarGesture({
+    geometry: barModel.geometry,
+    contentSize: model.contentSize,
+    viewportSize: model.viewportSize,
+    pressable: model.pressable,
+    onScrollTo: (offset) => {
+      const node = scrollNode
+      if (!node)
+        return
+      // The thumb follows the pointer at once; the host's scroll event confirms the offset.
+      model.offset.set(offset)
+      node.scrollTo(props.horizontal === true
+        ? { x: offset, animated: false }
+        : { y: offset, animated: false })
+    },
   })
 
   let lastVisible: boolean | undefined
@@ -56,11 +86,33 @@ export function ScrollArea(props: ScrollAreaProps) {
       fade.hold()
   })
 
+  // A hover or a press holds the interactive bar shown and lets it fade once over.
+  let lastHeld: boolean | undefined
+  effect(() => {
+    if (!interactive()) {
+      lastHeld = undefined
+      return
+    }
+    const next = gesture.held()
+    if (next === lastHeld)
+      return
+    lastHeld = next
+    if (next)
+      fade.show()
+    else
+      fade.release()
+  })
+
+  // The thumb may scroll under a pointer that stands still: its hover follows.
+  effect(() => {
+    if (!interactive())
+      return
+    barModel.geometry()
+    gesture.refreshHover()
+  })
+
   cleanup(() => fade.dispose())
 
-  // TODO(nsh): clicks leave keyboard focus on the previous view — remove this touch
-  // handler when Scroll focuses on pointer input without hiding accessible children.
-  let scrollNode: ScrollRef | undefined
   const focusForKeys = (e: GestureResponderEvent) => {
     if (props.focusable !== false && props.scrollable !== false)
       scrollNode?.focus()
@@ -75,6 +127,11 @@ export function ScrollArea(props: ScrollAreaProps) {
         model.measureViewport(e.bounds)
         props.onLayout?.(e)
       }}
+      // The frame hears the pointer over the bar even while the bar is too faded to be a hit
+      // target: the hover shows it first (its `position` is in the viewport's coordinates).
+      {...(interactive()
+        ? gesture.viewportHoverProps
+        : {})}
       style={[
         { flexDirection: 'column', position: 'relative', flex: 1 },
         props.style,
@@ -137,25 +194,39 @@ export function ScrollArea(props: ScrollAreaProps) {
       </Scroll>
       {props.showScrollbar !== false
         ? (
-            <Scrollbar
-              offset={model.offset()}
-              contentSize={model.contentSize()}
-              viewportSize={model.viewportSize()}
-              crossAxisSize={model.crossAxisSize()}
-              orientation={model.orientation()}
-              direction={props.direction}
-              thickness={props.thickness}
-              thumbMinLength={props.thumbMinLength}
-              thumbMaxLengthFraction={props.thumbMaxLengthFraction}
-              mainAxisInset={props.mainAxisInset}
-              crossAxisInset={props.crossAxisInset}
-              opacity={model.fade}
-              onThumbLayout={props.onThumbLayout}
-              onTrackLayout={props.onTrackLayout}
-              thumbColor={props.thumbColor}
-              trackColor={props.trackColor}
-              testID={props.scrollbarTestID}
-            />
+            interactive()
+              ? (
+                  <InteractiveBar
+                    model={barModel}
+                    gesture={gesture}
+                    testID={props.scrollbarTestID}
+                    trackColor={props.trackColor}
+                    onThumbLayout={props.onThumbLayout}
+                    onTrackLayout={props.onTrackLayout}
+                    opacity={model.fade}
+                  />
+                )
+              : (
+                  <Scrollbar
+                    offset={model.offset()}
+                    contentSize={model.contentSize()}
+                    viewportSize={model.viewportSize()}
+                    crossAxisSize={model.crossAxisSize()}
+                    orientation={model.orientation()}
+                    direction={props.direction}
+                    thickness={props.thickness}
+                    thumbMinLength={props.thumbMinLength}
+                    thumbMaxLengthFraction={props.thumbMaxLengthFraction}
+                    mainAxisInset={props.mainAxisInset}
+                    crossAxisInset={props.crossAxisInset}
+                    opacity={model.fade}
+                    onThumbLayout={props.onThumbLayout}
+                    onTrackLayout={props.onTrackLayout}
+                    thumbColor={props.thumbColor}
+                    trackColor={props.trackColor}
+                    testID={props.scrollbarTestID}
+                  />
+                )
           )
         : null}
     </View>

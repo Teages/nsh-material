@@ -1,6 +1,8 @@
 /**
- * ScrollArea's auto-hide timing: the reveal that shows the bar and arms the idle timer, the write
- * that holds it shown when it never fades, and the teardown of the pending timer and the tween.
+ * ScrollArea's auto-hide timing: the reveal that shows the bar and arms the idle timer, the
+ * hold and the release of the interactive bar (a hover or a press shows it with no timer and lets
+ * it fade once over), the write that keeps it shown when it never fades, and the teardown of the
+ * pending timer and the tween.
  *
  * References:
  * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
@@ -29,25 +31,49 @@ export function createScrollbarFade(opts: {
 }) {
   let idleTimer: ReturnType<typeof setTimeout> | undefined
 
-  /** Shows the bar and arms the idle timer; without fading it only shows. */
-  const reveal = () => {
-    if (!opts.canShow())
-      return
+  const clearIdleTimer = () => {
     if (idleTimer !== undefined)
       clearTimeout(idleTimer)
-    opts.active.set(true)
-    if (!opts.fadeEnabled()) {
-      opts.fade.set(1)
+    idleTimer = undefined
+  }
+
+  /** The idle delay ran out: the bar is no longer shown and tweens out. */
+  const fadeOut = () => {
+    opts.active.set(false)
+    void opts.fade.timing(0, {
+      duration: opts.durationMillis(),
+      easing: easingFrom(opts.md, 'standard'),
+    })
+  }
+
+  /**
+   * Shows the bar and holds it there with no idle timer, cancelling a fade-out that was
+   * pending or under way — what a hover or a press on the interactive bar does.
+   */
+  const show = () => {
+    if (!opts.canShow())
       return
-    }
+    clearIdleTimer()
+    void opts.fade.stop()
+    opts.active.set(true)
     opts.fade.set(1)
-    idleTimer = setTimeout(() => {
-      opts.active.set(false)
-      void opts.fade.timing(0, {
-        duration: opts.durationMillis(),
-        easing: easingFrom(opts.md, 'standard'),
-      })
-    }, opts.delayMillis())
+  }
+
+  /**
+   * Arms the idle timer (a fade-out already pending starts over); nothing when the bar never
+   * fades or cannot show — what the interactive bar's hover or press ending does.
+   */
+  const release = () => {
+    if (!opts.canShow() || !opts.fadeEnabled())
+      return
+    clearIdleTimer()
+    idleTimer = setTimeout(fadeOut, opts.delayMillis())
+  }
+
+  /** Shows the bar and arms the idle timer; without fading it only shows. */
+  const reveal = () => {
+    show()
+    release()
   }
 
   /** Holds the bar shown while the content overflows (`fade={false}`). */
@@ -58,10 +84,9 @@ export function createScrollbarFade(opts: {
 
   /** Clears the pending idle timer and stops the tween. */
   const dispose = () => {
-    if (idleTimer !== undefined)
-      clearTimeout(idleTimer)
+    clearIdleTimer()
     void opts.fade.stop()
   }
 
-  return { reveal, hold, dispose }
+  return { reveal, hold, show, release, dispose }
 }

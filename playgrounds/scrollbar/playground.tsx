@@ -3,7 +3,8 @@
  * family's overlay bar) behind its knobs, in a rounded frame the thumb's cap
  * stays inside. Every prop is read through a closure in `scrollbar/model.ts`,
  * so the knobs follow in place; a scroll reveals the bar, which fades when
- * `fade` is on.
+ * `fade` is on. With `interactive` the bar takes presses: a thumb drag, a
+ * track press and (on a desktop) a hover over the track.
  */
 
 import { Text, View } from 'nsh'
@@ -21,6 +22,7 @@ export const playground = definePlayground(entry, {
     horizontal: toggle(false),
     showScrollbar: toggle(true),
     fade: toggle(true),
+    interactive: toggle(false),
     fadeDelay: number(400, { min: 0, max: 1200, step: 100 }),
     fadeDuration: number(250, { min: 0, max: 600, step: 50 }),
     direction: choice(['ltr', 'rtl'], 'ltr'),
@@ -49,6 +51,7 @@ export const playground = definePlayground(entry, {
           horizontal={props.horizontal}
           showScrollbar={props.showScrollbar}
           fade={props.fade}
+          interactive={props.interactive}
           fadeDelay={props.fadeDelay}
           fadeDuration={props.fadeDuration}
           direction={props.direction}
@@ -67,6 +70,7 @@ export const playground = definePlayground(entry, {
             {ROWS.map(index => (
               <View
                 class="items-center justify-center"
+                testID={`${ctx.testID}-row-${index}`}
                 style={{
                   width: props.horizontal
                     ? 96
