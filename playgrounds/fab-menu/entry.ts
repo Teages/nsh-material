@@ -24,9 +24,10 @@ export const entry = {
     {
       id: 'items',
       title: 'Items',
-      description: 'Two, three and six rows, and a row that takes no presses.',
+      description: 'One open column; the preset knob switches between two, three, six and the disabled row.',
       source: 'spec',
       knob: 'items',
+      values: ['three'],
       set: { open: true },
     },
     {

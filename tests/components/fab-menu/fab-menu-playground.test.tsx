@@ -36,7 +36,14 @@ const PRESETS: Record<string, string[]> = {
   'with-disabled': ['post', 'story', 'live'],
 }
 
-function openFabMenu(params: Record<string, unknown> = {}, options: { platform?: 'android' | 'web' | 'macos' } = {}): Promise<App> {
+function openFabMenu(
+  params: Record<string, unknown> = {},
+  options: {
+    platform?: 'android' | 'web' | 'macos'
+    width?: number
+    height?: number
+  } = {},
+): Promise<App> {
   return openPlayground('fab-menu', params, options)
 }
 
@@ -64,6 +71,21 @@ test('items: every preset\'s row reports its own id and closes the column', asyn
     }
     expect(details(app, 'onAction')).toEqual(rows.filter(id => !(preset === 'with-disabled' && id === 'live')))
   }
+})
+
+test('items example at 420px: the open panel stays inside the window and aligned to its anchor', async () => {
+  const app = await openFabMenu({ view: 'items' }, { platform: 'web', width: 420, height: 900 })
+  // The example shows one open column, so its trailing-aligned panel is never clipped by the
+  // left window edge nor covered by another instance's panel.
+  await app.waitUntil(() => {
+    const panel = app.layout('id:subject-three-menu')
+    const fab = app.layout('id:subject-three-fab')
+    return panel != null && fab != null && Math.abs(panel.x + panel.width - (fab.x + fab.width)) < 1
+  })
+  const panel = app.layout('id:subject-three-menu')!
+  expect(panel.x).toBeGreaterThanOrEqual(0)
+  expect(panel.x + panel.width).toBeLessThanOrEqual(420)
+  expect(app.count('role:menu')).toBe(1)
 })
 
 test('the anchor toggles the column, and an item press reports before closing it', async () => {
@@ -130,17 +152,18 @@ test('disabled: the anchor rejects presses, and an open flag it cannot use rende
 })
 
 test('a11y: each open column is one menu of named items, and the disabled row stays', async () => {
-  const app = await openFabMenu({ view: 'items' })
-  expect(app.count('role:menu')).toBe(Object.keys(PRESETS).length)
-  // The labels ARE the visible row texts; the disabled preset's third row is
-  // disabled, not removed.
-  expect(app.shows('role:menuitem[New post]')).toBe(true)
-  expect(app.count('role:menuitem[New post]')).toBe(Object.keys(PRESETS).length)
-  expect(app.shows('role:menuitem[Go live]')).toBe(true)
-  expect(app.enabled('id:subject-with-disabled-item-live')).toBe(false)
-  expect(app.count('role:menuitem')).toBe(
-    Object.values(PRESETS).reduce((total, rows) => total + rows.length, 0),
-  )
+  for (const [preset, rows] of Object.entries(PRESETS)) {
+    const app = await openFabMenu({ items: preset, open: true })
+    expect(app.count('role:menu')).toBe(1)
+    // The labels ARE the visible row texts; the disabled preset's third row is
+    // disabled, not removed.
+    expect(app.shows('role:menuitem[New post]')).toBe(true)
+    if (rows.includes('live')) {
+      expect(app.shows('role:menuitem[Go live]')).toBe(true)
+      expect(app.enabled('id:subject-item-live')).toBe(preset !== 'with-disabled')
+    }
+    expect(app.count('role:menuitem')).toBe(rows.length)
+  }
 })
 
 test('a11y (Android): the rows report as buttons, as the component page asks', async () => {
