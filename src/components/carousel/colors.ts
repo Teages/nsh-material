@@ -60,6 +60,8 @@ export interface CarouselColors {
   outlineDisabled: string
   /** `disabled.container.color` @ its 0.38 opacity (the disabled fill). */
   disabledContainer: string
+  /** `disabled.container.opacity`: the whole item content's disabled fade. */
+  disabledOpacity: number
   /** `disabled.container.elevation.boxShadow` (`undefined` at level0). */
   disabledShadow: string | undefined
   /** The native focus-indicator ring. */
@@ -128,6 +130,7 @@ export function carouselColors(md: BaseTheme, tokens: ComponentTokenTree<Carouse
       tokens.disabled.container.color(),
       tokens.disabled.container.opacity(),
     ),
+    disabledOpacity: tokens.disabled.container.opacity(),
     disabledShadow: tokens.disabled.container.elevation().boxShadow ?? undefined,
     focusRing: carouselFocusIndicator(tokens),
   }

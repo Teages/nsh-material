@@ -129,16 +129,29 @@ export function CarouselItemFrame(props: {
             : props.colors.item,
         }}
       >
-        {props.renderItem(props.item, {
-          index: props.index,
-          count: props.count,
-          width: props.width,
-          height: props.height,
-          selected: isSelected(),
-          keylineSize: props.width,
-          parallax: props.parallax,
-          alpha: props.alpha,
-        })}
+        <View
+          testID={props.testID
+            ? `${props.testID}-content`
+            : undefined}
+          style={{
+            width: '100%',
+            height: '100%',
+            opacity: props.disabled
+              ? props.colors.disabledOpacity
+              : 1,
+          }}
+        >
+          {props.renderItem(props.item, {
+            index: props.index,
+            count: props.count,
+            width: props.width,
+            height: props.height,
+            selected: isSelected(),
+            keylineSize: props.width,
+            parallax: props.parallax,
+            alpha: props.alpha,
+          })}
+        </View>
         {/* State layers sit above the media (an opaque fill would hide it) and follow the item's
             group/md-carousel-item so focus-visible wins over hover. A disabled item paints
             neither. */}

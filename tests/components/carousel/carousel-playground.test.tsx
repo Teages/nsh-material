@@ -112,6 +112,12 @@ test('every layout: a disabled item keeps its place and ignores the press, its n
   }
 })
 
+test('a disabled item dims its whole content to the 0.38 disabled cue', async () => {
+  const app = await openCarousel({ view: 'disabled-items' })
+  expect(app.viewStyle('id:subject-off-item-1-content')?.opacity).toBe(1)
+  expect(Math.abs((app.viewStyle('id:subject-on-item-1-content')?.opacity ?? 0) - 0.38)).toBeLessThan(1e-6)
+})
+
 test('the disabled gate is live: the same item presses once the knob is off', async () => {
   const app = await openCarousel()
   await app.press('id:expand')
