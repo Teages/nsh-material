@@ -262,3 +262,20 @@ test('a11y: a card declared a link is ONE keyboard stop that presses', async () 
   await app.keyboard.press('space')
   await app.waitFor('text:presses:0 first:0 second:0 link:1')
 })
+
+test('layout: caller flex-row / flex-col / gap utilities on Card reach direct children (enabled and disabled)', async () => {
+  const app = await open('../../fixtures/card-actions.tsx', { platform: 'macos', clock: {} })
+  const lead = app.layout('id:layout-row-lead')!
+  const body = app.layout('id:layout-row-body')!
+  // Row layout: sibling children sit on the same row, separated by gap-3 (12dp),
+  // and `flex-1` expands the trailing child into the remaining card width (240 - 32 - 24 - 12 = 172).
+  expect(body.y).toBe(lead.y)
+  expect(body.x - (lead.x + lead.width)).toBe(12)
+  expect(body.width).toBe(172)
+
+  const colA = app.layout('id:layout-col-a')!
+  const colB = app.layout('id:layout-col-b')!
+  // Disabled column card preserves gap-3 while dimming content opacity.
+  expect(colB.y - (colA.y + colA.height)).toBe(12)
+  expect(app.viewStyle('id:layout-card-disabled-col-content')?.opacity ?? 1).toBeLessThan(1)
+})

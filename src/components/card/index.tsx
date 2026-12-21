@@ -22,6 +22,7 @@ import { springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, springFrom } from '../../foundation/token/read'
+import { splitCardClass, splitCardStyle } from './layout'
 import { createCardModel } from './model'
 import { cardActiveStyle, cardDisabledStyle, cardFocusIndicator, cardFocusStyle, cardHoverStyle } from './styles'
 import {
@@ -36,11 +37,6 @@ export type { CardAccessibilityAction, CardProps, CardRole, CardVariant } from '
 const PADDING_H = 16
 /** NOTE: the hub publishes left/right padding only; top/bottom reuse it. */
 const PADDING_V = 16
-/**
- * AndroidX `CardDefaults.disabledContentColor` (`on-surface` @ 0.38). nsh has no content-color
- * inheritance, so the disabled cue dims the caller's content subtree as a whole.
- */
-const DISABLED_CONTENT_OPACITY = 0.38
 
 /** The MD3 card container: the variant's shape, padding, container row and — with `onPress` — its interaction states. */
 export function Card(props: CardProps) {
@@ -63,6 +59,8 @@ export function Card(props: CardProps) {
   } satisfies { [K in CardVariant]: unknown }
   const t = tokens[variant]
   const model = createCardModel(props, t)
+  const splitClass = () => splitCardClass(props.class)
+  const splitStyle = () => splitCardStyle(props.style)
 
   const onTouchStart = (e: GestureResponderEvent) => {
     if (props.onPress && !props.disabled)
@@ -100,7 +98,7 @@ export function Card(props: CardProps) {
       onPressDown={props.onPress ? onPressDown : undefined}
       onPressUp={props.onPress ? ripple.touchProps.onPressUp : undefined}
       onLayout={props.onPress ? ripple.touchProps.onLayout : undefined}
-      class={props.class}
+      class={splitClass().root}
       style={[
         {
           borderRadius: t.container.shape(),
@@ -116,7 +114,7 @@ export function Card(props: CardProps) {
           transitionProperty: 'backgroundColor, borderColor, boxShadow',
           ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
         },
-        props.style,
+        splitStyle().root,
       ]}
       hoverStyle={
         props.onPress
@@ -161,11 +159,19 @@ export function Card(props: CardProps) {
         testID={props.testID
           ? `${props.testID}-content`
           : undefined}
-        style={{
-          opacity: model.disabled()
-            ? DISABLED_CONTENT_OPACITY
-            : 1,
-        }}
+        class={splitClass().content}
+        style={[
+          {
+            flexGrow: 1,
+            flexBasis: 'auto',
+            minHeight: 0,
+            minWidth: 0,
+            opacity: model.disabled()
+              ? t.disabled.container.opacity()
+              : 1,
+          },
+          splitStyle().content,
+        ]}
       >
         {props.children}
       </View>

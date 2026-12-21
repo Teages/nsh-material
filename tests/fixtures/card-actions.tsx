@@ -62,6 +62,26 @@ function CardFocusScreen() {
       >
         <Text style={caption}>Link card</Text>
       </Card>
+      {/* Caller-styled layout containers: class/style child-layout utilities must
+          reach direct children across Card's disabled-opacity content wrapper. */}
+      <Card
+        variant="filled"
+        class="flex-row items-start gap-3"
+        style={{ width: 240 }}
+        testID="layout-card-row"
+      >
+        <View testID="layout-row-lead" style={{ width: 24, height: 24 }} />
+        <View testID="layout-row-body" class="flex-1" style={{ height: 24 }} />
+      </Card>
+      <Card
+        variant="filled"
+        disabled
+        class="flex-col gap-3"
+        testID="layout-card-disabled-col"
+      >
+        <View testID="layout-col-a" style={{ width: 40, height: 20 }} />
+        <View testID="layout-col-b" style={{ width: 40, height: 20 }} />
+      </Card>
       <Text testID="kb-card-counters" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
         {`presses:${presses()} first:${first()} second:${second()} link:${linkPresses()}`}
       </Text>
