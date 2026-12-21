@@ -7,7 +7,7 @@
  * - .agents/skills/material-implementation/source/androidx-material3/internal/CircularWavyProgressModifiers.kt
  */
 
-import type { AnimatedNode, KeyframeValue } from 'nsh'
+import type { AnimatedNode, AnimatedValue, KeyframeValue } from 'nsh'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import { cleanup, createAnimatedValue, effect } from 'nsh'
 
@@ -81,16 +81,12 @@ export function wavePhase(): AnimatedNode {
   return phase
 }
 
-/**
- * One androidx indeterminate line position (head or tail): hold 0 until `delay`, ramp 0→1 over `duration`
- * with EmphasizedAccelerate, then hold 1 — one infinite keyframes loop per cycle.
- */
-export function linePositionNode(
+/** The keyframes of one androidx indeterminate line position (head or tail) over one cycle. */
+function linePositionFrames(
   line: { delay: number, duration: number },
   cycle: number,
   md: BaseTheme,
-): AnimatedNode {
-  const v = createAnimatedValue(0)
+): KeyframeValue[] {
   const rampEnd = (line.delay + line.duration) / cycle
   const frames: KeyframeValue[] = []
   if (line.delay > 0) {
@@ -112,7 +108,34 @@ export function linePositionNode(
   if (rampEnd < 1) {
     frames.push({ offset: 1, value: 1 })
   }
-  void v.keyframes(frames, { duration: cycle, iterations: 'infinite' })
+  return frames
+}
+
+/** Restarts an existing line value at the beginning of its infinite 1750ms cycle. */
+export function playLinePosition(
+  value: AnimatedValue,
+  line: { delay: number, duration: number },
+  cycle: number,
+  md: BaseTheme,
+): Promise<{ finished: boolean }> {
+  value.set(0)
+  return value.keyframes(linePositionFrames(line, cycle, md), {
+    duration: cycle,
+    iterations: 'infinite',
+  })
+}
+
+/**
+ * One androidx indeterminate line position (head or tail): hold 0 until `delay`, ramp 0→1 over `duration`
+ * with EmphasizedAccelerate, then hold 1 — one infinite keyframes loop per cycle.
+ */
+export function linePositionNode(
+  line: { delay: number, duration: number },
+  cycle: number,
+  md: BaseTheme,
+): AnimatedNode {
+  const v = createAnimatedValue(0)
+  void playLinePosition(v, line, cycle, md)
   cleanup(() => void v.stop())
   return v
 }
@@ -187,18 +210,21 @@ export function segmentWidth(tail: AnimatedNode, head: AnimatedNode | null, gapF
   return started.mul(notInverted).div(stroke)
 }
 
-/** The shared 6s indeterminate cycle: composed rotation (degrees) and arc progress. One build per instance. */
-export function indeterminateCycle(md: BaseTheme): { rotationDeg: AnimatedNode, progress: AnimatedNode } {
+/** The shared 6s indeterminate cycle: composed rotation (degrees), arc progress and freeze/restart controls. */
+export function indeterminateCycle(md: BaseTheme): {
+  rotationDeg: AnimatedNode
+  progress: AnimatedNode
+  /** Stops all three drivers at their current values so a handoff reads a frozen snapshot. */
+  stop: () => void
+  /** Restarts the full 6s cycle from its first frame. */
+  restart: () => void
+} {
   const motion = CIRCULAR_INDETERMINATE
   const global = createAnimatedValue(0)
-  void global.keyframes(
-    [
-      { offset: 0, value: 0 },
-      { offset: 1, value: motion.globalRotationDegrees },
-    ],
-    { duration: motion.cycle, easing: 'linear', iterations: 'infinite' },
-  )
-  cleanup(() => void global.stop())
+  const globalFrames = [
+    { offset: 0, value: 0 },
+    { offset: 1, value: motion.globalRotationDegrees },
+  ]
   // Each 90° step ramps over stepMs with EmphasizedDecelerate, then holds until the next.
   const additional = createAnimatedValue(0)
   const additionalFrames: KeyframeValue[] = [
@@ -218,28 +244,49 @@ export function indeterminateCycle(md: BaseTheme): { rotationDeg: AnimatedNode, 
     }
   })
   additionalFrames.push({ offset: 1, value: 360 })
-  void additional.keyframes(additionalFrames, {
-    duration: motion.cycle,
-    iterations: 'infinite',
-  })
-  cleanup(() => void additional.stop())
   const progress = createAnimatedValue(motion.progressMin)
-  void progress.keyframes(
-    [
-      { offset: 0, value: motion.progressMin },
-      {
-        offset: 0.5,
-        value: motion.progressMax,
-        easing: easingFrom(md, 'standard'),
-      },
-      { offset: 1, value: motion.progressMin },
-    ],
-    { duration: motion.cycle, iterations: 'infinite' },
-  )
-  cleanup(() => void progress.stop())
+  const progressFrames: KeyframeValue[] = [
+    { offset: 0, value: motion.progressMin },
+    {
+      offset: 0.5,
+      value: motion.progressMax,
+      easing: easingFrom(md, 'standard'),
+    },
+    { offset: 1, value: motion.progressMin },
+  ]
+  const start = () => {
+    global.set(0)
+    void global.keyframes(globalFrames, {
+      duration: motion.cycle,
+      easing: 'linear',
+      iterations: 'infinite',
+    })
+    additional.set(0)
+    void additional.keyframes(additionalFrames, {
+      duration: motion.cycle,
+      iterations: 'infinite',
+    })
+    progress.set(motion.progressMin)
+    void progress.keyframes(progressFrames, {
+      duration: motion.cycle,
+      iterations: 'infinite',
+    })
+  }
+  start()
+  cleanup(() => {
+    void global.stop()
+    void additional.stop()
+    void progress.stop()
+  })
   return {
     rotationDeg: global.add(additional),
     progress,
+    stop() {
+      void global.stop()
+      void additional.stop()
+      void progress.stop()
+    },
+    restart: start,
   }
 }
 

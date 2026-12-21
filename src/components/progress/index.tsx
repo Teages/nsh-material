@@ -5,8 +5,9 @@
  * circular and wave math), `animated` (the indeterminate cycles and the sine nodes), `data` (the
  * token rows a canvas pass resolves), `draw` (the shared canvas draw helpers) and one file per
  * rendered layer — the four public forms (`linear`, `circular`, `wavy-linear`, `wavy-ring`) and the
- * eight determinate/indeterminate implementations they switch between. This file only re-exports
- * the family's public surface.
+ * determinate/indeterminate implementations they switch between; the wavy forms share one persistent
+ * canvas across the mode switch and interpolate the handoff through `wavy-handoff`. This file only
+ * re-exports the family's public surface.
  *
  * References:
  * - .agents/skills/material-design/references/components/progress-indicators/
@@ -27,5 +28,20 @@ export type { CircularArc, LinearSegments, WavyLinearGeometry, WavyRingGeometry 
 export { LinearProgress } from './linear'
 export * from './tokens'
 export type { CircularProgressProps, CircularWavyProgressProps, LinearProgressProps, ProgressShape, WavyLinearProgressProps } from './types'
+export {
+  circularForwardRotation,
+  circularHandoffDurationMs,
+  circularHandoffFrame,
+  initialWavyHandoff,
+  linearHandoffFrame,
+  nextWavyHandoff,
+  resolveWavyProgress,
+  wavyAccessibilityState,
+  wavyAccessibilityValue,
+  wavyHandoffCycleAction,
+  wavyHandoffGoal,
+  wavyLerp,
+} from './wavy-handoff'
+export type { CircularHandoffFrame, LinearHandoffFrame, WavyHandoffPhase, WavyHandoffState, WavyProgress } from './wavy-handoff'
 export { WavyLinearProgress } from './wavy-linear'
 export { CircularWavyProgress } from './wavy-ring'

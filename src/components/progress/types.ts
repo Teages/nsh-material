@@ -61,14 +61,18 @@ export interface CircularProgressProps {
 }
 
 export interface WavyLinearProgressProps {
-  /** Progress from 0 to 1; leave out for the indeterminate two-line wavy loop. */
+  /**
+   * Progress from 0 to 1. Leave out, or pass a non-finite value (NaN/±Infinity), for the
+   * indeterminate two-line wavy loop. A finite value handoffs smoothly from the loop into the
+   * determinate bar; returning to indeterminate resumes the loop from the current bar.
+   */
   value?: number
   /** Full drawn height in points (default the 10dp row); finite values < 4 clamp to 4. */
   height?: number
   /** Wave color; defaults to the theme-reactive active-indicator role. */
   color?: string
-  /** Track color; defaults to the theme-reactive track role. */
-  trackColor?: string
+  /** Track color; `null` removes the track; defaults to the theme-reactive track role. */
+  trackColor?: string | null
   /** Wave height around the centerline in points (default 3, clamped to [0.5, height/2 − 1]). */
   amplitude?: number
   /** Crest-to-crest distance in points (default 40 determinate / 20 indeterminate, clamped to [8, 400]). */
@@ -101,7 +105,11 @@ export interface CircularWavyProgressProps {
   strokeWidth?: number
   /** Default true: the looping wavy ring. `false` renders `value` as a determinate wavy arc. */
   indeterminate?: boolean
-  /** Determinate progress 0..1; used when `indeterminate` is false. */
+  /**
+   * Determinate progress 0..1; used when `indeterminate` is false. Leave out, or pass a non-finite
+   * value (NaN/±Infinity), for the indeterminate loop. Transitions between the two handoff
+   * smoothly on the same canvas.
+   */
   value?: number
   testID?: string
   /** Announced to assistive technologies (default "Loading"). */
