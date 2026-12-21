@@ -218,16 +218,17 @@ test('multi-autocomplete: the options toggle a set and the panel stays open; a c
   // A multi-select menu: the same shapes report as checkboxes.
   expect(app.count('role:menuitemcheckbox')).toBe(6)
   expect(app.count('role:menuitemradio')).toBe(0)
-  // Toggling on adds to the set and the panel stays open (multi-select).
+  // Toggling on adds to the set and the panel stays open (multi-select). The multi field
+  // lists PLACES and starts from a place chip, not the fruit set the other fields share.
   await app.press('id:subject-opt-1')
   expect(app.shows('id:subject-menu')).toBe(true)
   await app.press('id:subject-opt-5')
-  await app.waitFor('text:onChange Apple, Lisbon, Rome')
+  await app.waitFor('text:onChange Paris, Lisbon, Rome')
   // Toggling is idempotent per press: off, then on again.
   await app.press('id:subject-opt-2')
-  await app.waitFor('text:onChange Apple, Lisbon, Rome, London')
+  await app.waitFor('text:onChange Paris, Lisbon, Rome, London')
   await app.press('id:subject-opt-2')
-  await app.waitFor('text:onChange Apple, Lisbon, Rome')
+  await app.waitFor('text:onChange Paris, Lisbon, Rome')
   await app.keyboard.press('escape')
   await app.waitFor('id:subject-menu', { state: 'gone' })
   // Removing the first chip reports the remaining set.

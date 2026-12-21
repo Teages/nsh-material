@@ -10,7 +10,9 @@
  * content, and an entry whose component is sized by its viewport declares a
  * stage height. A subject sized in percent fills what it is given: the
  * stage's width, an equal share of an example's line, and under a stage
- * height the stage's height.
+ * height the stage's height. An example row's cells share the row's height
+ * (the tallest cell): each subject centres in the room above its caption, so
+ * every caption in the row sits on one baseline.
  *
  * Test ids: the stage `stage`, the subject `subject` in the knob view and
  * `subject-<value>` in an example, an instance's caption `value-<value>`, an
@@ -52,12 +54,16 @@ function SubjectInstance(props: {
   return (
     <View
       class={props.fill
-        ? 'w-full flex-col items-center'
-        : 'flex-col items-center'}
+        ? 'w-full flex-col items-center justify-center'
+        : 'flex-col items-center justify-center'}
       style={{
-        flex: props.tall
+        // Grow into the room above the caption (`basis: auto` keeps an auto-height cell's
+        // intrinsic height) and centre the subject in it.
+        flexGrow: 1,
+        flexShrink: props.tall
           ? 1
-          : undefined,
+          : 0,
+        flexBasis: 'auto',
         minHeight: props.tall
           ? 0
           : undefined,
@@ -99,8 +105,8 @@ function ExampleRow(props: {
   fill: boolean
   /** A filling cell's flex basis, in place of the 160pt default. */
   cell: number | undefined
-  /** A filling cell's height, under a stage height. */
-  cellHeight: number | undefined
+  /** A declared stage height: the row takes the room and its lines share it. */
+  tall: boolean
 }) {
   const md = useMaterialTheme()
   const knob = props.knobs.knobs[props.example.knob] as Knob
@@ -108,9 +114,19 @@ function ExampleRow(props: {
   const slugs = exampleSlugs(values)
   return (
     <View
-      class={props.fill
-        ? 'w-full flex-row flex-wrap items-start justify-center gap-6'
-        : 'flex-row flex-wrap items-start justify-center gap-6'}
+      // `items-stretch`: every cell takes its line's height (the tallest cell, or an equal
+      // share of the stage under a declared height), so the subject centres in the room above
+      // its caption and every caption on a line lands on one baseline.
+      class={props.tall
+        ? 'w-full flex-1 flex-row flex-wrap items-stretch justify-center gap-6'
+        : props.fill
+          ? 'w-full flex-row flex-wrap items-stretch justify-center gap-6'
+          : 'flex-row flex-wrap items-stretch justify-center gap-6'}
+      // Under a stage height the wrapped lines share the row's height (Taffy's default
+      // align-content packs them at the start): each line gets an equal band.
+      style={props.tall
+        ? { alignContent: 'stretch' }
+        : undefined}
       testID={`example-${props.example.id}`}
     >
       {values.map((value, index) => (
@@ -126,7 +142,6 @@ function ExampleRow(props: {
                 minWidth: props.cell === undefined
                   ? FILL_CELL
                   : 0,
-                height: props.cellHeight,
               }
             : undefined}
         >
@@ -138,7 +153,7 @@ function ExampleRow(props: {
             log={props.log}
             outline={props.outline}
             fill={props.fill}
-            tall={props.fill && props.cellHeight !== undefined}
+            tall={props.tall}
           />
           <Text
             style={{
@@ -306,10 +321,6 @@ function StageContent(props: {
   tall: boolean
   onHeight: (height: number) => void
 }) {
-  // A filling cell under a stage height: the stage less its padding and the caption line.
-  const cellHeight = props.tall
-    ? Math.max(0, (props.stage?.height ?? 0) - 48 - 24)
-    : undefined
   return (
     <View
       class="w-full flex-col items-center p-6"
@@ -339,7 +350,7 @@ function StageContent(props: {
                   outline={() => props.stageKnobs.get('outline') === true}
                   fill={props.fill}
                   cell={props.cell}
-                  cellHeight={cellHeight}
+                  tall={props.tall}
                 />
               )}
             </If>

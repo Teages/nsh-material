@@ -82,7 +82,7 @@ export const playground = definePlayground(entry, {
     itemHeight: number(52, { min: 36, max: 72, step: 4 }),
     fieldHeight: number(120, {
       min: 80,
-      max: 200,
+      max: 240,
       step: 10,
       label: 'Height',
     }),

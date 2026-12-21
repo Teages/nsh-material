@@ -34,7 +34,7 @@ export const entry = {
       description: 'Counting numbers, named planets, or a unit wheel.',
       source: 'catalog',
       knob: 'values',
-      set: { value: 0 },
+      set: { value: 0, width: 240 },
     },
     {
       id: 'count',
@@ -68,7 +68,8 @@ export const entry = {
       description: 'The distance between rows.',
       source: 'catalog',
       knob: 'itemHeight',
-      values: [36, 52, 72],
+      values: [48, 56, 72],
+      set: { fieldHeight: 240 },
     },
     {
       id: 'height',

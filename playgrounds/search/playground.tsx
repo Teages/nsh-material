@@ -156,4 +156,4 @@ export const playground = definePlayground(entry, {
       </View>
     )
   },
-}, { fill: true })
+}, { fill: true, cell: 360 })

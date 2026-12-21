@@ -173,7 +173,17 @@ export const playground = definePlayground(entry, {
     const field = signal(props.value)
     const query = signal(props.value)
     const picked = signal<string | undefined>(undefined)
-    const values = signal<string[]>([props.value])
+    // The multi field lists PLACES, not the fruit set the other fields share: its label and
+    // starting chip follow a place unless the knobs already name one.
+    const multiLabel = () => (props.label === 'Fruit'
+      ? 'Destination'
+      : props.label)
+    const multiSeed = () => (PLACES.includes(props.value)
+      ? props.value
+      : 'Paris')
+    const values = signal<string[]>([
+      multiSeed(),
+    ])
     /** The trigger's wrapper: the menu's overlay anchor. */
     let host: ViewRef | undefined
 
@@ -309,7 +319,7 @@ export const playground = definePlayground(entry, {
         </If>
         <If when={props.component === 'multi'}>
           <MultiAutocompleteField
-            label={props.label}
+            label={multiLabel()}
             values={values()}
             options={PLACES}
             disabled={props.disabled}

@@ -24,7 +24,7 @@ export const playground = definePlayground(entry, {
   render: (props, ctx) => (
     <View
       class={props.orientation === 'vertical'
-        ? 'w-full flex-row items-stretch'
+        ? 'w-full flex-row items-stretch justify-center'
         : 'w-full flex-col items-stretch'}
       style={{
         height: props.orientation === 'vertical'

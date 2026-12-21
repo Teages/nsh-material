@@ -467,6 +467,30 @@ test('a subject sized in percent fills the stage, and shares an example\'s line'
   expect(row.layout('id:subject-xl')?.y).toBeGreaterThan(row.layout('id:subject-xs')?.y ?? 0)
 })
 
+test('an example\'s mixed-height subjects centre above captions that share one baseline', async () => {
+  const app = await open('../fab/App.tsx', {
+    clock: {},
+    width: 1200,
+    host: {
+      params: { view: 'size' },
+    },
+  })
+  await app.waitFor('id:example-size')
+  const sizes = ['small', 'regular', 'medium', 'large']
+  const captions = sizes.map(size => bounds(app, `id:value-${size}`))
+  const subjects = sizes.map(size => bounds(app, `id:subject-${size}`))
+  // One row, one caption baseline: the caption sits under its cell, not under the subject.
+  for (const caption of captions)
+    expect(caption.y).toBe(captions[0].y)
+  for (let index = 0; index < sizes.length; index++)
+    expect(captions[index].y).toBeGreaterThanOrEqual(subjects[index].y + subjects[index].height)
+  // Every subject is centred in the room above its caption (same centre y at different heights).
+  const centres = subjects.map(subject => subject.y + subject.height / 2)
+  for (const centre of centres)
+    expect(Math.abs(centre - centres[0])).toBeLessThanOrEqual(1)
+  expect(subjects[0].height).toBeLessThan(subjects[3].height)
+})
+
 test('a cell floor puts every example value on a line of its own, filling that line', async () => {
   const app = await openPlayground('../button-groups/App.tsx', { view: 'size' }, { width: 700 })
   await app.waitFor('id:example-size')
