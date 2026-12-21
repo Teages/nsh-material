@@ -39,6 +39,26 @@ export function FabMenuNativePanel(props: {
         )
   }
 
+  // The rows' View. The overflow path attaches the panel's layout probe to
+  // the wrapper around the Scroll; the unclipped path attaches it to the View.
+  const renderRows = (attachPanelLayout: boolean) => (
+    <View
+      role="menu"
+      onLayout={attachPanelLayout ? model.props.onPanelLayout : undefined}
+      testID={model.props.testID
+        ? `${model.props.testID}-menu`
+        : undefined}
+      style={{
+        alignItems: 'flex-end',
+        rowGap: model.menuItem().betweenSpace,
+      }}
+    >
+      <Each of={model.props.items} key={item => item.id}>
+        {(item, index) => <FabMenuItemRow model={model} item={item} index={index} />}
+      </Each>
+    </View>
+  )
+
   return (
     <>
       {catcher()}
@@ -61,34 +81,31 @@ export function FabMenuNativePanel(props: {
         {/* guidelines.md §Scrolling: the rows scroll when the window
         cannot hold them. The close button is the anchor OUTSIDE this
         Scroll, so no row can paint over it
-        (accessibility.md §Close button access). */}
-        <View
-          onLayout={model.props.onPanelLayout}
-          style={fabMenuScrollWrapperStyle(model.scrollCap())}
-        >
-          <Scroll
-            testID={model.props.testID
-              ? `${model.props.testID}-scroll`
-              : undefined}
-            scrollbar
-            style={{ flexShrink: 1 }}
-          >
+        (accessibility.md §Close button access). Only an overflowing
+        column mounts the clipping wrapper and the Scroll: a menu that
+        fits renders its rows unclipped, so their outer focus rings and
+        elevation shadows are not cut off at the panel edge. */}
+        <If when={model.scrollable()}>
+          {() => (
             <View
-              role="menu"
-              testID={model.props.testID
-                ? `${model.props.testID}-menu`
-                : undefined}
-              style={{
-                alignItems: 'flex-end',
-                rowGap: model.menuItem().betweenSpace,
-              }}
+              onLayout={model.props.onPanelLayout}
+              style={fabMenuScrollWrapperStyle(model.scrollCap())}
             >
-              <Each of={model.props.items} key={item => item.id}>
-                {(item, index) => <FabMenuItemRow model={model} item={item} index={index} />}
-              </Each>
+              <Scroll
+                testID={model.props.testID
+                  ? `${model.props.testID}-scroll`
+                  : undefined}
+                scrollbar
+                style={{ flexShrink: 1 }}
+              >
+                {renderRows(false)}
+              </Scroll>
             </View>
-          </Scroll>
-        </View>
+          )}
+        </If>
+        <If when={!model.scrollable()}>
+          {() => renderRows(true)}
+        </If>
       </Overlay>
     </>
   )

@@ -60,6 +60,19 @@ export function webMenuPanelWidth(rows: readonly FabMenuWebLabel[], fontSize: nu
 /** The FAB's window margin (specs/gudelines: "The FAB should always have 16dp margins"). */
 const FAB_MENU_WINDOW_MARGIN = 16
 
+/**
+ * The rows' total height: each row plus the gaps between them. Zero for an empty menu.
+ */
+export function fabMenuContentHeight(
+  count: number,
+  itemHeight: number,
+  betweenSpace: number,
+): number {
+  return count <= 0
+    ? 0
+    : count * itemHeight + (count - 1) * betweenSpace
+}
+
 /** The Scroll's cap before the Overlay reports the measured room: the window less the FAB's margins. */
 export function fabMenuMaxHeight(
   windowHeight: number,

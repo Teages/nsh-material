@@ -14,14 +14,17 @@ import { noTransitionWhenReduced } from '../../foundation/motion'
 import { springTransition } from '../../foundation/style'
 
 /** NOTE: no fab-menu `focus.indicator` row exists; the ring reads the sys rows. */
-// FIXME(nsh): a row ringed near the panel edge flips to the inset ring. The engine's
-// focus_ring.rs (:91-138) judges per clipping ancestor against the ancestor frame,
-// requiring the ring's outer edge (outlineWidth + outlineOffset, default 3 + 2 = 5dp)
-// to clear the boundary by >= 4.5dp (TOLERANCE 0.5) and never reading padding. The
-// Scroll inside this panel has 0 inset on all four sides and the outer wrapper below
-// adds `overflow: hidden`, so the first and last rows always flip inward. The M3
-// fab-menu states spec (specs.md:268) draws the outward ring, and the menu shares the
-// FAB's trailing edge anchor (specs.md:293-295); no padding is added here so that
+// FIXME(nsh): a row ringed near the panel edge flips to the inset ring ONLY in an
+// overflowing column. The engine's focus_ring.rs (:91-138) judges per clipping
+// ancestor against the ancestor frame, requiring the ring's outer edge
+// (outlineWidth + outlineOffset, default 3 + 2 = 5dp) to clear the boundary by
+// >= 4.5dp (TOLERANCE 0.5) and never reading padding. A menu that fits renders its
+// rows directly under the Overlay with no clipping ancestor, so both the outer
+// focus rings and the hover/focus elevation shadows paint intact. An overflowing
+// menu mounts the Scroll (0 inset on all sides) inside the `overflow: hidden`
+// wrapper below, and the first and last rows flip inward there. The M3 fab-menu
+// states spec (specs.md:268) draws the outward ring, and the menu shares the FAB's
+// trailing edge anchor (specs.md:293-295); no padding is added here so that
 // alignment stays true. Keep `outerOffset()`: once the engine is fixed the outward
 // ring returns on its own.
 export function fabMenuFocusRing(md: BaseTheme): ViewStyle {

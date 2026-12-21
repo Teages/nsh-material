@@ -25,6 +25,32 @@
  */
 
 import { expect, open, test } from 'nsh/test'
+import { fabMenuContentHeight } from '../../../src/components/fab-menu/geometry'
+
+test('content height: rows plus the gaps between them, zero for an empty menu', () => {
+  const height = 56
+  const gap = 4
+  expect(fabMenuContentHeight(0, height, gap)).toBe(0)
+  expect(fabMenuContentHeight(1, height, gap)).toBe(56)
+  expect(fabMenuContentHeight(3, height, gap)).toBe(176)
+  expect(fabMenuContentHeight(6, height, gap)).toBe(356)
+})
+
+test('scrolling: a tall window fits the six-row column without a Scroll and reports its natural height', async () => {
+  const app = await open('../../fixtures/fab-menu.tsx', { clock: {}, height: 900 })
+  await app.press('id:fm-six-fab')
+  await app.waitFor('id:fm-six-menu')
+  // The six rows (356dp) fit the room the Overlay reports: no clipping Scroll
+  // wrapper is mounted.
+  expect(app.shows('id:fm-six-scroll')).toBe(false)
+  await app.waitUntil(() => {
+    const caption = app.texts().find(t => t.startsWith('panel six:'))
+    return caption != null && !caption.endsWith(': ')
+  })
+  const caption = app.texts().find(t => t.startsWith('panel six:'))!
+  const panelHeight = Number(caption.match(/(\d+)x(\d+)/)![2])
+  expect(panelHeight).toBe(356)
+})
 
 test('scrolling: a short window caps the column, the rows scroll, and the close button stays reachable', async () => {
   // The six-row row sits near the top of the fixture, so its anchor is inside

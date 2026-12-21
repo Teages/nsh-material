@@ -24,7 +24,7 @@ import { fabMetrics } from '../fab/tokens'
 import { fabMenuAnchorColors, fabMenuAnchorLayerOpacity, fabMenuAnchorShadow } from './anchor-colors'
 import { fabMenuItemColors, fabMenuItemSet } from './colors'
 import { fabMenuCloseMetrics, fabMenuItemMetrics } from './data'
-import { fabMenuMaxHeight } from './geometry'
+import { fabMenuContentHeight, fabMenuMaxHeight } from './geometry'
 import { createFabMenuPhase } from './phase'
 
 export function createFabMenuModel(
@@ -99,6 +99,18 @@ export function createFabMenuModel(
       props.onChange?.(false)
     }
   }
+  /**
+   * Whether the rows overflow the Scroll's cap. Only an overflowing menu mounts
+   * the clipping wrapper and the Scroll, so a menu that fits paints its rows'
+   * outer focus rings and elevation shadows unclipped.
+   */
+  const scrollable = () =>
+    fabMenuContentHeight(
+      props.items.length,
+      menuItem().height,
+      menuItem().betweenSpace,
+    ) > scrollCap()
+
   /** A pressed row (native or web) picks its action, then closes the menu. */
   const select = (id: string) => {
     Keyboard.dismiss()
@@ -142,6 +154,7 @@ export function createFabMenuModel(
     anchorLabel,
     labelTypeStyle,
     scrollCap,
+    scrollable,
     dismiss,
     select,
     itemDisabled,
