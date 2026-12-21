@@ -156,6 +156,19 @@ test('wide rail: the header FAB reports and the destinations under it still take
   await app.press('id:r2-settings')
 })
 
+test('width: the default collapsed rail is wide (96dp); narrow is an explicit 80dp opt-in', async () => {
+  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
+  await app.waitUntil(() =>
+    (app.layout('id:r1')?.width ?? 0) > 0
+    && (app.layout('id:r2')?.width ?? 0) > 0
+    && (app.layout('id:rn')?.width ?? 0) > 0)
+  const def = app.layout('id:r1')!
+  const explicitWide = app.layout('id:r2')!
+  const narrow = app.layout('id:rn')!
+  expect(def.width).toBe(explicitWide.width)
+  expect(narrow.width).toBeLessThan(def.width)
+})
+
 test('header FAB resting elevation: a FAB nested in the rail rests at level 0; a sibling FAB keeps its own', async () => {
   const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
   // guidelines.md §Floating action button: "When nested within another
@@ -327,6 +340,59 @@ test('initial focus: a caller-supplied header takes it before the first destinat
   expect(app2.texts()).toContain('rhm-focus:no')
   await app2.keyboard.press('enter')
   await app2.waitFor('text:both menu presses:1')
+})
+
+test('hideOnCollapse=false: the collapsed rail stays inline, the overlay opens over it without reflow, and dismissal returns to it', async () => {
+  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {}, platform: 'macos' })
+  // Default dismissible modal (hideOnCollapse=true) hides completely when
+  // closed; the persistent-collapsed row starts inline at 96dp.
+  expect(app.shows('id:mx-inbox')).toBe(false)
+  expect(app.shows('id:pm-scrim')).toBe(false)
+  expect(app.shows('id:pm-inbox')).toBe(true)
+  await app.waitUntil(() =>
+    (app.layout('id:pm')?.width ?? 0) > 0
+    && (app.layout('id:pm-body')?.width ?? 0) > 0)
+  const collapsed = app.layout('id:pm')!
+  const body = app.layout('id:pm-body')!
+
+  // The trigger mounts the expanded modal overlay; the inline rail becomes a
+  // placeholder, so the body's layout does not move.
+  await app.press('id:pm-open')
+  await app.waitFor('id:pm-scrim')
+  await app.waitUntil(() => (app.layout('id:pm')?.width ?? 0) > collapsed.width)
+  expect(app.layout('id:pm')!.width).toBeGreaterThan(collapsed.width)
+  const openBody = app.layout('id:pm-body')!
+  expect(openBody.x).toBe(body.x)
+  expect(openBody.width).toBe(body.width)
+
+  // The open pass focuses the first enabled destination (Inbox); Enter selects.
+  await app.keyboard.press('enter')
+  await app.waitFor('text:pm picked:inbox dismisses:0 probe:no')
+  await app.keyboard.press('down')
+  await app.keyboard.press('enter')
+  await app.waitFor('text:pm picked:starred dismisses:0 probe:no')
+  // The background probe is not a Tab stop while the overlay is open.
+  for (let i = 0; i < 8; i++)
+    await app.keyboard.press('tab')
+  expect(app.texts()).toContain('pm picked:starred dismisses:0 probe:no')
+
+  // Escape dismisses to the still-inline collapsed rail; destinations press.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:pm-scrim', { state: 'gone' })
+  await app.waitFor('text:pm picked:starred dismisses:1 probe:no')
+  await app.press('id:pm-settings')
+  await app.waitFor('text:pm picked:settings dismisses:1 probe:no')
+  expect(app.layout('id:pm-body')!.x).toBe(body.x)
+
+  // Reopen and dismiss from the scrim's uncovered side.
+  await app.press('id:pm-open')
+  await app.waitFor('id:pm-scrim')
+  await app.press('id:pm-scrim', {
+    position: { x: 300, y: 400 },
+  })
+  await app.waitFor('id:pm-scrim', { state: 'gone' })
+  await app.waitFor('text:pm picked:settings dismisses:2 probe:no')
+  expect(app.shows('id:pm-inbox')).toBe(true)
 })
 
 test('modal: the background is not a Tab stop while the overlay is open (macOS)', async () => {

@@ -1,8 +1,9 @@
 /**
  * Navigation rail playground tests: the wiring of its `render` — a destination
  * press selects and reports its id, the dismissible overlay opens on its
- * default, reports a dismissal and reopens from the trigger, and the header's
- * built-in menu reports its press. The rail's own contract (its widths, the
+ * default (or starts collapsed inline with `hideOnCollapse: false`), reports a
+ * dismissal and reopens from the trigger, and the header's built-in menu
+ * reports its press. The width knob now defaults to wide (96dp). The rail's own contract (its widths, the
  * overlay's motion, focus order) is the library's suite.
  */
 
@@ -26,6 +27,29 @@ test('the dismissible overlay starts open, dismisses from the scrim, and reopens
   await app.waitFor('id:subject-rail-scrim', { state: 'gone' })
   await app.press('id:subject')
   await app.waitFor('id:subject-rail-scrim')
+})
+
+test('hideOnCollapse=false keeps the collapsed rail inline while the dismissible modal is closed', async () => {
+  const app = await openPlayground('./App.tsx', { dismissible: true, hideOnCollapse: false })
+  // Collapsed inline at first: no scrim, destinations pressable.
+  expect(app.shows('id:subject-rail-scrim')).toBe(false)
+  expect(app.shows('id:subject-rail-home')).toBe(true)
+  await app.press('id:subject-rail-search')
+  await app.waitFor('text:onChange search')
+
+  // The trigger mounts the expanded modal overlay over the scrim.
+  await app.press('id:subject')
+  await app.waitFor('id:subject-rail-scrim')
+
+  // Dismissing from the scrim returns to the inline collapsed rail.
+  await app.press('id:subject-rail-scrim', {
+    position: { x: 300, y: 400 },
+  })
+  await app.waitFor('id:subject-rail-scrim', { state: 'gone' })
+  await app.waitFor('text:onDismiss')
+  expect(app.shows('id:subject-rail-home')).toBe(true)
+  await app.press('id:subject-rail-favorites')
+  await app.waitFor('text:onChange favorites')
 })
 
 test('the header preset mounts the rail\'s built-in menu and reports its press', async () => {

@@ -37,6 +37,7 @@ export function NavigationRailSurface(props: NavigationRailSurfaceProps) {
   )
   const md = useMaterialTheme()
   const m = createNavigationRailModel(props, tokens, md)
+  const placeholder = () => props.placeholder === true
 
   // The content column: the header over the scrolling destinations. The overlay's copy sits in
   // the counter-scale box of the surface's overshoot stretch — a stable element whose STYLE
@@ -81,12 +82,18 @@ export function NavigationRailSurface(props: NavigationRailSurfaceProps) {
 
   return (
     <View
-      role="tablist"
-      testID={m.rail.testID}
-      onLayout={(e) => {
-        m.rail.onLayout?.(e)
-        props.onPanelLayout?.(e)
-      }}
+      role={placeholder()
+        ? undefined
+        : 'tablist'}
+      testID={placeholder()
+        ? undefined
+        : m.rail.testID}
+      onLayout={placeholder()
+        ? undefined
+        : (e) => {
+            m.rail.onLayout?.(e)
+            props.onPanelLayout?.(e)
+          }}
       class={m.rail.class}
       // No pressable container: a pressable tablist root is ONE accessibility
       // element on iOS and would hide the destinations.
@@ -129,8 +136,8 @@ export function NavigationRailSurface(props: NavigationRailSurfaceProps) {
       ]}
     >
       {/* The overlay's column is the counter-scaled box above; the inline presentations keep it
-          as the root's own children. */}
-      {column}
+          as the root's own children. A persistent-collapsed placeholder keeps only the box. */}
+      <If when={!placeholder()}>{column}</If>
     </View>
   )
 }

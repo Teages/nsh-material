@@ -8,8 +8,9 @@
  * asserted is the component's: press routing per destination and item set, the
  * disabled gate, the expanded/modal presentation, the dismissible overlay's
  * dismissal paths (a destination press keeps it open, the scrim and Escape
- * close it, android back closes it), the label rule and the alignment and
- * orientation branches. The playground's own wiring is
+ * close it, android back closes it), the persistent collapsed rail of
+ * `hideOnCollapse: false`, the width default (wide 96dp), the label rule and the
+ * alignment and orientation branches. The playground's own wiring is
  * `playgrounds/navigation-rail/navigation-rail.test.tsx`'s; the accessible
  * names, the caller header and the responsive frames stay on the library's
  * fixture.
@@ -122,6 +123,28 @@ test('dismissible overlay: a destination press keeps it open; the scrim and Esca
   await app.keyboard.press('escape')
   expect(reported(app, 'onDismiss')).toHaveLength(2)
   await app.waitFor('id:subject-rail-scrim', { state: 'gone' })
+})
+
+test('hideOnCollapse=false keeps the collapsed rail inline while the dismissible modal is closed', async () => {
+  const app = await openPlayground('navigation-rail', { dismissible: true, hideOnCollapse: false })
+  expect(app.shows('id:subject-rail-scrim')).toBe(false)
+  expect(app.shows('id:subject-rail-home')).toBe(true)
+  await app.press('id:subject-rail-search')
+  expect(reported(app)).toEqual(['search'])
+
+  // The trigger opens the expanded modal overlay over the scrim.
+  await app.press('id:subject')
+  await app.waitFor('id:subject-rail-scrim')
+
+  // Dismissing from the scrim returns to the still-inline collapsed rail.
+  await app.press('id:subject-rail-scrim', {
+    position: { x: 300, y: 400 },
+  })
+  await app.waitFor('id:subject-rail-scrim', { state: 'gone' })
+  expect(reported(app, 'onDismiss')).toHaveLength(1)
+  expect(app.shows('id:subject-rail-home')).toBe(true)
+  await app.press('id:subject-rail-favorites')
+  expect(reported(app)).toEqual(['search', 'favorites'])
 })
 
 test('android back dismisses the dismissible overlay', async () => {

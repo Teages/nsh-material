@@ -91,6 +91,13 @@ function NavigationRailDemoApp() {
   const bothOpen = signal(false)
   const bothMenuPresses = signal(0)
   const bothHeaderFocused = signal(false)
+  // The persistent-collapsed modal (hideOnCollapse=false): caller-owned open,
+  // selection, dismissal count and background focus probe.
+  const persistentOpen = signal(false)
+  const persistentValue = signal('inbox')
+  const persistentPicked = signal('none')
+  const persistentDismisses = signal(0)
+  const persistentProbeFocused = signal(false)
   let headerNode: ViewRef | undefined
   let bothHeaderNode: ViewRef | undefined
   // The badge rows are built INSIDE the theme: an item badge element is a
@@ -126,8 +133,8 @@ function NavigationRailDemoApp() {
   return (
     <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
       <View style={{ flexDirection: 'column', rowGap: 24, padding: 16 }}>
-        {/* 1 — collapsed narrow (default): press counters + selection colors */}
-        <Caption>Collapsed narrow (default)</Caption>
+        {/* 1 — collapsed default (wide, 96dp): press counters + selection colors */}
+        <Caption>Collapsed default (wide, 96dp)</Caption>
         <View style={{ flexDirection: 'row', height: 300, columnGap: 16 }}>
           <NavigationRail
             items={ITEMS}
@@ -501,6 +508,67 @@ function NavigationRailDemoApp() {
         <Text testID="global-escapes" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
           {`global-escapes:${globalEscapes()}`}
         </Text>
+
+        {/* Narrow opt-in: the explicit 80dp collapsed rail. */}
+        <Caption>Narrow collapsed (80dp)</Caption>
+        <View style={{ flexDirection: 'row', height: 300, columnGap: 16 }}>
+          <NavigationRail
+            items={ITEMS}
+            value="inbox"
+            width="narrow"
+            testID="rn"
+          />
+        </View>
+
+        {/* Persistent collapsed modal (hideOnCollapse=false): the collapsed
+            rail stays inline and pressable, keeping the body's layout; the
+            expanded modal overlay opens over it with its own scrim. */}
+        <Caption>Persistent collapsed modal (hideOnCollapse=false)</Caption>
+        <View style={{ flexDirection: 'row', height: 420, columnGap: 16 }}>
+          <View testID="pm-body" style={{ flex: 1, flexDirection: 'column', rowGap: 8 }}>
+            <View
+              role="button"
+              accessibilityLabel="Open persistent rail"
+              testID="pm-open"
+              onPress={() => persistentOpen.set(true)}
+              style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Open rail</Text>
+            </View>
+            <View
+              role="button"
+              focusable
+              accessibilityLabel="Persistent background probe"
+              testID="pm-probe"
+              onFocus={() => persistentProbeFocused.set(true)}
+              onBlur={() => persistentProbeFocused.set(false)}
+              style={{ padding: 8, backgroundColor: '#eeeeee', alignSelf: 'flex-start' }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>Background probe</Text>
+            </View>
+            <Text testID="pm-state" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
+              {`pm picked:${persistentPicked()} dismisses:${persistentDismisses()} probe:${persistentProbeFocused()
+                ? 'yes'
+                : 'no'}`}
+            </Text>
+          </View>
+          <NavigationRail
+            items={ITEMS}
+            value={persistentValue()}
+            onChange={(id) => {
+              persistentValue.set(id)
+              persistentPicked.set(id)
+            }}
+            dismissible
+            hideOnCollapse={false}
+            open={persistentOpen()}
+            onDismiss={() => {
+              persistentOpen.set(false)
+              persistentDismisses.update(n => n + 1)
+            }}
+            testID="pm"
+          />
+        </View>
 
         {/* Colors resolver probes (icon/indicator/state ride these, not the
             Canvas icons; labels also come from the real rail spans) */}
