@@ -27,7 +27,7 @@ export default defineRoutes({
     if (!entry)
       throw new Error(`no registry entry named ${String(pageData.params?.id)}`)
     if (!entry.docsOnly && !built.apps.includes(entry.id) && process.env.DOCS_REQUIRE_PLAYGROUNDS)
-      throw new Error(`${entry.id} has no built playground: run pnpm play:build, or mark the entry docs-only`)
+      throw new Error(`${entry.id} has no built playground: run pnpm -C docs play:build, or mark the entry docs-only`)
     pageData.title = entry.title
     pageData.frontmatter.title = entry.title
     pageData.description = entry.description

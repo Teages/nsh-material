@@ -11,8 +11,8 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { appManifestProblems, manifestProblems, packageProblems } from './manifest.mjs'
 
-// The repo root, not the working directory: `pnpm --filter @nsh-material/manifest test`
-// runs this file from `tools/manifest/`.
+// The repo root, not the working directory: `pnpm -C tools/manifest test` runs this
+// file from `tools/manifest/`.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const manifest = () => JSON.parse(fs.readFileSync(path.join(root, 'nsh.json'), 'utf8'))
 const pkg = () => JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))

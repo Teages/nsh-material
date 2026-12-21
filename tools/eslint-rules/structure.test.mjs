@@ -11,7 +11,7 @@ import { ruleTester } from './rule-tester.mjs'
 
 // `no-theme-token-import` reads the neighbours of a spec's `filename` from disk,
 // from RuleTester's cwd (the process's): start from the repo root wherever
-// `node --test` does (`pnpm --filter` starts in `tools/eslint-rules/`).
+// `node --test` does (`pnpm -C tools/eslint-rules test` starts there).
 process.chdir(fileURLToPath(new URL('../../', import.meta.url)))
 
 test('no-theme-token-import: a component reads the token tree, not a theme data module', () => {

@@ -69,7 +69,7 @@
     const capabilities = await (await fetch("./capabilities.json")).text();
     await player.runModule(`./${encodeURIComponent(app)}.js`, { params: state, capabilities });
   } catch (error) {
-    fail(`The ${app} playground could not start: ${String(error?.message ?? error)}\n(pnpm play:build builds the playgrounds)`); 
+    fail(`The ${app} playground could not start: ${String(error?.message ?? error)}\n(pnpm -C docs play:build builds the playgrounds)`); 
   }
 </script>
 </body>

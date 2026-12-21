@@ -15,20 +15,10 @@
     }
   },
   "scripts": {
-    "lint": "eslint && pnpm --filter @nsh-material/eslint-rules test && pnpm --filter @nsh-material/manifest test && node --test .github/release/*.test.ts",
-    "lint:rules": "pnpm --filter @nsh-material/eslint-rules test",
+    "lint": "eslint && pnpm -C tools/eslint-rules test && pnpm -C tools/manifest test && node --test .github/release/*.test.ts",
     "fmt": "eslint --fix",
-    "check:manifest": "pnpm --filter @nsh-material/manifest check",
-    "typecheck": "pnpm check:manifest && pnpm -r --workspace-concurrency=1 --if-present typecheck",
-    "test": "pnpm --filter @nsh-material/tests test && pnpm --filter @nsh-material/playgrounds test",
-    "test:library": "pnpm --filter @nsh-material/tests test",
-    "test:playgrounds": "pnpm --filter @nsh-material/playgrounds test",
-    "dev": "pnpm --filter @nsh-material/todo dev",
-    "play:build": "pnpm --filter @nsh-material/docs play:build",
-    "docs:dev": "pnpm --filter @nsh-material/docs dev",
-    "docs:build": "pnpm --filter @nsh-material/docs build",
-    "docs:preview": "pnpm --filter @nsh-material/docs preview",
-    "screenshots": "pnpm --filter @nsh-material/screenshots screenshots"
+    "typecheck": "pnpm -C tools/manifest check && pnpm -r --workspace-concurrency=1 --if-present typecheck",
+    "test": "pnpm -C tests test && pnpm -C playgrounds test"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",

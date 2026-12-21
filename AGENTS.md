@@ -12,6 +12,7 @@
 - `playgrounds/` — single nsh app (`playgrounds/nsh.json`) with one self-contained entry per catalog item; see `playgrounds/README.md`
 - `tests/` — `nsh test` suites mirroring `src/` (`tests/foundation/`, `tests/components/<family>/`, plus caller/multi-component screens in `tests/fixtures/`)
 - `examples/todo/` — standalone consumer app; `docs/` — VitePress docs site embedding playgrounds
+- `tools/` — repo tooling as workspace packages: `tools/eslint-rules/` (custom architecture rule specs), `tools/manifest/` (`nsh.json` contract check), `tools/screenshots/` (playground PNG capture)
 
 ## Adding a Component Family
 
@@ -30,12 +31,23 @@
 ## Commands
 
 ```sh
-pnpm lint        # ESLint and the rule specs (pnpm fmt autofixes)
-pnpm typecheck   # manifest contract, then nsh check on every app
+pnpm lint        # ESLint, the rule specs and the manifest/release specs (pnpm fmt autofixes)
+pnpm typecheck   # manifest contract, then nsh check on every app plus the docs tsc
 pnpm test        # library suite, then playgrounds
 nsh test <path>  # one test file or a playground directory (a suite directory has no App.tsx: use --filter NAME)
-pnpm dev         # example app; playground: nsh dev playgrounds/<id>/App.tsx
-pnpm screenshots # PNGs into artifacts/screenshots/
+nsh dev playgrounds/<id>/App.tsx  # run one playground
+```
+
+The root `package.json` holds only these aggregate scripts. Every other command lives in its workspace package and runs with `pnpm -C <dir> <script>`:
+
+```sh
+pnpm -C docs dev | build | preview | play:build   # VitePress docs, its playground bundles
+pnpm -C examples/todo dev                         # example app
+pnpm -C tests test                                # library suite only
+pnpm -C playgrounds test                          # playground suites only
+pnpm -C tools/screenshots screenshots             # PNGs into artifacts/screenshots/
+pnpm -C tools/manifest check                      # `nsh.json` contract
+pnpm -C tools/eslint-rules test                   # architecture rule specs
 ```
 
 One `nsh` command per app directory at a time: parallel runs overwrite `.nsh/`.

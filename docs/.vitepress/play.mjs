@@ -1,7 +1,7 @@
 // Builds what the docs embed: one bundle per playground and the shared nsh
 // runtime the player page loads them with.
 //
-//   node docs/.vitepress/play.mjs        (pnpm play:build)
+//   node docs/.vitepress/play.mjs        (pnpm -C docs play:build)
 //
 // The runtime is linked for every playground (`nsh package --target web` of a
 // generated entry that imports them all), so it holds each native export a

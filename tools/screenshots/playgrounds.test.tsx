@@ -4,7 +4,8 @@
  * design pages by eye.
  *
  * It asserts nothing and is not part of `pnpm test`: run it on demand with
- * `pnpm screenshots` (the macOS host) or `nsh test tools/screenshots --target <host>`
+ * `pnpm -C tools/screenshots screenshots` (the macOS host) or
+ * `nsh test tools/screenshots --target <host>`
  * and read the PNGs under `artifacts/screenshots/` (gitignored). One test per
  * playground: each opens its own app at 1200×900, the expanded width, and
  * closes with the test.

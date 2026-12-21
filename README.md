@@ -144,7 +144,7 @@ Explore every component interactively at **[nsh-material.teages.dev](https://nsh
 pnpm lint        # ESLint + custom architecture rule tests (pnpm fmt to autofix)
 pnpm typecheck   # manifest check + nsh check across library, playgrounds, example, screenshots, and the docs site (tsc)
 pnpm test        # library and playground nsh test suites
-pnpm docs:dev    # build playgrounds and start VitePress docs locally
+pnpm -C docs dev # build playgrounds and start VitePress docs locally
 ```
 
 ## License

@@ -2,7 +2,7 @@
  * The root `nsh.json` is the module's contract: `nsh-material`, the nsh minor
  * it builds against, and the one public entry. Also checks that root
  * `package.json` stays tooling-only and app manifests carry their identity.
- * Run by `pnpm check:manifest` (part of `pnpm typecheck`).
+ * Run by `pnpm -C tools/manifest check` (part of `pnpm typecheck`).
  */
 
 import fs from 'node:fs'

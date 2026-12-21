@@ -12,7 +12,7 @@ import plugin from './index.mjs'
 
 // These rules resolve a spec's `filename` and its imports against the repo tree
 // on disk, from RuleTester's cwd (the process's): start from the repo root
-// wherever `node --test` does (`pnpm --filter` starts in `tools/eslint-rules/`).
+// wherever `node --test` does (`pnpm -C tools/eslint-rules test` starts there).
 process.chdir(fileURLToPath(new URL('../../', import.meta.url)))
 
 const languageOptions = { ecmaVersion: 'latest', sourceType: 'module' }

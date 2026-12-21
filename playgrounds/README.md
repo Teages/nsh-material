@@ -70,5 +70,5 @@ export const playground = definePlayground(entry, {
 ```sh
 nsh dev playgrounds/<id>/App.tsx    # run one playground
 nsh test playgrounds/<id>           # run one playground's wiring test
-pnpm test:playgrounds               # run all playground suites
+pnpm -C playgrounds test            # run all playground suites
 ```

@@ -27,7 +27,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - run: pnpm check:manifest
+      - run: pnpm -C tools/manifest check
 
   test:
     runs-on: ubuntu-latest
@@ -63,4 +63,4 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm docs:build
+      - run: pnpm -C docs build

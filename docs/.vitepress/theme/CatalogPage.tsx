@@ -51,7 +51,7 @@ export default defineComponent({
           </header>
           {!entry.docsOnly && !playground && (
             <div class="warning custom-block">
-              This entry has no playground yet: run <code>pnpm play:build</code> once it has one.
+              This entry has no playground yet: run <code>pnpm -C docs play:build</code> once it has one.
             </div>
           )}
           {entry.note && <div class="tip custom-block">{entry.note}</div>}
