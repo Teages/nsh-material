@@ -23,12 +23,13 @@
  * content color); View fills are covered by the per-family suites.
  */
 
-import type { ComponentOverrideTree, SysDefinition, ThemeSource } from '../../src'
+import type { ComponentOverrideTree, SysDefinition, ThemeSource, TypeRole, TypeSet } from '../../src'
 
 import { computed, signal } from 'nsh'
 import { describe, expect, open, test } from 'nsh/test'
 import {
   BUTTON_TOKENS,
+  cornerRadius,
   cornerRadiusFrom,
   createColorScheme,
   createThemeSource,
@@ -57,9 +58,11 @@ import {
 import { BASELINE_REF } from '../../src/color/baseline'
 import { shadowWithColor, withAlpha } from '../../src/foundation/style'
 import { BASELINE_COLOR } from '../../src/foundation/theme/baseline'
+import { DISABLED_OPACITY } from '../../src/foundation/theme/static'
+import { SYS_CORNER } from '../../src/foundation/theme/tokens/sys'
 import { componentTokenTree } from '../../src/foundation/token/component-tokens'
 import { tokenPath } from '../../src/foundation/token/material-theme'
-import { bezierFrom, durationFrom, spacingFrom, springConfigFrom, springFrom, stateLayerOpacityFrom, typeStyleFrom } from '../../src/foundation/token/read'
+import { bezierFrom, disabledOpacityFrom, durationFrom, spacingFrom, springConfigFrom, springFrom, stateLayerOpacityFrom, typeStyleFrom } from '../../src/foundation/token/read'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -690,6 +693,62 @@ describe('MaterialTheme sys foundations', () => {
     expect(tokenPath(md.sys.typescale.bodyLarge.size)).toBe('sys.typescale.bodyLarge.size')
   })
 
+  test('every typescale tracking value is TypeScaleTokens.kt 41.1.19\'s, both sets', () => {
+    // The 30 tracking rows of the pinned androidx token file (the hub snapshot
+    // publishes no numeric type table). `typeStyleFrom` is the reader every
+    // component's typography goes through, so the contract is pinned there.
+    const TRACKING: Readonly<Record<TypeSet, Readonly<Record<TypeRole, number>>>> = {
+      baseline: {
+        displayLarge: -0.25,
+        displayMedium: 0,
+        displaySmall: 0,
+        headlineLarge: 0,
+        headlineMedium: 0,
+        headlineSmall: 0,
+        titleLarge: 0,
+        titleMedium: 0.15,
+        titleSmall: 0.1,
+        bodyLarge: 0.5,
+        bodyMedium: 0.25,
+        bodySmall: 0.4,
+        labelLarge: 0.1,
+        labelMedium: 0.5,
+        labelSmall: 0.5,
+      },
+      emphasized: {
+        displayLarge: -0.25,
+        displayMedium: 0,
+        displaySmall: 0,
+        headlineLarge: 0,
+        headlineMedium: 0,
+        headlineSmall: 0,
+        titleLarge: 0,
+        titleMedium: 0.15,
+        titleSmall: 0.1,
+        bodyLarge: 0.5,
+        bodyMedium: 0.25,
+        bodySmall: 0.4,
+        labelLarge: 0.1,
+        labelMedium: 0.5,
+        labelSmall: 0.5,
+      },
+    }
+    const md = themeOf(BASE)
+    for (const set of ['baseline', 'emphasized'] as const) {
+      for (const role of Object.keys(TRACKING[set]) as TypeRole[]) {
+        const row = set === 'emphasized'
+          ? md.sys.typescale.emphasized[role]
+          : md.sys.typescale[role]
+        expect(row.tracking()).toBe(TRACKING[set][role])
+        expect(typeStyleFrom(md, role, set).letterSpacing).toBe(TRACKING[set][role])
+      }
+    }
+    // The two sets disagree on weight, never on tracking: the emphasized
+    // display large tracks as tight as the baseline one.
+    expect(md.sys.typescale.emphasized.displayLarge.weight()).toBe(500)
+    expect(md.sys.typescale.displayLarge.weight()).toBe(400)
+  })
+
   test('a typescale column and the focus-indicator rows are override addresses', () => {
     const md = themeOf(themeSource({
       sys: {
@@ -851,6 +910,35 @@ describe('MaterialTheme sys foundations', () => {
     expect(stateLayerOpacityFrom(scoped, 'hover')).toBe(0.12)
     // Sibling states keep the data.
     expect(stateLayerOpacityFrom(scoped, 'focus')).toBe(0.1)
+  })
+
+  test('the shared disabled opacity is a state row, overridable on its own', () => {
+    // `StateLayerTokens.kt`'s DisabledOpacity: one value for every disabled
+    // layer, published as its own leaf next to the interaction opacities.
+    const md = themeOf(BASE)
+    expect(md.sys.state.disabled.opacity()).toBe(0.38)
+    expect(disabledOpacityFrom(md)).toBe(0.38)
+    expect(DISABLED_OPACITY).toBe(0.38)
+    expect(tokenPath(md.sys.state.disabled.opacity)).toBe('sys.state.disabled.opacity')
+
+    const scoped = themeOf(themeSource({
+      sys: {
+        state: {
+          disabled: { opacity: 0.5 },
+          hover: { stateLayerOpacity: 0.12 },
+        },
+      },
+    }))
+    expect(disabledOpacityFrom(scoped)).toBe(0.5)
+    // The interaction opacities beside it keep their own rows: the hover
+    // override applied, the untouched pressed one kept the data.
+    expect(stateLayerOpacityFrom(scoped, 'hover')).toBe(0.12)
+    expect(stateLayerOpacityFrom(scoped, 'pressed')).toBe(0.1)
+    // The four contrast layers share the row (one value set outside color).
+    expect(disabledOpacityFrom(themeOf(createThemeSource({
+      reference: materialRef,
+      system: darkHighContrastSys,
+    })))).toBe(0.38)
   })
 })
 
@@ -1272,4 +1360,46 @@ test('readers follow the provided theme: corners and overlay timing', () => {
     easing: [0.3, 0, 0.8, 0.15],
   })
   expect(enterTransientFrom(md).duration).toBe(150)
+})
+
+test('readers follow the provided theme: `full` and `none` are corner rows a theme can pin', () => {
+  // `Shapes.kt` takes `full` and `none` as theme arguments next to the seven
+  // sized corners. `none` is the 0dp corner among the nine numeric rows;
+  // `full` has no number in the baseline (`null` = container-relative).
+  const base = themeOf(BASE)
+  expect(base.sys.shape.corner.full()).toBeNull()
+  expect(base.sys.shape.corner.none()).toBe(0)
+  expect(cornerRadiusFrom(base, 'full', 40)).toBe(20)
+  expect(cornerRadiusFrom(base, 'none', 40)).toBe(0)
+
+  const pinned = themeOf(createThemeSource({
+    reference: materialRef,
+    system: extendSys(lightSys, {
+      shape: {
+        corner: { full: 999, none: 6 },
+      },
+    }),
+  }))
+  // A pinned `full` is the radius for EVERY full corner, whatever the
+  // container: the container side no longer takes part.
+  expect(pinned.sys.shape.corner.full()).toBe(999)
+  expect(cornerRadiusFrom(pinned, 'full', 40)).toBe(999)
+  expect(cornerRadiusFrom(pinned, 'full', 1000)).toBe(999)
+  expect(cornerRadiusFrom(pinned, 'none', 40)).toBe(6)
+  expect(tokenPath(pinned.sys.shape.corner.full)).toBe('sys.shape.corner.full')
+  // The nine numeric rows are untouched by the two pins.
+  expect(cornerRadiusFrom(pinned, 'medium', 40)).toBe(12)
+  expect(cornerRadiusFrom(pinned, 'extraExtraLarge', 40)).toBe(48)
+  // The static data read answers the SHIPPED baseline only: `full` stays
+  // container-relative there whatever a theme pins.
+  expect(cornerRadius('full', 40)).toBe(20)
+})
+
+test('the baseline corner group carries the nine numeric corners and `full`', () => {
+  const corners = themeOf(BASE).sys.shape.corner()
+  expect(Object.keys(corners)).toEqual([
+    ...Object.keys(SYS_CORNER),
+    'full',
+  ])
+  expect(corners).toEqual({ ...SYS_CORNER, full: null })
 })

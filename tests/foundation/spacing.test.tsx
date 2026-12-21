@@ -7,7 +7,8 @@
  *    for value and in order, with the system token id each row transcribes
  *    (m3.material.io/styles/spacing/tokens, pinned mirror referenced in that
  *    module's header: the 0x base + the 1x..9x multiples of 8dp + the nested
- *    0.25x/0.5x/0.75x/1.25x units).
+ *    0.25x/0.5x/0.75x/1.25x/1.5x/1.75x/2.5x/4.5x units — the 18 rows of
+ *    androidx `MeasurementTokens.kt`).
  * 2. REAL LAYOUT — `spacing()` drives styles the engine actually lays out:
  *    a token-sized view really measures that many points wide, and a padded
  *    view really adds 2 x the token around identical content. Both are
@@ -32,12 +33,13 @@ import { SPACING_TOKENS } from '../../src/foundation/theme/static'
 import { SPACING_SCALE } from '../../src/foundation/theme/tokens/spacing'
 
 /**
- * The official scale, transcribed from the pinned hub page: `space0` (0dp),
- * the nested units `space25` (2dp), `space50` (4dp), `space75` (6dp),
- * `space100` (8dp, the 1x base) and `space125` (10dp), then the 2x..9x
- * multiples `space200` (16dp) … `space900` (72dp). The hub defines no other
- * system spacing value; custom units (e.g. `space225`) are a product's own
- * extension and are deliberately absent.
+ * The official scale, transcribed from the pinned hub page and androidx
+ * `MeasurementTokens.kt`: `space0` (0dp), the nested units `space25` (2dp),
+ * `space50` (4dp), `space75` (6dp), `space100` (8dp, the 1x base), `space125`
+ * (10dp), `space150` (12dp), `space175` (14dp), `space250` (20dp) and
+ * `space450` (36dp), and the 2x..9x multiples `space200` (16dp) … `space900`
+ * (72dp). The hub defines no other system spacing value; custom units (e.g.
+ * `space225`) are a product's own extension and are deliberately absent.
  */
 const OFFICIAL = [
   ['space0', 0],
@@ -46,9 +48,13 @@ const OFFICIAL = [
   ['space75', 6],
   ['space100', 8],
   ['space125', 10],
+  ['space150', 12],
+  ['space175', 14],
   ['space200', 16],
+  ['space250', 20],
   ['space300', 24],
   ['space400', 32],
+  ['space450', 36],
   ['space500', 40],
   ['space600', 48],
   ['space700', 56],
@@ -68,7 +74,7 @@ const FIXTURE = '../fixtures/spacing.tsx'
 describe('spacing token data', () => {
   test('the token table is the official scale, value for value and in order', () => {
     expect(ALL_TOKENS_PINNED).toBe(true)
-    expect(OFFICIAL.length).toBe(14)
+    expect(OFFICIAL.length).toBe(18)
 
     const rows = SPACING_SCALE.map(row => [row.name, row.dp] as const)
     expect(rows).toEqual(OFFICIAL.map(([name, dp]) => [name, dp]))

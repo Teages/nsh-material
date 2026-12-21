@@ -29,7 +29,12 @@ import { SYS_CORNER, SYS_DURATION, SYS_EASING, SYS_ELEVATION, SYS_SPRING, SYS_ST
 
 export type { SpacingTokenEntry }
 
-/** The baseline radius of a corner token, in pt (see `cornerRadiusFrom`). */
+/**
+ * The baseline radius of a corner token, in pt (see `cornerRadiusFrom`). The
+ * shipped `full` is container-relative, so it is half the container's smaller
+ * side here; a THEME that pins `md.sys.shape.corner.full` reaches it through
+ * `cornerRadiusFrom`, not this data read.
+ */
 export function cornerRadius(corner: CornerToken | 'full', containerMinSide: number): number {
   if (corner === 'full')
     return containerMinSide / 2
@@ -91,6 +96,9 @@ export function duration(name: DurationToken): number {
 /** The baseline state-layer opacities. */
 export const STATE_LAYER_OPACITY: Readonly<Record<'hover' | 'focus' | 'pressed' | 'dragged', number>>
   = SYS_STATE.stateLayerOpacity
+
+/** The baseline shared disabled opacity (0.38): every disabled layer composes at it (see `disabledOpacityFrom`). */
+export const DISABLED_OPACITY: number = SYS_STATE.disabledOpacity
 
 /** The system spacing scale, 0dp..72dp in the hub's order (see ./tokens/spacing). */
 export const SPACING_TOKENS: readonly SpacingTokenEntry[] = SPACING_SCALE

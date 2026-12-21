@@ -30,7 +30,8 @@
  * `font` references its `md.ref.typeface` slot (androidx TypeScaleTokens.kt:
  * Display*, Headline* and TitleLarge read Brand, every other role Plain), and
  * each elevation row's `boxShadow` re-tints the baked shadow with
- * `md.sys.color.shadow`.
+ * `md.sys.color.shadow`. One leaf is `null` on purpose: `sys.shape.corner.full`,
+ * the container-relative corner a theme can pin to a number.
  */
 
 import type {
@@ -139,13 +140,18 @@ const shared: Omit<SysDefinition, 'color'> = {
     emphasized: typescaleSet('emphasized'),
   },
   measurement: measurement(),
-  shape: { corner: SYS_CORNER },
+  // `full` is container-relative in the baseline (`null`); the leaf exists so a
+  // theme can pin it to a number (`extendSys(sys, { shape: { corner: { full: 20 } } })).
+  shape: {
+    corner: { ...SYS_CORNER, full: null },
+  },
   elevation: elevation(),
   state: {
     hover: { stateLayerOpacity: SYS_STATE.stateLayerOpacity.hover },
     focus: { stateLayerOpacity: SYS_STATE.stateLayerOpacity.focus },
     pressed: { stateLayerOpacity: SYS_STATE.stateLayerOpacity.pressed },
     dragged: { stateLayerOpacity: SYS_STATE.stateLayerOpacity.dragged },
+    disabled: { opacity: SYS_STATE.disabledOpacity },
     focusIndicator: {
       thickness: SYS_STATE.focusIndicator.thickness,
       outerOffset: SYS_STATE.focusIndicator.outerOffset,

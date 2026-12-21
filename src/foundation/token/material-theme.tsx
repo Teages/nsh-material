@@ -129,25 +129,32 @@ export interface SysTokens {
   }
   /**
    * `md.sys.measurement.space*` — the official spacing scale
-   * (`space100` = 8pt … `space900` = 72pt).
+   * (`space100` = 8pt … `space900` = 72pt, 18 rows).
    */
   readonly measurement: Readonly<Record<SpacingToken, number>>
   /**
-   * `md.sys.shape.corner.*` — fixed corner radii in pt (`full` is
-   * container-relative, so it stays with `cornerRadius()`).
+   * `md.sys.shape.corner.*` — fixed corner radii in pt, plus the two
+   * non-numeric corners a theme can still replace: `none` (0dp, among the
+   * nine) and `full` (`null` = container-relative, half the container's
+   * smaller side; a number pins it). `cornerRadiusFrom(md, corner, side)` is
+   * the reader that resolves `full`.
    */
-  readonly shape: { readonly corner: Readonly<Record<CornerToken, number>> }
+  readonly shape: {
+    readonly corner: Readonly<Record<CornerToken, number>> & { readonly full: number | null }
+  }
   /** `md.sys.elevation.level0..5` — dp plus the nsh `boxShadow` channel. */
   readonly elevation: Readonly<Record<ElevationLevel, ElevationRow>>
   /**
-   * `md.sys.state.<state>.stateLayerOpacity` and the hub's focus-indicator
-   * rows (`null` = the theme draws no ring).
+   * `md.sys.state.<state>.stateLayerOpacity`, the shared
+   * `md.sys.state.disabled.opacity` (every disabled layer composes at it) and
+   * the hub's focus-indicator rows (`null` = the theme draws no ring).
    */
   readonly state: {
     readonly hover: { readonly stateLayerOpacity: number }
     readonly focus: { readonly stateLayerOpacity: number }
     readonly pressed: { readonly stateLayerOpacity: number }
     readonly dragged: { readonly stateLayerOpacity: number }
+    readonly disabled: { readonly opacity: number }
     readonly focusIndicator: {
       readonly thickness: number | null
       readonly outerOffset: number | null
