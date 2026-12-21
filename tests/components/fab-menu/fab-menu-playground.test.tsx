@@ -91,8 +91,13 @@ test('items example at 420px: the open panel stays inside the window and aligned
 test('the anchor toggles the column, and an item press reports before closing it', async () => {
   const app = await openFabMenu()
   expect(app.shows('id:subject-menu')).toBe(false)
+  const closedAnchor = app.layout('id:subject-fab')!
   await app.press('id:subject-fab')
   await app.waitFor('id:subject-menu')
+  // The column rides an Overlay, so opening it must not move the anchor.
+  const openAnchor = app.layout('id:subject-fab')!
+  expect(openAnchor.x).toBe(closedAnchor.x)
+  expect(openAnchor.y).toBe(closedAnchor.y)
   for (const label of ['New post', 'New story', 'Go live'])
     expect(app.texts()).toContain(label)
   await app.press('id:subject-item-post')

@@ -15,16 +15,28 @@ import { FAB_MENU_ADD_ROTATION } from './motion'
 
 export function createFabMenuChoreography(model: FabMenuModel) {
   const md = model.md
-  const icon = createMotion()
+  const iconAngle = () =>
+    model.openCloseButton()
+      ? 0
+      : FAB_MENU_ADD_ROTATION
+  const icon = createMotion({
+    initial: {
+      rotate: iconAngle(),
+    },
+  })
 
   // The Add→Close swap is the legacy rotation morph: the close glyph rests at
   // −135° (which draws the add cross) and springs to 0° while open.
+  let initialized = false
   effect(() => {
+    const target = iconAngle()
+    if (!initialized) {
+      initialized = true
+      return
+    }
     void springTo(
       icon.rotate,
-      model.openCloseButton()
-        ? 0
-        : FAB_MENU_ADD_ROTATION,
+      target,
       springPresetFrom(md, 'fastSpatial'),
     )
   })
