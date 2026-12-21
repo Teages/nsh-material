@@ -9,7 +9,7 @@
  *   {Carousel,Keylines,KeylineList,Arrangement,CarouselParallaxScrollEffect}.kt
  */
 
-import type { AnimatedNode, JSX, ViewRef } from 'nsh'
+import type { AnimatedNode, JSX, ViewRef, ViewStyle } from 'nsh'
 import type { CarouselColors } from './colors'
 import type { CarouselItemContext } from './types'
 
@@ -47,6 +47,18 @@ export function CarouselItemFrame(props: {
 }) {
   const ripple = createRipple()
   const isSelected = () => props.selected() === props.index
+  /** The with-outline stroke, painted INSIDE the clipped frame like Compose `Modifier.border`. */
+  const borderOverlay = (color: string): ViewStyle => ({
+    pointerEvents: 'none',
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    borderWidth: props.colors.outlineWidth,
+    borderColor: color,
+    borderRadius: props.colors.corner,
+  })
   return (
     <View
       ref={node => props.nodeRef?.(node)}
@@ -84,49 +96,27 @@ export function CarouselItemFrame(props: {
           : undefined,
         borderRadius: props.colors.corner,
         // The ring is an outline on this view; clipping lives on the inner frame so its offset survives.
+        // The with-outline variant paints its stroke inside that frame (the border overlay below), so
+        // `outlineWidth` stays strictly the focus ring's.
         boxShadow: props.disabled
           ? props.colors.disabledShadow
           : props.colors.boxShadow,
-        // The default item set draws no outline; the with-outline variant paints its rows here.
-        ...(props.outlined
-          ? {
-              outlineWidth: props.colors.outlineWidth,
-              outlineColor: props.disabled
-                ? props.colors.outlineDisabled
-                : props.colors.outline,
-              outlineStyle: 'solid' as const,
-            }
-          : {}),
         flexShrink: 0,
         opacity: props.alpha,
       }}
       hoverStyle={{
         boxShadow: props.colors.hoverShadow,
-        ...(props.outlined
-          ? { outlineColor: props.colors.outlineHover }
-          : {}),
       }}
-      // The focus elevation, the with-outline variant's focus outline and the ring
-      // all follow `focus-visible:`: the focus a press leaves behind draws none
-      // of them, and neither does the content state layer below (same group).
+      // The focus elevation and the ring all follow `focus-visible:`: the focus a
+      // press leaves behind draws none of them, and neither does the content state
+      // layer below (same group).
       focusVisibleStyle={{
         boxShadow: props.colors.focusShadow,
-        ...(props.outlined
-          ? { outlineColor: props.colors.outlineFocus }
-          : {}),
         ...props.colors.focusRing,
       }}
       activeStyle={{
         boxShadow: props.colors.pressedShadow,
-        ...(props.outlined
-          ? { outlineColor: props.colors.outlinePressed }
-          : {}),
       }}
-      disabledStyle={
-        props.outlined
-          ? { outlineColor: props.colors.outlineDisabled }
-          : undefined
-      }
     >
       <View
         style={{
@@ -178,6 +168,37 @@ export function CarouselItemFrame(props: {
             }}
           />
         </If>
+        {/* The with-outline variant's 1dp stroke sits inside the clipped frame (Compose
+            Modifier.border), following the item's rest/hover/focus-visible/pressed/disabled
+            colours; focus-visible outranks hover through the same group classes. */}
+        {props.outlined
+          ? (
+              <>
+                <View
+                  testID={props.testID
+                    ? `${props.testID}-border`
+                    : undefined}
+                  style={borderOverlay(props.disabled
+                    ? props.colors.outlineDisabled
+                    : props.colors.outline)}
+                />
+                <If when={!props.disabled}>
+                  <View
+                    class="opacity-0 group-hover/md-carousel-item:opacity-100 group-focus-visible/md-carousel-item:opacity-0"
+                    style={borderOverlay(props.colors.outlineHover)}
+                  />
+                  <View
+                    class="opacity-0 group-focus-visible/md-carousel-item:opacity-100"
+                    style={borderOverlay(props.colors.outlineFocus)}
+                  />
+                  <View
+                    class="opacity-0 group-active/md-carousel-item:opacity-100"
+                    style={borderOverlay(props.colors.outlinePressed)}
+                  />
+                </If>
+              </>
+            )
+          : null}
         {/* The ink sits above the content: an item is a visual, so its ripple reads across it. */}
         {ripple.ink(props.colors.pressed)}
       </View>

@@ -189,3 +189,18 @@ test('Show all: the header form replaces the text button, and each form reports 
   expect(none.shows('id:subject-show-all')).toBe(false)
   expect(none.count('role:button[Show all]')).toBe(0)
 })
+
+test('outlined items paint the border overlay inside the item frame; plain items have none', async () => {
+  const outlined = await openCarousel({ outlinedItems: true })
+  const item = outlined.layout('id:subject-item-0')!
+  const border = outlined.layout('id:subject-item-0-border')!
+  expect(border).toMatchObject({
+    x: item.x,
+    y: item.y,
+    width: item.width,
+    height: item.height,
+  })
+  const plain = await openCarousel()
+  expect(plain.shows('id:subject-item-0-border')).toBe(false)
+  expect(plain.count('id:subject-item-0-border')).toBe(0)
+})
