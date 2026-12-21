@@ -42,6 +42,13 @@ export function TextFieldInput(props: { model: TextFieldModel }) {
           : m.props.placeholder}
         accessibilityLabel={m.inputAccessibilityLabel()}
         accessibilityHint={m.props.readOnly ? 'Read-only' : undefined}
+        // accessibility.md §Supporting text / §Errors: the helper or error line is the input's
+        // description, read after its name each time it is focused (the web's aria-describedby).
+        accessibilityDescribedBy={m.describedBy()}
+        // Autofill: the Input's own hint, which iOS also reads as its `textContentType`; a caller's
+        // `ios` object is forwarded as given.
+        autoComplete={m.props.autoComplete}
+        ios={m.props.ios}
         disabled={m.props.disabled}
         readonly={m.props.readOnly === true || m.props.disabled}
         multiline={m.props.multiline}

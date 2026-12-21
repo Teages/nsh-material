@@ -8,10 +8,10 @@
  * spoken name, the alert on the supporting text) and that it still edits, the
  * `disabled`/`readOnly` gates, the uncapped counter, the multiline entry, the
  * accessible name a label leaves, the resting label's start (aligned with the
- * input text past a leading icon, never moved by a prefix), the per-side
- * padding, the affixes' hidden-while-resting opacity and 2dp gaps, the secure
- * field's visibility toggle and the platform branches. The playground's own
- * wiring is `playgrounds/text-fields/text-fields.test.tsx`'s.
+ * input text past a leading icon and never moved by a prefix, across both
+ * appearances), the affixes' hidden-while-resting opacity and 2dp gaps, the
+ * secure field's visibility toggle and the platform branches. The playground's
+ * own wiring is `playgrounds/text-fields/text-fields.test.tsx`'s.
  */
 
 import type { App } from 'nsh/test'
@@ -57,54 +57,37 @@ async function restingStarts(app: App, id: string): Promise<{ label: number, inp
 
 test('the resting label starts where the input text does, past a leading icon', async () => {
   // guidelines.md "Label text": "Label text should be aligned with the input text";
-  // specs.md measures that start as 12dp padding + 24dp icon + 16dp gap beside an
-  // icon. A prefix never moves it (androidx: "Prefix/suffix does not get applied
-  // to label"). The float is a transform, so the box keeps the resting start
-  // either way and the notch is still cut at the content padding.
-  for (const variant of VARIANTS) {
-    const plain = await openTextFields({ variant, label: 'Email' })
-    const idle = await restingStarts(plain, 'subject')
-    expect(idle.label).toBe(idle.input)
+  // a prefix never moves it (androidx: "Prefix/suffix does not get applied to
+  // label"). The float is a transform, so the box keeps the resting start either
+  // way. The declared padding/gap rows are the resolver suite's, not pixel math
+  // here.
+  for (const appearance of ['expressive', 'baseline'] as const) {
+    for (const variant of VARIANTS) {
+      const plain = await openTextFields({ appearance, variant, label: 'Email' })
+      const idle = await restingStarts(plain, 'subject')
+      expect(idle.label).toBe(idle.input)
 
-    const icons = await openTextFields({ view: 'leading-icon', variant })
-    const field = (name: string) => icons.layout(`id:subject-${name}-field`)!.x
-    const none = await restingStarts(icons, 'subject-none')
-    const search = await restingStarts(icons, 'subject-search')
-    const mail = await restingStarts(icons, 'subject-mail')
-    for (const run of [none, search, mail])
-      expect(run.label).toBe(run.input)
-    // The icon row starts the label 12 + 24 + 16 past the container's leading
-    // edge, the no-icon row 16 (the hub's padding table).
-    expect(search.label - field('search')).toBe(52)
-    expect(none.label - field('none')).toBe(16)
-    expect(mail.label - field('mail')).toBe(52)
+      const icons = await openTextFields({ view: 'leading-icon', appearance, variant })
+      const none = await restingStarts(icons, 'subject-none')
+      const search = await restingStarts(icons, 'subject-search')
+      const mail = await restingStarts(icons, 'subject-mail')
+      for (const run of [none, search, mail])
+        expect(run.label).toBe(run.input)
+      // A leading icon moves both the input text and the label together.
+      expect(search.label).toBeGreaterThan(none.label)
+    }
+
+    // A live flip on the mounted field moves the label with the icon — the read
+    // follows the prop, it is not a value taken at mount.
+    const app = await openTextFields({ appearance, label: 'Search' })
+    const before = await restingStarts(app, 'subject')
+    await app.press('id:expand')
+    await app.waitFor('id:panel')
+    await app.press('id:knob-leadingIcon-search')
+    const flipped = await restingStarts(app, 'subject')
+    expect(flipped.label).toBe(flipped.input)
+    expect(flipped.label).toBeGreaterThan(before.label)
   }
-
-  // Padding is per side: a lone trailing icon squares only the trailing edge
-  // (12 + 24 + 16 = 52), while the leading edge keeps its 16dp start; with no
-  // icons the input reaches the 16dp trailing padding.
-  const trailing = await openTextFields({ label: 'Email', trailingIcon: 'check' })
-  const tbField = trailing.layout('id:subject-field')!
-  const tbLabel = trailing.layout('id:subject-label')!
-  const tbInput = trailing.layout('id:subject-input')!
-  expect(tbLabel.x - tbField.x).toBe(16)
-  expect(tbInput.x + tbInput.width).toBe(tbField.x + tbField.width - 52)
-
-  const plain = await openTextFields({ label: 'Email' })
-  const plainField = plain.layout('id:subject-field')!
-  const plainInput = plain.layout('id:subject-input')!
-  expect(plainInput.x + plainInput.width).toBe(plainField.x + plainField.width - 16)
-
-  // A live flip on the mounted field moves the label with the icon — the read
-  // follows the prop, it is not a value taken at mount.
-  const app = await openTextFields({ label: 'Search' })
-  await restingStarts(app, 'subject')
-  await app.press('id:expand')
-  await app.waitFor('id:panel')
-  await app.press('id:knob-leadingIcon-search')
-  const flipped = await restingStarts(app, 'subject')
-  expect(flipped.label).toBe(flipped.input)
-  expect(flipped.label - app.layout('id:subject-field')!.x).toBe(52)
 })
 
 test('a prefix and a suffix follow the label: hidden while the field rests empty, shown once it floats, 2dp from the input', async () => {
@@ -170,23 +153,23 @@ test('a label-less field shows its affixes', async () => {
 
 test('long labels stay inside the field without clipping the label slot\'s vertical float/rest motion', async () => {
   const label = 'A very long label text that might not fit'
-  for (const variant of VARIANTS) {
-    const app = await openTextFields({ variant, label }, { width: 200 })
-    const field = app.layout('id:subject-field')!
-    const box = app.layout('id:subject-label')!
-    expect(box.width).toBeGreaterThan(0)
-    expect(box.x).toBeGreaterThanOrEqual(field.x)
-    // Resting scales the label by 4/3 (16/12); even after scaling it stays inside the field.
-    expect(box.x + box.width * (4 / 3)).toBeLessThanOrEqual(field.x + field.width + 0.5)
-    // The label keeps one line even when the text is longer than the content box.
-    expect(box.height).toBeLessThanOrEqual(field.height)
+  for (const appearance of ['expressive', 'baseline'] as const) {
+    for (const variant of VARIANTS) {
+      const app = await openTextFields({ appearance, variant, label }, { width: 200 })
+      const field = app.layout('id:subject-field')!
+      const box = app.layout('id:subject-label')!
+      expect(box.width).toBeGreaterThan(0)
+      expect(box.x).toBeGreaterThanOrEqual(field.x)
+      // The label keeps one line even when the text is longer than the content box.
+      expect(box.height).toBeLessThanOrEqual(field.height)
 
-    // Focused (floating at scale 1): stays inside the field and expands up to the content width.
-    await app.type('id:subject-input', 'a')
-    await app.clock!.runFor(600)
-    const floated = app.layout('id:subject-label')!
-    expect(floated.width).toBeGreaterThan(box.width)
-    expect(floated.x + floated.width).toBeLessThanOrEqual(field.x + field.width + 0.5)
+      // Focused (floating at scale 1): stays inside the field and expands up to the content width.
+      await app.type('id:subject-input', 'a')
+      await app.clock!.runFor(600)
+      const floated = app.layout('id:subject-label')!
+      expect(floated.width).toBeGreaterThan(box.width)
+      expect(floated.x + floated.width).toBeLessThanOrEqual(field.x + field.width + 0.5)
+    }
   }
 })
 

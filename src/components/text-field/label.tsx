@@ -32,14 +32,16 @@ export function TextFieldLabel(props: { model: TextFieldModel }) {
     m.props.leadingIcon !== undefined
       ? m.colors().leadingIconSize
       : undefined,
+    m.iconTextGap(),
   )
-  // Floating, the outlined label returns to the content padding, where the notch is cut (androidx
-  // Cutout: `endX = leftPadding`, over the icon's edge in the design page's outlined table); the
-  // filled label keeps its start, aligned with the input text past the icon (androidx Inside:
-  // `labelEndX` keeps `leftIconWidth`) — only its height changes.
-  const floatX = () => m.outlined()
-    ? -restOffset()
-    : 0
+  // Floating, an ATTACHED outlined label returns to the content padding, where the notch is cut
+  // (androidx Cutout: `endX = leftPadding`, over the icon's edge in the design page's outlined
+  // table); an INSIDE label (every filled field, and both variants on the Expressive appearance)
+  // keeps its start, aligned with the input text past the icon (androidx Inside: `labelEndX` keeps
+  // `leftIconWidth`) — only its height changes.
+  const floatX = () => m.labelInside()
+    ? 0
+    : -restOffset()
   // While resting, the inner box scales up by `labelSize / labelPopulatedSize` (4/3), so its
   // unscaled max width is the inverse ratio (`75%`) — painted width stays within the content box
   // and `<Text>` ellipsizes cleanly without clipping the vertical float/rest `translateY` motion.

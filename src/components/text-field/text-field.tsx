@@ -11,13 +11,13 @@
  * - .agents/skills/material-implementation/source/androidx-material3/internal/TextFieldImpl.kt
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {Filled,Outlined}TextFieldTokens.kt
+ * - .agents/skills/material-design/tokens/data/text-fields.json (the Expressive set, the default)
  */
 
 import type { TextFieldProps } from './types'
 
 import { announce, effect, View } from 'nsh'
 import { springPresetFrom, springTo } from '../../foundation/motion'
-import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { useTextFieldTokens } from './data'
 import { TextFieldIndicator } from './indicator'
@@ -82,7 +82,8 @@ export function TextField(props: TextFieldProps) {
           {
             position: 'relative',
             minHeight: model.containerHeight(),
-            // The hub's padding table applies per side: 12dp beside an icon, else 16dp.
+            // The baseline hub table applies per side: 12dp beside an icon, else 16dp; the
+            // Expressive set pads 16dp throughout (`padding.horizontal`).
             paddingLeft: model.hPaddingLeading(),
             paddingRight: model.hPaddingTrailing(),
             paddingTop: model.verticalPadding(),
@@ -98,27 +99,24 @@ export function TextField(props: TextFieldProps) {
             // constraints; a CSS `minWidth` does not (it overflows a narrower parent — the kit's
             // 256pt text knob, a 320pt stage), so the field takes its parent's width instead.
             ...model.corners(),
-            backgroundColor: model.colors().container ?? undefined,
+            // The fill with the active state layer (hover or focus) pre-blended: the resolver
+            // tracks `hovered`/`focused`, so the resting style follows the interaction and
+            // `transitionProperty` animates it.
+            backgroundColor: model.containerBackground(),
             transitionProperty: 'backgroundColor',
             ...model.transition(),
+            // The field box is no focus stop (the <Input> inside is), so the Expressive focus
+            // indicator follows the `focused` signal here rather than `focusVisibleStyle`.
+            ...model.focusIndicatorStyle(),
           },
         ]}
-        hoverStyle={
-          // The filled hover layer is a flat pre-blend on the container; outlined has no such rows.
-          !model.outlined() && model.colors().container != null && model.colors().stateLayer != null
-            ? {
-                backgroundColor: stateLayerBackground(
-                  model.colors().container!,
-                  model.colors().stateLayer!,
-                  model.colors().stateLayerOpacity,
-                ),
-              }
-            : undefined
-        }
       >
         {model.outlined()
           ? <TextFieldOutline model={model} />
-          : <TextFieldIndicator model={model} />}
+          : model.expressive()
+            // overview.md §M3 Expressive update: "Removed active indicator".
+            ? null
+            : <TextFieldIndicator model={model} />}
         {props.label != null
           ? <TextFieldLabel model={model} />
           : null}

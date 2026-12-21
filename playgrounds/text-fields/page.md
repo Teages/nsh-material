@@ -1,9 +1,16 @@
 Text fields let people enter text into a UI.
 
-`variant` picks the outlined border or the filled container with its bottom
-indicator; both share the floating label, the leading and trailing icon
-slots, the prefix and suffix, and the supporting row — `supportingText` plus
-the `maxChars` counter.
+`appearance` picks the M3 Expressive field (default: `md.comp.textFields.*` —
+a 12dp rounded container with no active indicator, the label floating inside
+both variants, an inset 3dp focus indicator, label-small floating labels and
+supporting text) or the M3 baseline (`md.comp.filledTextField.*` /
+`md.comp.outlinedTextField.*`: 4dp corners, the filled underline, the label on
+the outlined border). `variant` picks the outlined border or the filled
+container with its bottom indicator; both share the floating label, the leading
+and trailing icon slots, the prefix and suffix, and the supporting row —
+`supportingText` plus the `maxChars` counter. Supporting text is read as the
+input's description by screen readers, and `autoComplete`/`ios` are forwarded to
+the input for autofill.
 
 ## States
 

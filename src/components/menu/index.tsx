@@ -24,10 +24,12 @@
  */
 
 export { AutocompleteField } from './autocomplete'
+export type { AutocompleteFieldTokensProps, AutocompleteFieldWithTokensProps } from './autocomplete'
 export { menuFocusIndicator, menuItemColors } from './colors'
 export { expressiveMenuItemColors } from './colors-expressive'
 export { MenuDivider } from './divider'
 export { ExposedDropdown } from './exposed-dropdown'
+export type { ExposedDropdownTokensProps, ExposedDropdownWithTokensProps } from './exposed-dropdown'
 export { MenuGap } from './gap'
 export { menuMaxHeight } from './geometry'
 export { MenuItem } from './item'
@@ -36,6 +38,7 @@ export { MultiAutocompleteField } from './multi-autocomplete'
 export { filterMenuOptions } from './options'
 export { MenuSectionLabel } from './section-label'
 export * from './tokens'
+export * from './tokens-autocomplete'
 export type {
   AutocompleteFieldProps,
   ExposedDropdownProps,

@@ -31,16 +31,24 @@ export function TextFieldOutline(props: { model: TextFieldModel }) {
         bottom: 0,
       }}
       draw={(cx, { width, height }) => {
-        const bc = m.borderColors()
-        const sw = bc.outlineWidth
+        const stroke = m.outlineStroke()
+        const sw = stroke.width
         const inset = sw / 2
         const corners = connectedCornerRadii(
           m.props.connected,
           Math.max(0, m.radius() - inset),
         )
         // The full-open gap; the sweep animates gapEnd. The gap is cut at the leading content
-        // padding, where the floated label returns.
-        const { gapStart, gapEnd } = notchGeometry(m.hPaddingLeading(), m.labelWidth(), 1, width)
+        // padding, where the floated label returns. An inside label (the Expressive field, every
+        // filled field) never leaves the border, so its progress stays 0 and the path is whole.
+        const { gapStart, gapEnd } = notchGeometry(
+          m.hPaddingLeading(),
+          m.labelWidth(),
+          m.labelInside()
+            ? 0
+            : 1,
+          width,
+        )
         const sweepEnd = m.t.interpolate({
           inputRange: [0, 1],
           outputRange: [gapStart, gapEnd],
@@ -54,7 +62,7 @@ export function TextFieldOutline(props: { model: TextFieldModel }) {
           sweepEnd,
           leftEdge: seamEdges(m.props.connected).left,
         })
-        cx.strokeStyle = bc.outline ?? 'transparent'
+        cx.strokeStyle = stroke.color ?? 'transparent'
         cx.lineWidth = sw
         cx.stroke()
       }}

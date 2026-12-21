@@ -13,22 +13,23 @@
 import type { TextFieldModel } from './model'
 
 import { Text, View } from 'nsh'
-import { COUNTER_GAP, SUPPORTING_H_PADDING, SUPPORTING_TOP_PADDING } from './layout'
 
 export function TextFieldSupporting(props: { model: TextFieldModel }) {
   const m = props.model
   // Helper text and counter share the supporting-text rows, so in error the whole row reads
-  // error (androidx themes the counter with the supporting colour too).
+  // error (androidx themes the counter with the supporting colour too). The helper text's node is
+  // what the input names as its description (`describedBy`): the counter has its own label and
+  // describes nothing.
   return (
     <View
       style={{
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        columnGap: COUNTER_GAP,
-        marginTop: SUPPORTING_TOP_PADDING,
-        paddingLeft: SUPPORTING_H_PADDING,
-        paddingRight: SUPPORTING_H_PADDING,
+        columnGap: m.supportingCounterGap(),
+        marginTop: m.supportingTopPadding(),
+        paddingLeft: m.supportingHPadding(),
+        paddingRight: m.supportingHPadding(),
       }}
     >
       {m.props.supportingText != null
@@ -37,6 +38,10 @@ export function TextFieldSupporting(props: { model: TextFieldModel }) {
               // In error this Text IS the error message, so it carries the alert role.
               role={m.props.error === true
                 ? 'alert'
+                : undefined}
+              ref={node => m.describedByNode.set(node)}
+              testID={m.props.testID != null
+                ? `${m.props.testID}-supporting`
                 : undefined}
               style={[
                 m.colors().supportingType,

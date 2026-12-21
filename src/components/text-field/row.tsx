@@ -17,7 +17,7 @@ import { Text, View } from 'nsh'
 import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
 import { ErrorIcon } from './error-icon'
 import { TextFieldInput } from './input'
-import { AFFIX_TEXT_GAP, ICON_TEXT_GAP } from './layout'
+import { AFFIX_TEXT_GAP } from './layout'
 
 /** A translateY step for a slot the placement moves; undefined where it does not (no transform at all). */
 function lift(px: number): { transform: Array<{ translateY: number }> } | undefined {
@@ -110,13 +110,14 @@ export function TextFieldRow(props: { model: TextFieldModel }) {
   })
   // The prefix, the input and the suffix travel together as the text group: androidx pads each
   // affix by `PrefixSuffixTextPadding` (2dp) against the text and moves the three as one under a
-  // label (a filled field's text follows the label's float). The icons do not move with them.
+  // label (a filled field's text follows the label's float). The icons do not move with them; the
+  // icon-text gap is the field's own row (16dp on both appearances).
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        columnGap: ICON_TEXT_GAP,
+        columnGap: m.iconTextGap(),
       }}
     >
       <TextFieldIconSlot model={m} side="leading" />

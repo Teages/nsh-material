@@ -1,5 +1,6 @@
 /**
- * TextField's filled active-indicator layer: the bottom underline that thickens on focus.
+ * TextField's filled active-indicator layer: the bottom underline that thickens on focus. The
+ * `appearance: "baseline"` filled field's layer only — the Expressive field has no indicator.
  *
  * References:
  * - .agents/skills/material-design/references/components/text-fields/{specs,guidelines}.md
@@ -18,6 +19,9 @@ export function TextFieldIndicator(props: { model: TextFieldModel }) {
   // thickening (androidx rule). Bottom-anchored, so a height change moves no layout.
   return (
     <View
+      testID={m.props.testID != null
+        ? `${m.props.testID}-indicator`
+        : undefined}
       style={{
         pointerEvents: 'none',
         position: 'absolute',

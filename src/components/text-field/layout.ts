@@ -10,6 +10,7 @@
 
 import type { AnimatedNode, CanvasRenderingContext2D, ViewStyle } from 'nsh'
 import type { BaseTheme } from '../../foundation/token/material-theme'
+import type { TextFieldFocusIndicator } from './colors'
 import type { CornerRadii } from './geometry'
 import type { TextFieldVariant } from './types'
 
@@ -50,12 +51,13 @@ export function trailingPadding(hasTrailing: boolean): number {
  * resting label starts there too — guidelines.md "Label text": label text is aligned with the
  * input text — while the floated label returns to the content padding, where the notch is cut. A
  * prefix never moves the label (androidx: "Prefix/suffix does not get applied to label"): hidden
- * while the field rests empty, it would only leave a gap.
+ * while the field rests empty, it would only leave a gap. `gap` is the field's icon-text gap
+ * (the baseline table's 16dp; the Expressive set's `gap.horizontal`).
  */
-export function inputTextStart(leadingIconWidth: number | undefined): number {
+export function inputTextStart(leadingIconWidth: number | undefined, gap: number = ICON_TEXT_GAP): number {
   return leadingIconWidth === undefined
     ? 0
-    : leadingIconWidth + ICON_TEXT_GAP
+    : leadingIconWidth + gap
 }
 
 /** The label slot and the box it rests in. */
@@ -147,6 +149,20 @@ export function textFieldFocusRing(md: BaseTheme): ViewStyle {
     outlineWidth: thickness,
     outlineColor: md.sys.color.secondary(),
     outlineOffset: offset,
+    outlineStyle: 'solid',
+  }
+}
+
+/**
+ * The M3 Expressive field's focus indicator as a container outline: the resolved
+ * `focused.indicator.*` rows (3dp primary, the inner offset) drawn by the field box itself, which
+ * is no focus stop — the Input inside is — so the model's `focused` signal switches it.
+ */
+export function focusIndicatorStyle(indicator: TextFieldFocusIndicator): ViewStyle {
+  return {
+    outlineWidth: indicator.width,
+    outlineColor: indicator.color,
+    outlineOffset: indicator.offset,
     outlineStyle: 'solid',
   }
 }

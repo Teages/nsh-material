@@ -42,6 +42,7 @@ export const playground = definePlayground(entry, {
   knobs: {
     component: choice(['text', 'secure', 'connected'], 'text'),
     variant: choice(['outlined', 'filled'], 'outlined'),
+    appearance: choice(['expressive', 'baseline'], 'expressive'),
     label: text('Label'),
     value: text('', { remount: true }),
     placeholder: text(''),
@@ -72,6 +73,7 @@ export const playground = definePlayground(entry, {
           {() => (
             <TextField
               variant={props.variant}
+              appearance={props.appearance}
               label={props.label === ''
                 ? undefined
                 : props.label}
@@ -120,6 +122,7 @@ export const playground = definePlayground(entry, {
           {() => (
             <SecureTextField
               variant={props.variant}
+              appearance={props.appearance}
               label={props.label === ''
                 ? undefined
                 : props.label}
@@ -157,6 +160,7 @@ export const playground = definePlayground(entry, {
             <ConnectedTextFields
               fields={CONNECTED_FIELDS[props.fields].map((field, index) => ({
                 ...field,
+                appearance: props.appearance,
                 accessibilityLabel: field.label,
                 value: index === 0
                   ? first()
