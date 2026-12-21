@@ -53,12 +53,21 @@ export function iconButtonSize(
   return { row: s, width: s.icon.size() + spaces.leadingSpace() + spaces.trailingSpace() }
 }
 
-/** The icon button's resting corner: the toggle's row when `selected` is passed, else the row's. */
+/**
+ * The icon button's resting corner: the toggle's row when selected, else the size row's. `shape`
+ * picks the round or square column; a toggle inverts the resting silhouette (round → square,
+ * square → round) through the selected rows. The pressed corner is shared by both shapes
+ * (`pressed.container.shape`).
+ */
 export function iconButtonRestCorner(
   row: ComponentTokenTree<IconButtonSizeContract>,
   selected: boolean | undefined,
+  shape: ButtonShape = 'round',
 ): number {
-  return selected
-    ? row.selected.container.shape.round()
-    : row.container.shape.round()
+  const set = selected === true
+    ? row.selected
+    : row
+  return shape === 'square'
+    ? set.container.shape.square()
+    : set.container.shape.round()
 }

@@ -40,7 +40,8 @@ import type { ComponentTokenTree } from '../../../src/foundation/token/component
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, extendRef, extendSys, lightSys, materialRef } from '../../../src'
 import { buttonFocusIndicator, iconButtonColors, textActionThemeOverrides, TOGGLE_SELECTED_STROKE_WIDTH, toggleIconState } from '../../../src/components/button'
-import { ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
+import { iconButtonRestCorner } from '../../../src/components/button/data'
+import { ICON_BUTTON_SIZE_TOKENS, ICON_BUTTON_TOKENS } from '../../../src/components/button/icon-button-tokens'
 import {
   BUTTON_SIZES,
   BUTTON_TOKENS,
@@ -534,6 +535,77 @@ test('icon button sizes: the five hub size sets ride the Button scale names', ()
   expect(t.medium.icon.size()).toBe(24)
   expect(t.large.icon.size()).toBe(32)
   expect(t.xlarge.icon.size()).toBe(40)
+})
+
+test('icon button shapes: square reads the square rows per size, toggles invert, pressed stays shared', () => {
+  const t = componentTokenTree(ICON_BUTTON_TOKENS, BASE, 'iconButton')
+  // hub specs.md Button corner radius: round full; square 12/12/16/28/28;
+  // pressed 8/8/12/16/16 (both resting shapes share the pressed row).
+  const rows: Array<[
+    keyof typeof ICON_BUTTON_SIZE_TOKENS,
+    { restRound: number, restSquare: number, selectedRound: number, selectedSquare: number, pressed: number },
+  ]> = [
+    [
+      'xs',
+      {
+        restRound: 16,
+        restSquare: 12,
+        selectedRound: 12,
+        selectedSquare: 16,
+        pressed: 8,
+      },
+    ],
+    [
+      'sm',
+      {
+        restRound: 20,
+        restSquare: 12,
+        selectedRound: 12,
+        selectedSquare: 20,
+        pressed: 8,
+      },
+    ],
+    [
+      'md',
+      {
+        restRound: 28,
+        restSquare: 16,
+        selectedRound: 16,
+        selectedSquare: 28,
+        pressed: 12,
+      },
+    ],
+    [
+      'lg',
+      {
+        restRound: 48,
+        restSquare: 28,
+        selectedRound: 28,
+        selectedSquare: 48,
+        pressed: 16,
+      },
+    ],
+    [
+      'xl',
+      {
+        restRound: 68,
+        restSquare: 28,
+        selectedRound: 28,
+        selectedSquare: 68,
+        pressed: 16,
+      },
+    ],
+  ]
+  for (const [size, expected] of rows) {
+    const row = t[ICON_BUTTON_SIZE_TOKENS[size]]
+    expect(iconButtonRestCorner(row, undefined, 'round')).toBe(expected.restRound)
+    expect(iconButtonRestCorner(row, undefined, 'square')).toBe(expected.restSquare)
+    expect(iconButtonRestCorner(row, false, 'round')).toBe(expected.restRound)
+    expect(iconButtonRestCorner(row, false, 'square')).toBe(expected.restSquare)
+    expect(iconButtonRestCorner(row, true, 'round')).toBe(expected.selectedRound)
+    expect(iconButtonRestCorner(row, true, 'square')).toBe(expected.selectedSquare)
+    expect(row.pressed.container.shape()).toBe(expected.pressed)
+  }
 })
 
 test('icon button widths: container width = icon + the width config\'s per-side spaces', () => {

@@ -47,6 +47,7 @@ export function IconButton(props: IconButtonProps) {
   const md = useMaterialTheme()
 
   const geo = computed(() => iconButtonSize(ICON_BUTTON_SIZE_TOKENS[props.size ?? 'sm'], props.width, tokens))
+  const shape = () => props.shape ?? 'round'
   // The control's own keyboard focus (the neutral wrapper cannot carry it).
   const tooltipFocused = signal(false)
   const state = createInteractionState()
@@ -75,7 +76,7 @@ export function IconButton(props: IconButtonProps) {
   const faceStyle = () => iconButtonFaceStyle({
     width: geo().width,
     height: geo().row.container.height(),
-    corner: iconButtonRestCorner(geo().row, props.selected),
+    corner: iconButtonRestCorner(geo().row, props.selected, shape()),
     outlineWidth: geo().row.outlined.outline.width(),
     borderColor: colors().outline ?? undefined,
     container: colors().container,
@@ -88,7 +89,7 @@ export function IconButton(props: IconButtonProps) {
   const contentStyle = () => iconButtonContentStyle({
     corner: state.pressed()
       ? geo().row.pressed.container.shape()
-      : iconButtonRestCorner(geo().row, props.selected),
+      : iconButtonRestCorner(geo().row, props.selected, shape()),
     spring: geo().row.pressed.container.cornerSize.motion.spring(),
     standard: bezierFrom(md, 'standard'),
     android: IS_ANDROID,

@@ -15,6 +15,7 @@ export const entry = {
   knobs: [
     'variant',
     'size',
+    'shape',
     'width',
     'icon',
     'selected',
@@ -37,6 +38,13 @@ export const entry = {
       description: 'XS (32), S (40), M (56), L (96) and XL (136).',
       source: 'spec',
       knob: 'size',
+    },
+    {
+      id: 'shape',
+      title: 'Shapes',
+      description: 'The round and square silhouettes across sizes.',
+      source: 'spec',
+      knob: 'shape',
     },
     {
       id: 'width',

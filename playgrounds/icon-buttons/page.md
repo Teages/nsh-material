@@ -3,6 +3,8 @@ the component-owned `tinted`, which has no hub or AndroidX token set of its own.
 
 Sizes are XS (32dp), S (40dp, the default), M (56dp), L (96dp) and XL (136dp).
 Below 48dp the press target grows to the minimum around the visual container.
+The round silhouette is the default; `shape="square"` uses the per-size square corner
+(12 / 12 / 16 / 28 / 28dp) and shares the pressed corner with round.
 
 The width configuration is the container's horizontal padding around the icon:
 narrow, uniform (the default) and wide.
