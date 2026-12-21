@@ -40,18 +40,26 @@ export function TextFieldLabel(props: { model: TextFieldModel }) {
   const floatX = () => m.outlined()
     ? -restOffset()
     : 0
+  // While resting, the inner box scales up by `labelSize / labelPopulatedSize` (4/3), so its
+  // unscaled max width is the inverse ratio (`75%`) — painted width stays within the content box
+  // and `<Text>` ellipsizes cleanly without clipping the vertical float/rest `translateY` motion.
+  const maxLabelWidth = (): `${number}%` => m.floating()
+    ? '100%'
+    : `${(m.colors().labelPopulatedSize / m.colors().labelSize) * 100}%`
 
   // The label stays in the tree so it can animate both ways; it must not take presses, and
-  // transform-origin top left anchors its leading edge while floating. The slot takes the full
-  // content width and clips there (the idle label scales to 4/3, and a long label must never paint
-  // past the field's padding); its padding keeps the resting start. The inner box still hugs short
-  // text so the notch measures the label, not the content width.
+  // transform-origin top left anchors its leading edge while floating. The outer slot must NOT
+  // set `overflow: hidden` — the inner box translates vertically out of the 16dp slot both when
+  // resting (down into the field) and when floating onto the outlined top border.
   return (
     <View
       // The Input already carries the label as its name; exposing this Text made screen
       // readers stop on the label and then on the field with the same words.
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      testID={m.props.testID != null
+        ? `${m.props.testID}-label-slot`
+        : undefined}
       style={{
         pointerEvents: 'none',
         zIndex: 1,
@@ -59,7 +67,6 @@ export function TextFieldLabel(props: { model: TextFieldModel }) {
         height: m.colors().labelPopulatedLineHeight,
         paddingLeft: restOffset(),
         flexDirection: 'row',
-        overflow: 'hidden',
       }}
     >
       <View
@@ -69,6 +76,7 @@ export function TextFieldLabel(props: { model: TextFieldModel }) {
         style={{
           flexShrink: 1,
           minWidth: 0,
+          maxWidth: maxLabelWidth(),
           height: m.colors().labelPopulatedLineHeight,
           opacity: 1,
           transformOrigin: 'top left',

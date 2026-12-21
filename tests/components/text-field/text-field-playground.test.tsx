@@ -168,7 +168,7 @@ test('a label-less field shows its affixes', async () => {
   expect(app.viewStyle('id:subject-prefix')!.opacity).toBe(1)
 })
 
-test('long labels stay inside the field: the label box shrinks to the content width', async () => {
+test('long labels stay inside the field without clipping the label slot\'s vertical float/rest motion', async () => {
   const label = 'A very long label text that might not fit'
   for (const variant of VARIANTS) {
     const app = await openTextFields({ variant, label }, { width: 200 })
@@ -176,9 +176,17 @@ test('long labels stay inside the field: the label box shrinks to the content wi
     const box = app.layout('id:subject-label')!
     expect(box.width).toBeGreaterThan(0)
     expect(box.x).toBeGreaterThanOrEqual(field.x)
-    expect(box.x + box.width).toBeLessThanOrEqual(field.x + field.width)
+    // Resting scales the label by 4/3 (16/12); even after scaling it stays inside the field.
+    expect(box.x + box.width * (4 / 3)).toBeLessThanOrEqual(field.x + field.width + 0.5)
     // The label keeps one line even when the text is longer than the content box.
     expect(box.height).toBeLessThanOrEqual(field.height)
+
+    // Focused (floating at scale 1): stays inside the field and expands up to the content width.
+    await app.type('id:subject-input', 'a')
+    await app.clock!.runFor(600)
+    const floated = app.layout('id:subject-label')!
+    expect(floated.width).toBeGreaterThan(box.width)
+    expect(floated.x + floated.width).toBeLessThanOrEqual(field.x + field.width + 0.5)
   }
 })
 
