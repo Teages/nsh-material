@@ -103,22 +103,23 @@ export interface FabCanvasFaceStyleInput extends FabSurfaceTransition {
   corner: number
   /** `container.color`, or `transparent` while the cookie's bites must not be painted. */
   background: string
-  /** `container.elevation`, re-tinted with `container.shadowColor` (`./colors`' `rowShadow`). */
-  shadow: { boxShadow?: string }
 }
 
 export function fabCanvasFaceStyle(input: FabCanvasFaceStyleInput): ViewStyle {
   return {
     height: input.height,
     width: input.width,
-    // The resting silhouette is a circle, and the shadow follows that box.
+    // The focus ring still outlines the resting circular box.
     borderRadius: input.corner,
     backgroundColor: input.background,
-    ...input.shadow,
+    // The elevation shadow is drawn by the oversized canvas along the morphed
+    // path; a View boxShadow would cast the circular box behind the cookie.
+    // It snaps with the interaction state (there is no CSS box-shadow transition).
+    boxShadow: 'none',
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
-    transitionProperty: 'backgroundColor, boxShadow',
+    transitionProperty: 'backgroundColor',
     ...springTransition(input.spring, input.standard),
     ...noTransitionWhenReduced(),
   }

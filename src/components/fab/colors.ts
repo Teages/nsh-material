@@ -181,6 +181,103 @@ export function rowShadow(row: ElevationRow, shadowColor: string): { boxShadow?:
     : { boxShadow: shadow }
 }
 
+/** One parsed `box-shadow` layer (a canvas draws it through its shadow properties). */
+export interface FabShadowLayer {
+  offsetX: number
+  offsetY: number
+  blur: number
+  /** Canvas has no spread; callers inflate the path by this amount. */
+  spread: number
+  /** The layer's rgba/hex colour, alpha included. */
+  color: string
+}
+
+/** Splits a CSS shadow list on top-level commas (rgba(...) commas stay inside the colour). */
+function splitShadowLayers(value: string): string[] {
+  const out: string[] = []
+  let start = 0
+  let depth = 0
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i]
+    if (char === '(') {
+      depth++
+    }
+    else if (char === ')') {
+      depth = Math.max(0, depth - 1)
+    }
+    else if (char === ',' && depth === 0) {
+      out.push(value.slice(start, i))
+      start = i + 1
+    }
+  }
+  out.push(value.slice(start))
+  return out.map(layer => layer.trim()).filter(layer => layer.length > 0)
+}
+
+/** Whitespace tokenizer that keeps parenthesized colour arguments together. */
+function shadowLayerTokens(layer: string): string[] {
+  const out: string[] = []
+  let current = ''
+  let depth = 0
+  for (const char of layer) {
+    if (char === '(') {
+      depth++
+    }
+    else if (char === ')') {
+      depth = Math.max(0, depth - 1)
+    }
+    if (/\s/.test(char) && depth === 0) {
+      if (current.length > 0) {
+        out.push(current)
+        current = ''
+      }
+    }
+    else {
+      current += char
+    }
+  }
+  if (current.length > 0)
+    out.push(current)
+  return out
+}
+
+/** Parses an optional-px length token as a number, or null when it is not one. */
+function shadowLength(token: string): number | null {
+  const value = Number(token.endsWith('px')
+    ? token.slice(0, -2)
+    : token)
+  return Number.isFinite(value)
+    ? value
+    : null
+}
+
+/**
+ * Parses the sys elevation `boxShadow` strings into layers (`x y blur [spread] colour`).
+ * `null`/empty boxes have no layers; an unparseable layer is dropped.
+ */
+export function parseShadowLayers(boxShadow: string | null): FabShadowLayer[] {
+  if (boxShadow === null)
+    return []
+  const out: FabShadowLayer[] = []
+  for (const layer of splitShadowLayers(boxShadow)) {
+    const tokens = shadowLayerTokens(layer)
+    if (tokens.length < 4 || tokens.length > 5)
+      continue
+    const geometry = tokens.slice(0, -1).map(shadowLength)
+    if (geometry.includes(null))
+      continue
+    const [offsetX, offsetY, blur, spread] = geometry as number[]
+    out.push({
+      offsetX,
+      offsetY,
+      blur,
+      spread: spread ?? 0,
+      color: tokens[tokens.length - 1],
+    })
+  }
+  return out
+}
+
 /** The flat composite of the state layer over the container color (all FAB colorways are opaque). */
 export function layerBackground(container: string, stateLayer: string, alpha: number): string {
   return blend(container, stateLayer, alpha)

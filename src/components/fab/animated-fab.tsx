@@ -18,7 +18,7 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { AnimatedFabCanvas } from './animated-fab-canvas'
 import { createAnimatedFabModel } from './animated-fab-model'
-import { fabSysFocusRing, rowShadow } from './colors'
+import { fabSysFocusRing } from './colors'
 import { createFabCanvasGesture } from './gesture'
 import { renderIconSlot } from './icon-slot'
 import { fabCanvasFaceStyle } from './layout'
@@ -68,7 +68,6 @@ export function AnimatedFab(props: AnimatedFabProps) {
           width: model.size().width,
           corner: cornerRadiusFrom(md, 'full', model.size().height),
           background: model.shapeBackground(model.colors().container.color()),
-          shadow: rowShadow(model.colors().container.elevation(), model.colors().container.shadowColor()),
           spring: springFrom(md, 'fastEffects'),
           standard: bezierFrom(md, 'standard'),
         }),
@@ -77,18 +76,20 @@ export function AnimatedFab(props: AnimatedFabProps) {
       ]}
       hoverStyle={{
         backgroundColor: model.shapeBackground(model.layer('hovered')),
-        ...rowShadow(model.colors().hovered.container.elevation(), model.colors().container.shadowColor()),
+        // The canvas draws every state's elevation along the silhouette; the
+        // View boxShadow stays off in every state.
+        boxShadow: 'none',
       }}
-      // The layer, its elevation and the 3dp secondary ring all follow `focus-visible:`:
-      // the focus a press leaves behind draws none of them.
+      // The layer and the 3dp secondary ring all follow `focus-visible:`:
+      // the focus a press leaves behind draws neither.
       focusVisibleStyle={{
         backgroundColor: model.shapeBackground(model.layer('focused')),
-        ...rowShadow(model.colors().focused.container.elevation(), model.colors().container.shadowColor()),
+        boxShadow: 'none',
         ...fabSysFocusRing(md),
       }}
       activeStyle={{
         backgroundColor: model.shapeBackground(model.layer('pressed')),
-        ...rowShadow(model.colors().pressed.container.elevation(), model.colors().container.shadowColor()),
+        boxShadow: 'none',
       }}
       disabledStyle={{
         backgroundColor: model.shapeBackground(model.colors().disabledContainer()),

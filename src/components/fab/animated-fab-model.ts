@@ -14,7 +14,7 @@ import type { FabSpecTokenContract } from './tokens-contracts'
 import type { AnimatedFabProps } from './types'
 
 import { computed, createAnimatedValue } from 'nsh'
-import { fabColorSources, layerBackground } from './colors'
+import { fabColorSources, layerBackground, parseShadowLayers, rowShadow } from './colors'
 import { createFabInteraction } from './interaction'
 
 export function createAnimatedFabModel(
@@ -53,6 +53,22 @@ export function createAnimatedFabModel(
       : colors()[current].icon.color()
   }
   /**
+   * The CURRENT interaction state's elevation row as parsed canvas shadow
+   * layers (re-tinted with the set's shadow colour); disabled draws none.
+   */
+  const shadowLayers = () => {
+    if (props.disabled)
+      return []
+    const rows = colors()
+    const current = state()
+    const elevation = current === 'rest'
+      ? rows.container.elevation()
+      : rows[current].container.elevation()
+    return parseShadowLayers(
+      rowShadow(elevation, rows.container.shadowColor()).boxShadow ?? null,
+    )
+  }
+  /**
    * Circle rests on an opaque circular background so the elevation reads like the
    * other FABs; the cookie keeps the view transparent, or the bites get painted.
    */
@@ -82,6 +98,7 @@ export function createAnimatedFabModel(
     morph,
     colors,
     layer,
+    shadowLayers,
     fillColor,
     contentColor,
     shapeBackground,
