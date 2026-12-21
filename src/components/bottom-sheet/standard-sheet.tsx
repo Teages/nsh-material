@@ -12,7 +12,7 @@
 import type { SheetBottomTokenContract } from './tokens'
 import type { BottomSheetProps } from './types'
 
-import { Scroll, View } from 'nsh'
+import { Scroll, View, windowSize } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { sheetContainerSurface } from './data'
@@ -23,6 +23,7 @@ import {
   sheetBodyBox,
   sheetContentInsets,
   sheetDockBox,
+  sheetDockMaxHeight,
   sheetPinnedBox,
 } from './layout'
 import { BOTTOM_SHEET_TOKENS } from './tokens'
@@ -62,9 +63,12 @@ export function StandardSheet(props: BottomSheetProps) {
       onTouchCancel={gesture.touchEnd}
       style={[
         {
-          ...sheetDockBox(model.anchored()
-            ? model.shownHeight()
-            : undefined),
+          ...sheetDockBox(
+            model.anchored()
+              ? model.shownHeight()
+              : undefined,
+            sheetDockMaxHeight(windowSize().height),
+          ),
           ...sheetContainerSurface(md, tokens, tokens.docked.standard.container.elevation()),
           ...sheetContentInsets(),
         },

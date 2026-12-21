@@ -21,6 +21,8 @@ import type { App, ViewLayout } from 'nsh/test'
 import { expect, open, test } from 'nsh/test'
 
 const FIXTURE = '../../fixtures/bottom-sheet-layout.tsx'
+/** The standard dock's shrink-wrapped context (the knob-view layout). */
+const SHRINKWRAP_FIXTURE = '../../fixtures/bottom-sheet-shrinkwrap.tsx'
 /** The headless window (`open`'s default): its height is the cap's and the dock's reference. */
 const WINDOW_HEIGHT = 844
 /** The handle's block: the 32×4 pill inside its 22/22 wrapper. */
@@ -181,6 +183,21 @@ test('scrollable={false}: the body is a plain view — no scroll view holds the 
   // Nor does any scroll view HOLD the content: the last row, past the body's box, is not on
   // screen at all (in a scrolling body it would be, clipped, within the scroll's reach).
   expect(app.layout('id:plain-last')).toBeNull()
+})
+
+test('standard dock: in a shrink-wrapped parent the anchored heights stay the requested points', async () => {
+  const app = await open(SHRINKWRAP_FIXTURE, { clock: {} })
+  // A percentage maxHeight resolved against the dock's own box used to fold
+  // 104 -> 83 and 56 -> 45; the anchored frame must be the exact height asked.
+  const tall = frame(app, 'sd-shrinkwrap')
+  expect(tall.height).toBe(104)
+  expect(frame(app, 'sd-shrinkwrap-handle').height).toBe(HANDLE_BLOCK)
+  expect(frame(app, 'sd-shrinkwrap-short').height).toBe(PEEK)
+  expect(frame(app, 'sd-shrinkwrap-short-handle').height).toBe(HANDLE_BLOCK)
+  // The handle press expands to the whole natural height: handle + three rows.
+  await app.press('label:Shrink-wrapped dock handle')
+  await app.waitUntil(() => frame(app, 'sd-shrinkwrap').height > 104)
+  expect(frame(app, 'sd-shrinkwrap').height).toBe(HANDLE_BLOCK + ROW_HEIGHT * 3)
 })
 
 test('standard dock: the pinned slots count toward the expanded height, and a fixed body never scrolls', async () => {

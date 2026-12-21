@@ -18,6 +18,8 @@ export const SHEET_MIN_PARK = 400
 export const SHEET_MAX_WIDTH = 640
 /** House cap: the hub caps the INITIAL position only; no detent machinery. A caller's `maxHeight` replaces it. */
 export const SHEET_MAX_HEIGHT = '80%'
+/** The house cap as a fraction of the window, for frames with no definite parent height. */
+export const SHEET_MAX_HEIGHT_FRACTION = 0.8
 /** House continuity: the legacy 16dp content inset (androidx pads nothing). */
 const CONTENT_PADDING_H = 16
 /** The measurements row: 22dp above and below the 32×4 handle. */
@@ -51,8 +53,13 @@ export function sheetDragHandleBox(): ViewStyle {
   }
 }
 
+/** The house cap in points for an inline dock (a percentage would resolve against its own box). */
+export function sheetDockMaxHeight(windowHeight: number): number {
+  return Math.round(windowHeight * SHEET_MAX_HEIGHT_FRACTION)
+}
+
 /** The standard dock's frame: full width up to 640dp, centered; a `height` makes it an anchored frame. */
-export function sheetDockBox(height?: number): ViewStyle {
+export function sheetDockBox(height?: number, maxHeight?: number): ViewStyle {
   const box: ViewStyle = {
     flexDirection: 'column',
     width: '100%',
@@ -65,7 +72,9 @@ export function sheetDockBox(height?: number): ViewStyle {
     ...box,
     // Both anchors are an explicit height, so the frame changes in the same turn.
     height,
-    maxHeight: SHEET_MAX_HEIGHT,
+    ...(maxHeight === undefined
+      ? {}
+      : { maxHeight }),
     overflow: 'hidden',
   }
 }

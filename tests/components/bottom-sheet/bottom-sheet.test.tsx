@@ -319,25 +319,28 @@ test('standard dock anchors: peekHeight gives collapsed/expanded, the handle pre
   // Initially COLLAPSED (androidx BottomSheetScaffold's PartiallyExpanded
   // initial state): the reported anchor says collapsed and the tail row is
   // clipped by the peek height.
+  const height = () => app.layout('id:sd-anchored')?.height
   expect(app.texts()).toContain('anchored: collapsed')
-  expect(app.shows('id:sd-anchored-tail')).toBe(false)
+  expect(height()).toBe(56)
   // The handle press expands (guidelines §Expansion "Selecting the drag handle
-  // should toggle through preset heights"): the report flips and the tail row
-  // becomes visible.
+  // should toggle through preset heights"): the report flips and the dock grows
+  // to its natural content height (handle 48 + row 24 + spacer 200 + row 24).
   await app.press('label:Anchored dock handle')
   await app.waitFor('text:anchored: expanded')
-  expect(app.shows('id:sd-anchored-tail')).toBe(true)
+  await app.waitUntil(() => height() === 296)
   // A second press collapses it again.
   await app.press('label:Anchored dock handle')
   await app.waitFor('text:anchored: collapsed')
-  expect(app.shows('id:sd-anchored-tail')).toBe(false)
+  await app.waitUntil(() => height() === 56)
   // A drag UP past the 56dp threshold expands through the same pinned rule…
   await app.drag('id:sd-anchored-handle', { y: -80 })
   await app.waitFor('text:anchored: expanded')
+  await app.waitUntil(() => height() === 296)
   // …and a drag DOWN returns to the collapsed peek anchor (the inline dock has
   // no Hidden anchor, so it never dismisses).
   await app.drag('id:sd-anchored-handle', { y: 80 })
   await app.waitFor('text:anchored: collapsed')
+  await app.waitUntil(() => height() === 56)
   expect(app.shows('id:sd-anchored')).toBe(true)
 })
 
