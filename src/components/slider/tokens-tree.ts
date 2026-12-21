@@ -176,7 +176,9 @@ export const SLIDER_TOKENS: ComponentDefaults<SliderTokenContract> = {
         height: 40,
         shape: { leading: 12 },
       },
-      handle: { height: 44 },
+      // `md.comp.slider.medium.active.handle.height` = 52dp (the hub's token row and its
+      // Measurements table agree; xs and small stay at the common 44dp).
+      handle: { height: 52 },
     },
     inactive: {
       track: {
