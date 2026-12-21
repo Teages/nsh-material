@@ -44,4 +44,4 @@ One `nsh` command per app directory at a time: parallel runs overwrite `.nsh/`.
 
 - Follow [Conventional Commits](https://www.conventionalcommits.org/) (`type(scope?): summary`, e.g. `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `ci:`, `chore:`; append `!` for breaking changes) on all future commits.
 - Verify with `pnpm typecheck` and `pnpm test`; commit per verified milestone through one designated worker, at most 3 fast workers concurrently, git writes serialized. Known failures open: commit only as an explicit checkpoint note in the commit message, with user authorization; never push without separate authorization.
-- Bump `version`/`build` in `playgrounds/nsh.json` only when asked. Release: bump root `nsh.json` `version`, tag `vX.Y.Z`, push the tag.
+- Bump `version`/`build` in `playgrounds/nsh.json` only when asked. Release: never tag by hand. A push to `main` opens a Draft `release/vX.Y.Z` PR that bumps root `nsh.json` (`.github/release/`; Conventional Commits pick the version); write notes above the changelog marker, then mark it ready and merge — that tags `vX.Y.Z` and publishes the GitHub Release.

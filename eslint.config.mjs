@@ -11,9 +11,10 @@ export default antfu({
   gitignore: { recursive: true },
   typescript: true,
 }, {
-  // The rule specs run on Node's built-in runner (`node --test`), not on
-  // vitest: `test(...)` from `node:test` is the one form that runs.
-  files: ['eslint-rules/**/*.test.mjs'],
+  // The rule specs and the release scripts' specs run on Node's built-in runner
+  // (`node --test`), not on vitest: `test(...)` from `node:test` is the one form
+  // that runs.
+  files: ['eslint-rules/**/*.test.mjs', '.github/release/**/*.test.ts'],
   rules: {
     'test/consistent-test-it': 'off',
     'test/no-import-node-test': 'off',

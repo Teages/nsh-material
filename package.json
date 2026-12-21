@@ -15,7 +15,7 @@
     }
   },
   "scripts": {
-    "lint": "eslint && node --test eslint-rules/*.test.mjs",
+    "lint": "eslint && node --test eslint-rules/*.test.mjs .github/release/*.test.ts",
     "lint:rules": "node --test eslint-rules/*.test.mjs",
     "fmt": "eslint --fix",
     "typecheck": "pnpm check:manifest && pnpm check:library && pnpm check:playgrounds && pnpm check:example && pnpm check:screenshots",
