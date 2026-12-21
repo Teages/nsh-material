@@ -28,6 +28,38 @@
  */
 
 import { expect, open, test } from 'nsh/test'
+import { flexibleTitlePadding } from '../../../src/components/top-app-bar/layout'
+import { appBarTakesOnScroll } from '../../../src/components/top-app-bar/scroll'
+
+test('flexible title box: the expanded headline starts 16dp in and ends 4dp from the edge, centered on both insets', () => {
+  // androidx TopAppBarLayout: the expanded row has no navigation icon, so
+  // `start = TopAppBarTitleInset (12)` plus the title's own 4dp padding; the
+  // bottom padding is the fit-clamped size row.
+  expect(flexibleTitlePadding(24)).toEqual({
+    paddingLeft: 16,
+    paddingRight: 4,
+    paddingBottom: 24,
+  })
+  expect(flexibleTitlePadding(0, true)).toEqual({
+    paddingLeft: 16,
+    paddingRight: 16,
+    paddingBottom: 0,
+  })
+})
+
+test('scroll fill: only a behavior that reacts to scrolling takes the on-scroll face', () => {
+  // androidx AppBar.kt ~2691: a null scrollBehavior keeps overlappedFraction
+  // at 0, so the scrolled color and elevation never show, however far the
+  // page has scrolled.
+  for (const offset of [0, 8, 120, 400]) {
+    expect(appBarTakesOnScroll({ offset, behavior: 'none' })).toBe(false)
+    expect(appBarTakesOnScroll({ offset, behavior: undefined })).toBe(false)
+  }
+  expect(appBarTakesOnScroll({ offset: 0, behavior: 'pinned' })).toBe(false)
+  expect(appBarTakesOnScroll({ offset: 7, behavior: 'pinned' })).toBe(false)
+  expect(appBarTakesOnScroll({ offset: 8, behavior: 'pinned' })).toBe(true)
+  expect(appBarTakesOnScroll({ offset: 120, behavior: 'enterAlways' })).toBe(true)
+})
 
 test('a11y: the adaptive overflow trigger is named', async () => {
   const app = await open('../../fixtures/top-app-bar.tsx', { clock: {} })

@@ -46,7 +46,10 @@ export function TopAppBarTwoRows(props: { model: TopAppBarModel }) {
           alignItems: m.props.centerAligned
             ? 'center'
             : 'stretch',
-          ...flexibleTitlePadding(m.titleBottomPaddingOf(m.size())),
+          ...flexibleTitlePadding(
+            m.titleBottomPaddingOf(m.size()),
+            m.props.centerAligned === true,
+          ),
         }}
       >
         {/* An element title is the caller's own content, in the title's place. */}

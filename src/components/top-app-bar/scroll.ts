@@ -26,6 +26,21 @@ import { appBarCollapsed, appBarOffsetFloor } from './geometry'
 /** No source publishes a scroll distance; the legacy 8dp threshold. */
 const ELEVATE_THRESHOLD = 8
 
+/**
+ * Whether a scroll offset turns on the on-scroll fill and elevation: a bar with no
+ * `scrollBehavior` never leaves its rest face (androidx: a null behavior keeps
+ * `overlappedFraction` at 0, so `containerColor(0)` stays the rest color — AppBar.kt ~2691);
+ * `pinned` and `enterAlways` flip past the threshold.
+ */
+export function appBarTakesOnScroll(input: {
+  offset: number
+  behavior: TopAppBarProps['scrollBehavior']
+}): boolean {
+  if ((input.behavior ?? 'none') === 'none')
+    return false
+  return input.offset >= ELEVATE_THRESHOLD
+}
+
 /** The set that collapses, or undefined: only a medium/large bar with `collapseOnScroll` does. */
 function collapsingSize(props: TopAppBarProps): TopAppBarSize | undefined {
   return props.collapseOnScroll && (props.size === 'medium' || props.size === 'large')
@@ -35,13 +50,15 @@ function collapsingSize(props: TopAppBarProps): TopAppBarSize | undefined {
 
 /**
  * Scroll-linked background: the color pair is sampled at MOUNT — an appearance switch mid-scroll
- * keeps the mounted pair until remount.
+ * keeps the mounted pair until remount. A bar with no `scrollBehavior` keeps its rest face (androidx
+ * AppBar.kt ~2691: a null behavior's `overlappedFraction` stays 0, so the scrolled color never
+ * shows), so there is no pair to interpolate.
  */
 export function topAppBarScrollBackground(
   props: TopAppBarProps,
   tokens: ComponentTokenTree<TopAppBarTokenContract>,
 ): AnimatedNode | undefined {
-  return props.scrollValue
+  return props.scrollValue && (props.scrollBehavior ?? 'none') !== 'none'
     ? props.scrollValue
         .diffClamp(0, ELEVATE_THRESHOLD)
         .interpolate({
@@ -76,7 +93,10 @@ export function bindTopAppBarScroll(model: TopAppBarModel, md: BaseTheme): void 
         const y = await scrollValue.getValue()
         if (!alive)
           return
-        model.elevated.set(y >= ELEVATE_THRESHOLD)
+        model.elevated.set(appBarTakesOnScroll({
+          offset: y,
+          behavior: model.props.scrollBehavior,
+        }))
         // Reads of `props.*` here run after the first await, outside the
         // effect's tracking scope, so a prop change is picked up per tick.
         const collapsing = collapsingSize(model.props)
@@ -134,7 +154,7 @@ export function bindTopAppBarScroll(model: TopAppBarModel, md: BaseTheme): void 
     const offset = model.props.scrollOffset
     if (offset === undefined)
       return
-    model.elevated.set(offset >= ELEVATE_THRESHOLD)
+    model.elevated.set(appBarTakesOnScroll({ offset, behavior: model.props.scrollBehavior }))
     if ((model.props.scrollBehavior ?? 'none') === 'enterAlways')
       return
     const collapsing = collapsingSize(model.props)

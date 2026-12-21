@@ -38,7 +38,10 @@ export function TopAppBarTitleStack(props: { model: TopAppBarModel }) {
           if (next !== m.titleStackHeight())
             m.titleStackHeight.set(next)
         }}
-        style={flexibleTitlePadding(m.titleBottomPaddingOf(m.size()))}
+        style={flexibleTitlePadding(
+          m.titleBottomPaddingOf(m.size()),
+          m.props.centerAligned === true,
+        )}
       >
         {/* The header text the visible title cell reported. An element title is placed once, there:
             no probe builds a second copy of it to measure. */}

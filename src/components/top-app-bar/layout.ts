@@ -38,15 +38,27 @@ export function singleRowTitlePadding(hasLeading: boolean): {
   }
 }
 
-/** The flexible title stack's box: the 4dp sides and the fit-clamped bottom padding. */
-export function flexibleTitlePadding(bottom: number): {
+/**
+ * The flexible title stack's box: the androidx title box. The expanded row carries no navigation
+ * icon, so the title starts at `TopAppBarTitleInset` (12dp) plus the title's own 4dp padding — 16dp
+ * from the bar's edge (AppBar.kt TopAppBarLayout: `start = max(TopAppBarTitleInset, navWidth)`
+ * and `.padding(horizontal = TopAppBarHorizontalPadding)`); a 4dp end. A center-aligned title
+ * keeps the inset on BOTH sides, so the stack stays centered on the bar while never coming
+ * closer than 16dp to either edge (androidx centers on the full width, then clamps to `start`).
+ */
+export function flexibleTitlePadding(
+  bottom: number,
+  centerAligned = false,
+): {
   paddingLeft: number
   paddingRight: number
   paddingBottom: number
 } {
   return {
-    paddingLeft: TITLE_HORIZONTAL_PADDING,
-    paddingRight: TITLE_HORIZONTAL_PADDING,
+    paddingLeft: TITLE_INSET + TITLE_HORIZONTAL_PADDING,
+    paddingRight: centerAligned
+      ? TITLE_INSET + TITLE_HORIZONTAL_PADDING
+      : TITLE_HORIZONTAL_PADDING,
     paddingBottom: bottom,
   }
 }
