@@ -35,17 +35,25 @@ export function SliderStops(props: { model: SliderModel }) {
     const row = m.sizeRow()
     return {
       axisLength: m.axisLength(),
-      gap: m.gapPx(),
       seam: m.gapToken(),
       cornerLeading: row.trackCornerLeading,
       cornerTrailing: row.trackCornerTrailing,
-      fractions: m.isRange()
+      ends: m.isRange()
         ? [
-            m.frac0(),
-            m.frac1(),
+            {
+              fraction: m.frac0(),
+              gap: m.gapPx(0),
+            },
+            {
+              fraction: m.frac1(),
+              gap: m.gapPx(1),
+            },
           ]
         : [
-            m.frac0(),
+            {
+              fraction: m.frac0(),
+              gap: m.gapPx(),
+            },
           ],
     }
   }

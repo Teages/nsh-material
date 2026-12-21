@@ -36,24 +36,63 @@ function CustomThumb(): JSX.Element {
   )
 }
 
-/** The track slot: a two-tone fill the slot's own fraction drives. */
+/**
+ * The track slot: the default layer's geometry read from the slot state — the size row's track
+ * height, the gap each side of the thumb (`handleWidth`), the outer corners and the end stop.
+ */
 function CustomTrack(state: SliderState): JSX.Element {
-  const md = useMaterialTheme()
+  const fraction = Math.max(0, Math.min(1, state.fraction))
+  const stop = state.stopIndicator
   return (
     <View class="w-full items-center justify-center" style={{ height: '100%' }}>
-      <View
-        class="h-2 w-full rounded-full"
-        style={{
-          backgroundColor: md.sys.color.secondaryContainer(),
+      <View style={{ width: '100%', height: state.trackHeight }}>
+        {/* Active fill: the leading rounded end to fraction × width − handleWidth. */}
+        <View style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: `${fraction * 100}%`,
+          paddingRight: state.handleWidth,
         }}
-      >
-        <View
-          class="h-2 rounded-full"
-          style={{
-            width: `${state.fraction * 100}%`,
-            backgroundColor: md.sys.color.primary(),
+        >
+          <View style={{
+            flex: 1,
+            borderRadius: state.trackCorner.leading,
+            backgroundColor: state.activeTrackColor,
           }}
-        />
+          />
+        </View>
+        {/* Inactive fill: fraction × width + handleWidth to the trailing rounded end. */}
+        <View style={{
+          position: 'absolute',
+          left: `${fraction * 100}%`,
+          right: 0,
+          top: 0,
+          bottom: 0,
+          paddingLeft: state.handleWidth,
+        }}
+        >
+          <View style={{
+            flex: 1,
+            borderRadius: state.trackCorner.trailing,
+            backgroundColor: state.inactiveTrackColor,
+          }}
+          />
+        </View>
+        {/* The MD3 end stop: the trailing-end dot, centred across the inactive track. */}
+        <If when={fraction < 1}>
+          <View style={{
+            position: 'absolute',
+            top: (state.inactiveTrackHeight - stop.size) / 2,
+            right: state.trackCorner.trailing - stop.size / 2,
+            width: stop.size,
+            height: stop.size,
+            borderRadius: stop.size / 2,
+            backgroundColor: stop.color,
+          }}
+          />
+        </If>
       </View>
     </View>
   )

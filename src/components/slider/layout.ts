@@ -24,23 +24,21 @@ export function sliderStopCenterShift(
 export interface SliderStopFilter {
   /** The axis length in px; pre-layout 0 never skips anything. */
   axisLength: number
-  /** Half the active handle + the leading-space token (androidx ThumbTrackGapSize). */
-  gap: number
   /** The centered seam's own token (the 6dp dead zone at the center axis). */
   seam: number
   cornerLeading: number
   cornerTrailing: number
-  /** The ends' fractions, 0..1 (a range passes both; standard passes one). */
-  fractions: number[]
+  /** The ends' fractions, 0..1, each with its own gap (half its thumb + the leading-space token). */
+  ends: { fraction: number, gap: number }[]
 }
 
-/** A stop inside a handle's gap (half handle + 6dp) is skipped; pre-layout nothing is. */
+/** A stop inside a handle's gap (half thumb + 6dp) is skipped; pre-layout nothing is. */
 export function sliderStopInHandleGap(g: number, filter: SliderStopFilter): boolean {
   const w = filter.axisLength
   if (w <= 0)
     return false
   const px = g * w + sliderStopCenterShift(g, filter.cornerLeading, filter.cornerTrailing)
-  return filter.fractions.some(f => Math.abs(px - f * w) < filter.gap)
+  return filter.ends.some(end => Math.abs(px - end.fraction * w) < end.gap)
 }
 
 /** A stop inside the centered seam — the 6dp dead zone at the center axis (androidx tickCenterGap). */
@@ -72,25 +70,27 @@ export function sliderSegmentGaps(input: {
   centered: boolean
   /** The first end's fraction, 0..1. */
   fraction: number
-  /** Half the active handle + the leading-space token. */
-  gap: number
+  /** The gap at the low end of the drawn span: half its thumb + the leading-space token. */
+  gapLo: number
+  /** The gap at the high end of the drawn span. */
+  gapHi: number
   /** The centered seam's token. */
   seam: number
 }): SliderSegmentGaps {
-  const { range, centered, fraction, gap, seam } = input
+  const { range, centered, fraction, gapLo, gapHi, seam } = input
   return {
     leading: !centered || fraction <= 0.5
-      ? gap
+      ? gapLo
       : seam,
     trailing: !centered || fraction >= 0.5
-      ? gap
+      ? gapHi
       : seam,
     activeLeading: range || (centered && fraction < 0.5)
-      ? gap
+      ? gapLo
       : 0,
     activeTrailing: centered && fraction <= 0.5
       ? 0
-      : gap,
+      : gapHi,
   }
 }
 

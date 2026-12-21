@@ -43,6 +43,9 @@ export function createSliderModel(
   // Pointer down before a drag claims (specs.md Pressed narrows the handle).
   const pressed = signal(false)
   const labelMounted = signal(false)
+  /** Each end's measured thumb-slot size (0 until measured or with no slot): the gap follows it. */
+  const thumbSlot0 = signal({ width: 0, height: 0 })
+  const thumbSlot1 = signal({ width: 0, height: 0 })
   /** The track host's view ref, written by the root's `ref` callback and read by the gesture. */
   const trackHost: { node: ViewRef | undefined } = { node: undefined }
 
@@ -62,6 +65,7 @@ export function createSliderModel(
   const sizeRow = (): SliderSizeGeometry => sliderSize(props.size ?? 'xs', tokens)
   const stopSize = () => tokens.stopIndicator.size()
   const stopShape = () => tokens.stopIndicator.shape()
+  const stopTrailingSpace = () => tokens.stopIndicator.trailingSpace()
   /** `active.handle.shape` — the default bar's corner; `SliderThumb` reads `handle.shape` itself. */
   const handleShape = () => tokens.active.handle.shape()
   const innerCorner = () => tokens.active.track.innerCorner.cornerSize()
@@ -69,9 +73,34 @@ export function createSliderModel(
   const gapToken = () => tokens.active.handle.leadingSpace()
   const restHandleWidth = () => tokens.handle.width()
   const activeHandleWidth = () => tokens.active.handle.width()
-  // androidx's ThumbTrackGapSize: half the active handle + the leading-space token (a custom
-  // thumb keeps this 4dp-bar geometry).
-  const gapPx = () => activeHandleWidth() / 2 + gapToken()
+  /** One end's measured thumb-slot size (0 until laid out, or with no slot). */
+  const thumbSlotSize = (end: SliderEnd) => (end === 1
+    ? thumbSlot1()
+    : thumbSlot0())
+  /** Records an end's measured thumb-slot size; the gap follows it live (no remount). */
+  const setThumbSlotSize = (end: SliderEnd, width: number, height: number) => {
+    const slot = end === 1
+      ? thumbSlot1
+      : thumbSlot0
+    const current = slot()
+    if (current.width === width && current.height === height)
+      return
+    slot.set({ width, height })
+  }
+  /**
+   * androidx's ThumbTrackGapSize: half the thumb's extent along the track + the leading-space
+   * token. The measured `thumb` slot supplies the extent; with no slot (or before it measures)
+   * the active handle width stands in, keeping the default 4dp-bar geometry.
+   */
+  const gapPx = (end: SliderEnd = 0) => {
+    const measured = thumbSlotSize(end)
+    const extent = vertical()
+      ? measured.height
+      : measured.width
+    return (extent > 0
+      ? extent
+      : activeHandleWidth()) / 2 + gapToken()
+  }
   /** The handle's vertical offset from the box top: the bar is taller than the track. */
   const trackTop = () => (sizeRow().handle - sizeRow().track) / 2
 
@@ -165,17 +194,37 @@ export function createSliderModel(
   }
 
   // Built inside the calling JSX expression so every field is a live read.
-  const slotState = (fraction: number): SliderState => ({
-    value: props.value,
-    value2: props.value2,
-    fraction,
-    dragged: dragging(),
-    focused: focused(),
-    disabled: props.disabled === true,
-    orientation: vertical()
-      ? 'vertical'
-      : 'horizontal',
-  })
+  const slotState = (fraction: number, end: SliderEnd = 0): SliderState => {
+    const row = sizeRow()
+    const colorsNow = colors()
+    return {
+      value: props.value,
+      value2: props.value2,
+      fraction,
+      dragged: dragging(),
+      focused: focused(),
+      disabled: props.disabled === true,
+      orientation: vertical()
+        ? 'vertical'
+        : 'horizontal',
+      trackHeight: row.track,
+      inactiveTrackHeight: row.inactiveTrack,
+      handleWidth: gapPx(end),
+      handleGap: gapToken(),
+      trackCorner: {
+        leading: row.trackCornerLeading,
+        trailing: row.trackCornerTrailing,
+      },
+      stopIndicator: {
+        size: stopSize(),
+        trailingSpace: stopTrailingSpace(),
+        color: colorsNow.endStop,
+      },
+      activeTrackColor: colorsNow.activeTrack,
+      inactiveTrackColor: colorsNow.inactiveTrack,
+      endStopColor: colorsNow.endStop,
+    }
+  }
 
   return {
     props,
@@ -189,6 +238,8 @@ export function createSliderModel(
     dragging,
     pressed,
     labelMounted,
+    thumbSlotSize,
+    setThumbSlotSize,
     range,
     isRange,
     vertical,
@@ -198,6 +249,7 @@ export function createSliderModel(
     sizeRow,
     stopSize,
     stopShape,
+    stopTrailingSpace,
     handleShape,
     innerCorner,
     gapToken,

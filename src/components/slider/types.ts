@@ -8,6 +8,7 @@
 
 import type { JSX } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
+import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
 /** The Expressive size sets: xs 16dp track (default), s 24, m 40, l 56, xl 96. */
 export type SliderSize = 'xs' | 's' | 'm' | 'l' | 'xl'
@@ -39,6 +40,36 @@ export interface SliderState {
   focused: boolean
   disabled: boolean
   orientation: SliderOrientation
+  /** The active track's thickness for the size row (`active.track.height`; 16 for xs). */
+  trackHeight: number
+  /** The inactive track's thickness (`inactive.track.height`; 16 for xs). */
+  inactiveTrackHeight: number
+  /**
+   * The gap in px a custom track keeps clear each side of the thumb centre: half the thumb's
+   * MEASURED extent along the track plus `handleGap` (androidx's ThumbTrackGapSize + half the
+   * thumb). With no `thumb` slot, or before the slot is measured, it falls back to half the
+   * active handle width + `handleGap`.
+   */
+  handleWidth: number
+  /** `active.handle.leading-space`: the gap token each side of the thumb (6dp). */
+  handleGap: number
+  /** The track's outer corner radii: `active.track.shape.leading` and `inactive.track.shape.trailing`. */
+  trackCorner: { leading: number, trailing: number }
+  /** The end-stop dot drawn at the inactive track's ends. */
+  stopIndicator: {
+    /** `stop-indicator.size` (4dp). */
+    size: number
+    /** `stop-indicator.trailing-space` (4dp). */
+    trailingSpace: number
+    /** The end-stop colour for the current state. */
+    color: AnimatedColor
+  }
+  /** The active track's fill for the current state (interaction and disabled resolved). */
+  activeTrackColor: AnimatedColor
+  /** The inactive track's fill for the current state (interaction and disabled resolved). */
+  inactiveTrackColor: AnimatedColor
+  /** The end stops' colour for the current state (`stop-indicator.color`). */
+  endStopColor: AnimatedColor
 }
 
 export interface SliderProps {

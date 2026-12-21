@@ -9,6 +9,7 @@
  */
 
 import type { SliderModel } from './model'
+import type { SliderEnd } from './types'
 
 import { View } from 'nsh'
 import {
@@ -23,11 +24,20 @@ import { SliderStops } from './stops'
 export function SliderTrack(props: { model: SliderModel }) {
   const m = props.model
   const row = () => m.sizeRow()
+  // Range mode's drawn span can put either end low: its gap is that end's measured thumb gap.
+  const swapped = () => m.isRange() && m.frac1() < m.frac0()
+  const loEnd = (): SliderEnd => (swapped()
+    ? 1
+    : 0)
+  const hiEnd = (): SliderEnd => (swapped()
+    ? 0
+    : 1)
   const gaps = () => sliderSegmentGaps({
     range: m.isRange(),
     centered: m.centered(),
     fraction: m.frac0(),
-    gap: m.gapPx(),
+    gapLo: m.gapPx(loEnd()),
+    gapHi: m.gapPx(hiEnd()),
     seam: m.gapToken(),
   })
   const span = () => sliderScreenSpan({

@@ -211,6 +211,26 @@ test('thumb render slot: replaces the default bar, receives LIVE state (the frac
   await app.waitFor('text:thumb:0')
 })
 
+test('a 20dp thumb slot widens the track gap live: the active bar stops gapToken short of the thumb, and the default keeps the 4dp gap', async () => {
+  const app = await open('../../fixtures/slider.tsx', { clock: {} })
+  // The measured 20dp thumb feeds the slot state: handleWidth 20/2 + 6 = 16, with the
+  // size row's track 16/16, the 6dp gap token, xs corners 8/8 and the 4dp end stop.
+  await app.waitFor('text:gap 16 | track 16 16 | handle 6 | corner 8 8 | stop 4 4')
+  // No thumb slot: the fallback is the active handle width, 4/2 + 6 = 8.
+  expect(app.texts()).toContain('gap 8')
+  const thumb = app.layout('id:thumb-20')
+  const bar = app.layout('id:slot-20-active')
+  if (thumb === null || bar === null)
+    throw new Error('expected the 20dp thumb and the active bar on screen')
+  expect(thumb.width).toBe(20)
+  const barEnd = bar.x + bar.width
+  const centre = thumb.x + thumb.width / 2
+  // The active bar ends handleWidth (16) before the thumb centre …
+  expect(Math.abs(centre - barEnd - 16)).toBeLessThan(1)
+  // … which leaves the full 6dp token between the bar and the 20dp dot (≥ gapToken).
+  expect(thumb.x - barEnd).toBeGreaterThanOrEqual(6 - 0.5)
+})
+
 test('thumb+track slots compose the exported default bar (SliderThumb): both slot states stay live', async () => {
   const app = await open('../../fixtures/slider.tsx', { clock: {} })
   expect(app.texts()).toContain('both:10')

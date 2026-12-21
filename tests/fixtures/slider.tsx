@@ -278,6 +278,63 @@ function SliderDemoApp() {
             )}
           />
 
+          {/* A 20dp custom thumb beside a custom track that reads the slot metrics:
+              the active bar ends `handleWidth` (half the measured thumb + 6) short
+              of the thumb centre, so a measured thumb widens the default gap live. */}
+          <ValueRow
+            id="slot-20"
+            initial={10}
+            thumb={() => (
+              <View
+                testID="thumb-20"
+                style={{
+                  width: 20,
+                  height: 20,
+                  borderRadius: 10,
+                  backgroundColor: '#000000',
+                }}
+              />
+            )}
+            track={s => (
+              <View style={{ width: '100%', height: '100%', justifyContent: 'center' }}>
+                <View style={{ width: '100%', height: s.trackHeight }}>
+                  <View style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: `${Math.max(0, Math.min(1, s.fraction)) * 100}%`,
+                    paddingRight: s.handleWidth,
+                  }}
+                  >
+                    <View
+                      testID="slot-20-active"
+                      style={{
+                        flex: 1,
+                        borderRadius: s.trackCorner.leading,
+                        backgroundColor: s.activeTrackColor,
+                      }}
+                    />
+                  </View>
+                </View>
+                <Text testID="slot-20-metrics" style={{ fontSize: 8, lineHeight: 10, color: '#000000' }}>
+                  {`gap ${s.handleWidth} | track ${s.trackHeight} ${s.inactiveTrackHeight} | handle ${s.handleGap} | corner ${s.trackCorner.leading} ${s.trackCorner.trailing} | stop ${s.stopIndicator.size} ${s.stopIndicator.trailingSpace}`}
+                </Text>
+              </View>
+            )}
+          />
+
+          {/* No thumb slot: the default 4dp bar keeps the gap (4 / 2 + 6 = 8). */}
+          <ValueRow
+            id="slot-default"
+            initial={10}
+            track={s => (
+              <Text testID="slot-default-gap" style={{ fontSize: 8, lineHeight: 10, color: '#000000' }}>
+                {`gap ${s.handleWidth}`}
+              </Text>
+            )}
+          />
+
           {/* Both slots at once (custom track AND thumb): the track paints
               its own fill from the live fraction; the thumb composes the
               EXPORTED default bar (SliderThumb — androidx
