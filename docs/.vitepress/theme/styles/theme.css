@@ -1,9 +1,10 @@
 /**
  * The site's chrome: M3 window-size-class navigation (compact MAppBar + fixed
  * MNavigationBar + modal MNavigationDrawer <600px, fixed 80px MNavigationRail
- * >=600px, flyout MNavigationDrawer from there that docks at >=1600px), doc
- * shell, component hero, outline container, prev/next pager, footer, home page
- * and 404 page.
+ * >=600px with a flyout MNavigationDrawer that opens on hovering a rail section
+ * and docks beside the rail at >=1600px on documentation pages), doc shell,
+ * component hero, outline container, prev/next pager, footer, home page and
+ * 404 page.
  *
  * Every colour, type scale and corner radius comes from `--mtrl-sys-*` tokens;
  * only layout lengths and the `--nsh-space-*` grid live here. Dark mode flows
@@ -900,24 +901,31 @@ body {
 }
 
 /**
- * Extra-large window class (>=1600px): dock the section drawer permanently and
- * offset the main body beside rail + drawer on documentation pages.
+ * Extra-large window class (>=1600px): dock the section drawer permanently on
+ * documentation pages and offset the main body beside rail + drawer. Home and
+ * 404 have no sidebar (`.nsh-app` lacks the modifier), so there the drawer
+ * stays a hover flyout with rounded corners and elevation. Hovering another
+ * section while docked marks the drawer `data-preview`, lifting it back into
+ * that elevated flyout shape until the pointer leaves.
  */
 
 @media (min-width: 1600px) {
-  .nsh-rail__menu {
-    display: none;
-  }
-
-  .nsh-section-drawer {
+  .nsh-app--has-sidebar .nsh-section-drawer {
     border-radius: 0;
     visibility: visible;
     transform: none;
     box-shadow: none;
   }
 
-  .nsh-section-drawer[data-open] {
+  .nsh-app--has-sidebar .nsh-section-drawer[data-open] {
     box-shadow: none;
+  }
+
+  .nsh-app--has-sidebar .nsh-section-drawer[data-preview] {
+    border-radius: 0 var(--mtrl-sys-shape-corner-large) var(--mtrl-sys-shape-corner-large) 0;
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--mtrl-sys-color-shadow) 30%, transparent),
+      0 2px 6px 2px color-mix(in srgb, var(--mtrl-sys-color-shadow) 15%, transparent);
   }
 
   .nsh-app--has-sidebar .nsh-app-body {
@@ -949,14 +957,16 @@ body {
     transition:
       transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15),
       visibility 0s linear 200ms,
-      box-shadow 200ms ease;
+      box-shadow 200ms ease,
+      border-radius 200ms ease;
   }
 
   .nsh-section-drawer[data-open] {
     transition:
       transform 280ms cubic-bezier(0.05, 0.7, 0.1, 1),
       visibility 0s,
-      box-shadow 250ms ease;
+      box-shadow 250ms ease,
+      border-radius 250ms ease;
   }
 
   .nsh-app-body {

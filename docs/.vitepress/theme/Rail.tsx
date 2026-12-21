@@ -1,9 +1,14 @@
 /**
  * The primary navigation rail (shown at >=600px): fixed 80px rail built on
  * Material's `MNavigationRail` (with `::part()` overrides matching md3.io's
- * centered 80px layout), topped by the site mark and the section drawer
- * toggle, listing the three catalog sections, and footed by appearance toggle
- * + GitHub link.
+ * centered 80px layout), topped by the site mark, listing the three catalog
+ * sections, and footed by appearance toggle + GitHub link.
+ *
+ * The rail has no drawer toggle and is presentational: `Layout` owns the
+ * interaction on `#nsh-primary-rail` (hovering a section opens the section
+ * drawer as a flyout, clicks are routed through VitePress's SPA router,
+ * ArrowRight moves focus into the drawer), because the anchors live in
+ * `MNavigationRail`'s Shadow DOM while the drawer state belongs to the layout.
  *
  * `MNavigationRail` has no bottom footer slot, so the outer `<aside>` holds
  * the rail above a `margin-block-start: auto` action stack. `MIconButton` has
@@ -11,20 +16,17 @@
  */
 import type { DefaultTheme } from 'vitepress'
 import { MIconButton, MNavigationRail, MNavigationRailItem } from 'material/vue'
-import { useData, useRoute, useRouter, withBase } from 'vitepress'
+import { useData, useRoute, withBase } from 'vitepress'
 import { computed, defineComponent } from 'vue'
 import {
   BrandMark,
   GithubMark,
-  MENU_ICON,
-  MENU_OPEN_ICON,
   MOON_ICON,
   sectionIconsFor,
   SUN_ICON,
 } from './icons'
 import {
   activeNavItem,
-  interceptShadowLink,
   isCurrentPage,
   navLinksOf,
   normalizePath,
@@ -32,15 +34,9 @@ import {
 
 export default defineComponent({
   name: 'NshRail',
-  props: {
-    hasSidebar: { type: Boolean, default: false },
-    drawerOpen: { type: Boolean, default: false },
-  },
-  emits: ['toggleDrawer'],
-  setup(props, { emit }) {
+  setup() {
     const { theme, site, isDark } = useData<DefaultTheme.Config>()
     const route = useRoute()
-    const router = useRouter()
 
     const title = computed(() => theme.value.siteTitle === false
       ? site.value.title
@@ -57,13 +53,6 @@ export default defineComponent({
     const darkTitle = computed(() => isDark.value
       ? theme.value.lightModeSwitchTitle ?? 'Switch to light theme'
       : theme.value.darkModeSwitchTitle ?? 'Switch to dark theme')
-    const menuLabel = computed(() => theme.value.sidebarMenuLabel ?? 'Section navigation')
-
-    const onRailClick = (event: MouseEvent) => {
-      interceptShadowLink(event, (href) => {
-        router.go(href)
-      })
-    }
 
     return () => (
       <aside id="nsh-primary-rail" class="nsh-rail" aria-label={theme.value.navMenuLabel ?? 'Primary navigation'}>
@@ -72,7 +61,6 @@ export default defineComponent({
           noToggle
           ariaLabel={theme.value.navMenuLabel ?? 'Primary navigation'}
           value={activeValue.value}
-          onClick={onRailClick}
           v-slots={{
             header: () => (
               <div class="nsh-rail__top">
@@ -87,23 +75,11 @@ export default defineComponent({
                 >
                   <BrandMark />
                 </a>
-                {props.hasSidebar && (
-                  <MIconButton
-                    class="nsh-rail__menu"
-                    variant="standard"
-                    icon={props.drawerOpen ? MENU_OPEN_ICON : MENU_ICON}
-                    ariaLabel={props.drawerOpen
-                      ? `Close ${menuLabel.value}`
-                      : `Open ${menuLabel.value}`}
-                    ariaExpanded={props.drawerOpen ? 'true' : 'false'}
-                    ariaControls="nsh-section-drawer"
-                    onClick={() => emit('toggleDrawer')}
-                  />
-                )}
               </div>
             ),
             default: () => navItems.value.map((item) => {
               const normalized = normalizePath(item.link)
+              // `data-id` on the Shadow DOM anchor; `Layout` matches it back to the section.
               const value = normalizePath(withBase(item.link))
               const icons = sectionIconsFor(normalized)
               return (
