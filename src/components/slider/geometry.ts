@@ -61,6 +61,11 @@ export function sliderClampStep(raw: number, range: SliderRange, step?: number):
   return Math.round(stepped * 1e6) / 1e6
 }
 
+/** Clamps a value into the range without snapping it to the step grid. */
+export function sliderClampValue(value: number, range: SliderRange): number {
+  return Math.min(range.max, Math.max(range.min, value))
+}
+
 /** 0..1 where `value` sits in the range. */
 export function sliderFractionOf(value: number, range: SliderRange): number {
   const { min, max } = range

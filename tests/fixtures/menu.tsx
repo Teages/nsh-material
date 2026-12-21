@@ -102,6 +102,12 @@ function MenuDemoApp() {
                   testID="mx-sort-rename"
                   onPress={() => log('rename')}
                 />
+                <MenuItem
+                  label="Delete"
+                  disabled
+                  testID="mx-sort-delete"
+                  onPress={() => log('delete')}
+                />
               </Menu>
             </View>
             <Caption>{`Picked: ${sortPick()}`}</Caption>

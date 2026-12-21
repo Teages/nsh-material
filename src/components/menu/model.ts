@@ -57,9 +57,14 @@ export function createMenuModel(
     rowsVersion()
     return rows.filter(row => row.panel === panel)
   }
-  /** The enabled rows of one panel, in order — the arrows' search space. */
-  const enabledRowsOf = (panel: unknown | null) =>
-    rowsOf(panel).filter(row => !row.disabled() && !row.hidden())
+  /**
+   * The rows of one panel the roving focus walks, in order — the arrows' and
+   * type-ahead's search space. Disabled rows stay in the chain: the hub says
+   * disabled menu items can receive focus but aren't selectable, and only
+   * hidden submenu rows are out.
+   */
+  const focusableRowsOf = (panel: unknown | null) =>
+    rowsOf(panel).filter(row => !row.hidden())
   const parentRowOf = (panel: unknown | null) => {
     if (panel == null)
       return null
@@ -84,7 +89,7 @@ export function createMenuModel(
   }
   const settlePanelFocus = (panel: unknown | null) => {
     const list = rowsOf(panel)
-    const row = list.find(entry => !entry.disabled() && !entry.hidden()) ?? list[0]
+    const row = focusableRowsOf(panel)[0] ?? list[0]
     if (!row)
       return false
     focusRow(row)
@@ -101,7 +106,7 @@ export function createMenuModel(
         : null
       if (current)
         return current === row
-      return enabledRowsOf(null)[0] === row
+      return focusableRowsOf(null)[0] === row
     },
     focusWithin: () => focusWithin(),
     setFocus: focused => focusWithin.set(focused),
@@ -149,9 +154,9 @@ export function createMenuModel(
     },
   }
 
-  // The first ENABLED row takes the focus on open: a disabled row keeps its menuitem
-  // role but is not a keyboard stop. Once per open — later registrations must not yank
-  // the focus back.
+  // The first row takes the focus on open, disabled rows included: the hub says a
+  // disabled menu item can receive focus (it just cannot be selected). Once per open —
+  // later registrations must not yank the focus back.
   let focusedForOpen = false
   effect(() => {
     if (!props.open) {
@@ -160,7 +165,7 @@ export function createMenuModel(
     }
     if (focusedForOpen || props.focusOnOpen === false)
       return
-    const first = enabledRowsOf(null)[0]
+    const first = focusableRowsOf(null)[0]
     if (!first)
       return
     focusedForOpen = true
@@ -202,7 +207,7 @@ export function createMenuModel(
     submenuPath,
     focusWithin,
     activeRow,
-    enabledRowsOf,
+    focusableRowsOf,
     focusRow,
     parentRowOf,
     menuContext,

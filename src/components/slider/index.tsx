@@ -24,6 +24,7 @@ import { isPointerPress } from '../../foundation/press'
 import { hitSlopForTarget } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { SliderThumbA11y } from './a11y'
+import { sliderClampValue } from './geometry'
 import { createSliderGesture } from './gesture'
 import { SliderHandle } from './handle'
 import { SliderInsetIcon } from './inset-icon'
@@ -41,7 +42,7 @@ export type {
   SliderInteraction,
   SliderSizeGeometry,
 } from './data'
-export { sliderPageDelta } from './geometry'
+export { sliderClampValue, sliderPageDelta } from './geometry'
 export { SliderThumb } from './thumb'
 export * from './tokens'
 export type { SliderIcon, SliderOrientation, SliderProps, SliderSize, SliderState } from './types'
@@ -90,7 +91,7 @@ export function Slider(props: SliderProps) {
         : {
             min: props.min ?? 0,
             max: props.max ?? 100,
-            now: props.value,
+            now: sliderClampValue(props.value, model.range()),
           }}
       accessibilityLabel={model.isRange()
         ? undefined

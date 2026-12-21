@@ -23,7 +23,7 @@ export function bindMenuKeys(model: MenuModel) {
       return
     const panelOf = () => model.activeRow()?.panel ?? null
     const move = (delta: 1 | -1) => {
-      const list = model.enabledRowsOf(panelOf())
+      const list = model.focusableRowsOf(panelOf())
       if (list.length === 0)
         return
       const current = model.activeRow()
@@ -41,12 +41,12 @@ export function bindMenuKeys(model: MenuModel) {
       up: () => move(-1),
       down: () => move(1),
       home: () => {
-        const list = model.enabledRowsOf(panelOf())
+        const list = model.focusableRowsOf(panelOf())
         if (list.length > 0)
           model.focusRow(list[0])
       },
       end: () => {
-        const list = model.enabledRowsOf(panelOf())
+        const list = model.focusableRowsOf(panelOf())
         if (list.length > 0)
           model.focusRow(list[list.length - 1])
       },
@@ -73,17 +73,13 @@ export function bindMenuKeys(model: MenuModel) {
         }
         row.openSubmenu()
       },
-      // Enter/Space select the focused row. Bound here, not only via the platform's
-      // press-on-Enter path: a menuitem that received accessibility focus never gets it.
-      enter: () => model.activeRow()?.activate(),
-      space: () => model.activeRow()?.activate(),
       escape: model.cancel,
     }
     // Type-ahead: within the focused panel, re-pressing a letter cycles its matches.
     let lastLetter = ''
     for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
       bindings[letter] = () => {
-        const matches = model.enabledRowsOf(panelOf())
+        const matches = model.focusableRowsOf(panelOf())
           .filter(row => row.label().toLowerCase().startsWith(letter))
         if (matches.length === 0)
           return
@@ -99,7 +95,22 @@ export function bindMenuKeys(model: MenuModel) {
       }
     }
     const unbind = keymap.bind(bindings, { when: 'notEditing' })
-    cleanup(unbind)
+    // Enter/Space select the focused row. Bound as the focus' own keys
+    // (`forFocus`), not only via the platform's press-on-Enter path: a
+    // disabled row can hold the menu's roving focus while the platform's
+    // own focus stays on the previous enabled row, and a menuitem that
+    // received accessibility focus never gets the platform press.
+    const unbindActivation = keymap.bind(
+      {
+        enter: () => model.activeRow()?.activate(),
+        space: () => model.activeRow()?.activate(),
+      },
+      { when: 'notEditing', forFocus: true },
+    )
+    cleanup(() => {
+      unbind()
+      unbindActivation()
+    })
   })
   effect(() => {
     if (!model.props.open || !model.focusWithin() || !model.props.dismissOnTab)

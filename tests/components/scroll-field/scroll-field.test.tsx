@@ -11,6 +11,11 @@
 // tests/foundation/token-naming.test.tsx.
 // ---------------------------------------------------------------------------
 
+import type { GestureResponderEvent } from 'nsh'
+import type { ScrollFieldModel } from '../../../src/components/scroll-field/model'
+import type { ScrollFieldWheel } from '../../../src/components/scroll-field/wheel'
+
+import { signal } from 'nsh'
 import { expect, open, test } from 'nsh/test'
 
 import {
@@ -20,6 +25,7 @@ import {
   scrollFieldValueText,
   scrollFieldVisibleOffsets,
 } from '../../../src/components/scroll-field'
+import { createScrollFieldGesture } from '../../../src/components/scroll-field/gesture'
 
 import { withAlpha } from '../../../src/foundation/style'
 import { BASELINE_COLOR } from '../../../src/foundation/theme/baseline'
@@ -55,6 +61,43 @@ test('scroll field: a drag moves one row per item height and wraps at both ends'
   expect(scrollFieldIndexAfterDrag(3, 0, 52, 10)).toBe(3)
   // Garbage metrics resolve to the token item height.
   expect(scrollFieldIndexAfterDrag(0, 52, 0, 10)).toBe(1)
+})
+
+test('scroll field drag: a release that carries the final segment still settles', () => {
+  const displayIndex = signal(0)
+  const settled: number[] = []
+  const model = {
+    ripple: {
+      touchProps: {
+        onPressDown() {},
+        onPressUp() {},
+        onLayout() {},
+      },
+    },
+    displayIndex,
+    enabled: () => true,
+    itemH: () => 52,
+    count: () => 10,
+    index: () => 0,
+    focusField: () => {},
+  } as unknown as ScrollFieldModel
+  const wheel = {
+    cancelAnimation: () => {},
+    animateScrollToOption: (option: number) => {
+      settled.push(option)
+      return Promise.resolve(true)
+    },
+  } as unknown as ScrollFieldWheel
+  const gesture = createScrollFieldGesture(model, wheel)
+  const event = (locationY: number) =>
+    ({ locationX: 0, locationY }) as GestureResponderEvent
+
+  // A synthetic single-step drag can land its only displacement in the release
+  // event: follow the release point before settling (60 / 52 rounds to one row).
+  gesture.onResponderGrant(event(100))
+  gesture.onResponderRelease(event(40))
+  expect(settled).toEqual([1])
+  expect(round3(displayIndex())).toBe(round3(60 / 52))
 })
 
 test('scroll field: rows are centered on the box, and the visible window covers it', () => {

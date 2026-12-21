@@ -211,6 +211,22 @@ test('autocomplete: typing narrows the list, a choice reports, the committed val
   expect(app.shows('role:menuitemradio[Apple]')).toBe(true)
 })
 
+test('autocomplete forms: a query with no matches closes the panel instead of leaving an empty shell', async () => {
+  for (const component of ['autocomplete', 'multi'] as const) {
+    const app = await openPlayground('menus', { component, value: '' })
+    await app.press('id:subject')
+    await app.waitFor('id:subject-menu')
+    expect(app.count('role:menu')).toBe(1)
+    await app.type('id:subject-field', 'zzz')
+    await app.waitFor('id:subject-menu', { state: 'gone' })
+    expect(app.shows('role:menu')).toBe(false)
+    // A clearing query matches again and brings the panel back.
+    await app.clear('id:subject-field')
+    await app.waitFor('id:subject-menu')
+    expect(app.count('role:menu')).toBe(1)
+  }
+})
+
 test('multi-autocomplete: the options toggle a set and the panel stays open; a chip removes one', async () => {
   const app = await openPlayground('menus', { component: 'multi' })
   await app.press('id:subject')

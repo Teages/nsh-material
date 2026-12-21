@@ -24,7 +24,7 @@
  */
 
 import { expect, open, test } from 'nsh/test'
-import { sliderPageDelta } from '../../../src/components/slider'
+import { sliderClampValue, sliderPageDelta } from '../../../src/components/slider'
 
 test('range keyboard: the focused thumb steps alone and clamps at the other end', async () => {
   // `increment`/`decrement` cannot be fired headlessly; they call the SAME
@@ -53,6 +53,29 @@ test('range keyboard: the focused thumb steps alone and clamps at the other end'
   await app.waitFor('text:range range: 79..100')
   await app.keyboard.press('home')
   await app.waitFor('text:range range: 79..79')
+})
+
+test('vertical keyboard: Up increases and Down decreases; horizontal arrows do not step', async () => {
+  const app = await open('../../fixtures/slider-vertical.tsx', { platform: 'macos', clock: {} })
+  await app.keyboard.press('tab')
+  await app.keyboard.press('up')
+  await app.waitFor('text:vertical value: 51')
+  await app.keyboard.press('down')
+  await app.waitFor('text:vertical value: 50')
+  await app.keyboard.press('down')
+  await app.waitFor('text:vertical value: 49')
+  // Vertical sliders dispatch Up/Down; Left/Right are not consumed.
+  await app.keyboard.press('left')
+  await app.keyboard.press('right')
+  expect(app.texts()).toContain('vertical value: 49')
+})
+
+test('a11y math: the reported value clamps a caller value into the slider range', () => {
+  expect(sliderClampValue(-27, { min: 0, max: 100 })).toBe(0)
+  expect(sliderClampValue(150, { min: 0, max: 100 })).toBe(100)
+  expect(sliderClampValue(42, { min: 0, max: 100 })).toBe(42)
+  expect(sliderClampValue(-25, { min: -50, max: 50 })).toBe(-25)
+  expect(sliderClampValue(-75, { min: -50, max: 50 })).toBe(-50)
 })
 
 test('page step: the pinned PageUp/PageDown delta (clamp(intervals/10,1,10) steps)', () => {

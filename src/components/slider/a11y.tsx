@@ -14,6 +14,7 @@ import type { SliderEnd } from './types'
 import { View } from 'nsh'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
+import { sliderClampValue } from './geometry'
 import { sliderFocusRing, sliderHandleRingFrame } from './layout'
 
 /**
@@ -45,9 +46,10 @@ function thumbLabel(label: string | undefined, end: SliderEnd): string {
  * hold, so the whole track and the real now are reported instead.
  */
 function thumbValue(end: SliderEnd, model: SliderModel): { min: number, max: number, now: number } {
-  const { min, max } = model.range()
+  const range = model.range()
+  const { min, max } = range
   const [lo, hi] = model.endBounds(end)
-  const now = model.endValue(end)
+  const now = sliderClampValue(model.endValue(end), range)
   if (now < lo || now > hi)
     return { min, max, now }
   return { min: lo, max: hi, now }

@@ -107,7 +107,8 @@ export function menuItemColors(
       // The baseline publishes no trailing-text row; the disabled content
       // projection is the same one the label carries.
       trailingText: label,
-      supporting: label,
+      // The disabled supporting text projects the list's disabled supporting row.
+      supporting: dim(disabledRow.supportingText),
       container: disabledContainer,
       // Unreachable while disabled (the engine skips hover/focus/active);
       // reported for completeness.
@@ -154,9 +155,12 @@ export function menuItemColors(
       : menuTokens
         ? menuTokens.trailingText.color()
         : I.trailingSupportingText.color(),
+    // The baseline menu set publishes no supporting-text row; the list's
+    // supportingText row (onSurfaceVariant, selected onSecondaryContainer)
+    // matches the Expressive set and AndroidX's ItemSupportingTextColor.
     supporting: selected
-      ? I.selected.labelText.color()
-      : I.labelText.color(),
+      ? I.selected.supportingText.color()
+      : I.supportingText.color(),
     container,
     pressed,
     hoverBackground,

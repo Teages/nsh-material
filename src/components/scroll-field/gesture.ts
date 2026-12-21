@@ -56,11 +56,21 @@ export function createScrollFieldGesture(model: ScrollFieldModel, wheel: ScrollF
   const positionAfter = (locationY: number) =>
     drag.index + (drag.y - locationY) / model.itemH()
 
-  const settleDrag = (locationY: number) => {
+  /** Follows one pointer position into the displayed index. */
+  const followPointer = (locationY: number) => {
+    if (!Number.isFinite(locationY))
+      return
+    const delta = drag.y - locationY
+    if (Math.abs(delta) < DRAG_SLOP && !drag.moved)
+      return
+    drag.moved = true
+    pressSuppressed = true
+    displayIndex.set(positionAfter(locationY))
+  }
+
+  const settleDrag = () => {
     // NOTE: writing the rounded row first would leave the spring with no distance to travel.
-    const followed = Number.isFinite(locationY)
-      ? positionAfter(locationY)
-      : displayIndex()
+    const followed = displayIndex()
     const position = Number.isFinite(followed)
       ? followed
       : model.index()
@@ -70,12 +80,17 @@ export function createScrollFieldGesture(model: ScrollFieldModel, wheel: ScrollF
   }
 
   /** The drag ended (released or terminated): settle the wheel, then let the trailing press through. */
-  const endDrag = (e: GestureResponderEvent) => {
+  const endDrag = (e: GestureResponderEvent, releasePoint: boolean) => {
+    // A synthetic or coalesced drag can carry its final segment only in the release
+    // event: apply it before settling so the last move is never dropped. A cancel
+    // has no position of its own and settles on the last followed position.
+    if (drag.active && releasePoint)
+      followPointer(e.locationY)
     const moved = drag.moved
     drag.active = false
     drag.moved = false
     if (moved)
-      settleDrag(e.locationY)
+      settleDrag()
     rippleEnd()
     if (moved) {
       setTimeout(() => {
@@ -100,19 +115,14 @@ export function createScrollFieldGesture(model: ScrollFieldModel, wheel: ScrollF
   const onResponderMove = (e: GestureResponderEvent) => {
     if (!drag.active)
       return
-    const delta = drag.y - e.locationY
-    if (Math.abs(delta) < DRAG_SLOP && !drag.moved)
-      return
-    drag.moved = true
-    pressSuppressed = true
-    displayIndex.set(positionAfter(e.locationY))
+    followPointer(e.locationY)
   }
 
   return {
     onResponderGrant,
     onResponderMove,
-    onResponderRelease: endDrag,
-    onResponderTerminate: endDrag,
+    onResponderRelease: (e: GestureResponderEvent) => endDrag(e, true),
+    onResponderTerminate: (e: GestureResponderEvent) => endDrag(e, false),
     rippleAt,
     rippleEnd,
     /** A drag release also fires the row press: the row layer drops that trailing press. */

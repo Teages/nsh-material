@@ -26,6 +26,8 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
   /** The wrapper view: the options menu's overlay anchor. */
   let host: ViewRef | undefined
   const filtered = () => filterMenuOptions(props.options, props.value)
+  // Zero matches close the panel instead of leaving an empty shell.
+  const shown = () => open() && filtered().length > 0
   return (
     <View
       ref={node => (host = node)}
@@ -37,7 +39,7 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
         role="combobox"
         accessibilityLabel={props.label}
         accessibilityState={{
-          expanded: open(),
+          expanded: shown(),
         }}
         testID={props.testID}
         onPress={() => {
@@ -67,7 +69,7 @@ export function AutocompleteField(props: AutocompleteFieldProps) {
       </View>
       <Menu
         anchor={host}
-        open={open()}
+        open={shown()}
         onDismiss={() => open.set(false)}
         // The editable field keeps the focus while it filters (`focusOnOpen`).
         focusOnOpen={false}
