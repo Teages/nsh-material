@@ -17,7 +17,6 @@
 
 /package.json export-ignore
 /eslint.config.mjs export-ignore
-/eslint-rules export-ignore
 /pnpm-lock.yaml export-ignore
 
 /README.md export-ignore

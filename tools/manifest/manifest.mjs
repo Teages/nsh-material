@@ -130,4 +130,4 @@ function main(root) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))
-  process.exitCode = main(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'))
+  process.exitCode = main(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'))

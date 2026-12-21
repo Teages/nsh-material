@@ -15,11 +15,11 @@
     }
   },
   "scripts": {
-    "lint": "eslint && node --test eslint-rules/*.test.mjs .github/release/*.test.ts",
-    "lint:rules": "node --test eslint-rules/*.test.mjs",
+    "lint": "eslint && node --test tools/eslint-rules/*.test.mjs tools/manifest/*.test.mjs .github/release/*.test.ts",
+    "lint:rules": "node --test tools/eslint-rules/*.test.mjs",
     "fmt": "eslint --fix",
     "typecheck": "pnpm check:manifest && pnpm check:library && pnpm check:playgrounds && pnpm check:example && pnpm check:screenshots",
-    "check:manifest": "node eslint-rules/manifest.mjs",
+    "check:manifest": "node tools/manifest/manifest.mjs",
     "check:library": "nsh check tests",
     "check:playgrounds": "nsh check playgrounds",
     "check:example": "nsh check examples/todo/App.tsx",

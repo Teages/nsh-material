@@ -1,6 +1,6 @@
 import antfu from '@antfu/eslint-config'
-import nshMaterial from './eslint-rules/index.mjs'
-import nshMaterialPlaygrounds from './eslint-rules/playgrounds.mjs'
+import nshMaterial from './tools/eslint-rules/index.mjs'
+import nshMaterialPlaygrounds from './tools/eslint-rules/playgrounds.mjs'
 
 export default antfu({
   ignores: [
@@ -11,10 +11,15 @@ export default antfu({
   gitignore: { recursive: true },
   typescript: true,
 }, {
-  // The rule specs and the release scripts' specs run on Node's built-in runner
+  // The tool spec suites (ESLint rule specs, the standalone manifest checker's
+  // specs) and the release scripts' specs run on Node's built-in runner
   // (`node --test`), not on vitest: `test(...)` from `node:test` is the one form
   // that runs.
-  files: ['eslint-rules/**/*.test.mjs', '.github/release/**/*.test.ts'],
+  files: [
+    'tools/eslint-rules/**/*.test.mjs',
+    'tools/manifest/**/*.test.mjs',
+    '.github/release/**/*.test.ts',
+  ],
   rules: {
     'test/consistent-test-it': 'off',
     'test/no-import-node-test': 'off',
