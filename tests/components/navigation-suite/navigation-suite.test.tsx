@@ -1,14 +1,16 @@
 /**
- * NavigationSuite — the breakpoint resolver, the expanded drawer's entry
- * forwarding, the keyboard order and the caller-owned adaptive rail.
+ * NavigationSuite — the breakpoint resolvers, the expanded rail's default and
+ * the explicit drawer opt-in's entry forwarding, the keyboard order and the
+ * caller-owned adaptive rail.
  *
  * The suite is a COMPOSITION (it owns no token set): the bar/rail/drawer
  * colors seen here are those components' declared sets, resolved and
  * overridden by the token core
  * (`tests/foundation/component-tokens.test.tsx`, `comp-tokens-direct.test.tsx`,
  * `material-theme.test.tsx`), so nothing in this file reads a color or a
- * token path. What is left is the suite's own composition: the drawer's
- * forwarding of the caller's entries (grouping labels, dividers, headline), the
+ * token path. What is left is the suite's own composition: the drawer
+ * opt-in's forwarding of the caller's entries (grouping labels, dividers,
+ * headline), the
  * focus order the chrome contributes, the shared item's channels
  * (`accessibilityLabel`, `badgeLabel`, `disabled`) on every presentation, and
  * the adaptive modal rail's caller-owned open flag. The presentation switch —
@@ -20,36 +22,61 @@
 
 import { expect, open, test } from 'nsh/test'
 
-import { navigationSuitePresentation } from '../../../src/components/navigation-suite/index'
+import {
+  navigationSuitePresentation,
+  navigationSuiteRailVariant,
+} from '../../../src/components/navigation-suite/index'
 
-test('resolver: the hub breakpoints select bar / rail / drawer', () => {
+test('resolver: the hub breakpoints select bar / rail and the explicit drawer opts in', () => {
   expect(navigationSuitePresentation(390)).toBe('bar')
   expect(navigationSuitePresentation(599)).toBe('bar')
   expect(navigationSuitePresentation(600)).toBe('rail')
   expect(navigationSuitePresentation(839)).toBe('rail')
-  expect(navigationSuitePresentation(840)).toBe('drawer')
-  expect(navigationSuitePresentation(900)).toBe('drawer')
+  expect(navigationSuitePresentation(840)).toBe('rail')
+  expect(navigationSuitePresentation(900)).toBe('rail')
   // Explicit layouts override the width.
   expect(navigationSuitePresentation(900, 'bar')).toBe('bar')
   expect(navigationSuitePresentation(390, 'rail')).toBe('rail')
   expect(navigationSuitePresentation(390, 'drawer')).toBe('drawer')
+  expect(navigationSuitePresentation(900, 'drawer')).toBe('drawer')
 })
 
-test('the expanded drawer forwards the headline and the grouped entries', async () => {
+test('rail variant resolver: auto expands at ≥840 only for a rail, explicit variant wins', () => {
+  expect(navigationSuiteRailVariant(390)).toBe('collapsed')
+  expect(navigationSuiteRailVariant(700)).toBe('collapsed')
+  expect(navigationSuiteRailVariant(839)).toBe('collapsed')
+  expect(navigationSuiteRailVariant(840)).toBe('expanded')
+  expect(navigationSuiteRailVariant(900)).toBe('expanded')
+  // Explicit variants override the breakpoint.
+  expect(navigationSuiteRailVariant(900, 'auto', 'collapsed')).toBe('collapsed')
+  expect(navigationSuiteRailVariant(700, 'auto', 'expanded')).toBe('expanded')
+  // A pinned rail follows the same width rule; a drawer never mounts a rail.
+  expect(navigationSuiteRailVariant(900, 'rail')).toBe('expanded')
+  expect(navigationSuiteRailVariant(390, 'rail')).toBe('collapsed')
+  expect(navigationSuiteRailVariant(900, 'drawer')).toBe('collapsed')
+})
+
+test('the expanded presentation defaults to the rail; pinning drawer forwards the headline and grouped entries', async () => {
   const app = await open('../../fixtures/navigation-suite.tsx', { clock: {}, width: 900, height: 900 })
-  // The drawer's own headline and grouping entries are forwarded; the bar and
-  // the rail drop the grouping entries (the playground file sweeps that).
+  // Auto at expanded widths mounts the expanded rail, which drops the grouping
+  // entries; the drawer is an explicit opt-in through the pin.
+  expect(app.shows('id:demo-nav-suite-rail')).toBe(true)
+  expect(app.shows('id:demo-nav-suite-drawer')).toBe(false)
+  expect(app.texts()).not.toContain('Workspace')
+  await app.press('id:demo-nav-suite-pin-drawer')
+  await app.waitFor('id:demo-nav-suite-drawer')
+  expect(app.shows('id:demo-nav-suite-rail')).toBe(false)
   expect(app.texts()).toContain('Navigation suite')
   expect(app.texts()).toContain('Workspace')
   expect(app.shows('id:demo-nav-suite-drawer-divider')).toBe(true)
 })
 
-test('focus order: compact content then the bottom bar; medium rail and expanded drawer before the content', async () => {
+test('focus order: compact content then the bottom bar; medium collapsed and expanded rail before the content', async () => {
   // The suite adds no stop of its own; the chrome items are the audited
-  // components' stops and the fixture's content contributes five (four
-  // destination rows + the pin). At compact the fifth Tab is the pin, so
-  // Enter pins the bar; at medium/expanded the chrome's four items come
-  // first; the drawer's destination group is now ONE Tab stop, so the
+  // components' stops and the fixture's content contributes six (four
+  // destination rows + the bar and drawer pins). At compact the fifth Tab is
+  // the bar pin, so Enter pins the bar; at medium/expanded the chrome's four
+  // items come first; the rail's destination group is ONE Tab stop, so the
   // remaining Tabs land in the content and Enter still does not reach the pin.
   const compact = await open('../../fixtures/navigation-suite.tsx', {
     clock: {},
@@ -67,6 +94,8 @@ test('focus order: compact content then the bottom bar; medium rail and expanded
     width: 700,
     height: 800,
   })
+  await medium.waitUntil(() => (medium.layout('id:demo-nav-suite-rail')?.width ?? 0) > 0)
+  const collapsedWidth = medium.layout('id:demo-nav-suite-rail')!.width
   for (let i = 0; i < 5; i++) await medium.keyboard.press('tab')
   await medium.keyboard.press('enter')
   expect(medium.texts()).toContain('Presentation: rail')
@@ -78,13 +107,15 @@ test('focus order: compact content then the bottom bar; medium rail and expanded
     width: 900,
     height: 900,
   })
+  await expanded.waitUntil(() => (expanded.layout('id:demo-nav-suite-rail')?.width ?? 0) > 0)
+  expect(expanded.layout('id:demo-nav-suite-rail')!.width).toBeGreaterThan(collapsedWidth)
   for (let i = 0; i < 5; i++) await expanded.keyboard.press('tab')
   await expanded.keyboard.press('enter')
-  expect(expanded.texts()).toContain('Presentation: drawer')
+  expect(expanded.texts()).toContain('Presentation: rail')
   expect(expanded.texts()).not.toContain('Presentation: bar (pinned)')
 })
 
-test('shared item channels: label, badgeLabel and disabled reach every chrome (bar/rail/drawer)', async () => {
+test('shared item channels: label, badgeLabel and disabled reach every chrome (bar/rail)', async () => {
   const compact = await open('../../fixtures/navigation-suite-channels.tsx', { clock: {}, width: 390, height: 800 })
   expect(compact.shows('role:tab[Home screen]')).toBe(true)
   expect(compact.shows('role:tab[Search, 7]')).toBe(true)
@@ -98,9 +129,9 @@ test('shared item channels: label, badgeLabel and disabled reach every chrome (b
   expect(medium.count('role:tab[Home screen]')).toBe(1)
 
   const expanded = await open('../../fixtures/navigation-suite-channels.tsx', { clock: {}, width: 900, height: 900 })
-  // The drawer item type now consumes the same shared channels: the
-  // accessibilityLabel names it, badgeLabel joins the row's ONE name, and
-  // disabled rejects presses (and drops it from the roving).
+  // The expanded rail consumes the same shared channels: the accessibilityLabel
+  // names it, badgeLabel joins the row's ONE name, and disabled rejects
+  // presses (and drops it from the roving).
   expect(expanded.shows('role:tab[Home screen]')).toBe(true)
   expect(expanded.shows('role:tab[Search, 7]')).toBe(true)
   expect(expanded.shows('role:tab[Search]')).toBe(false)

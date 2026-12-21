@@ -2,15 +2,13 @@
  * MD3 responsive navigation suite — a HOUSE COMPOSITION over the library's own
  * NavigationBar / NavigationRail / NavigationDrawer: compact (<600dp) is the
  * bottom bar, medium (600–839dp) the collapsed rail, expanded (≥840dp) the
- * standard drawer.
+ * expanded rail (M3 Expressive's default; the navigation drawer is no longer
+ * recommended and stays an explicit `layout="drawer"` opt-in).
  *
  * References:
  * - .agents/skills/material-design/references/foundations/layout/breakpoints/overview.md
  * - .agents/skills/material-design/references/components/{navigation-bar,navigation-rail,navigation-drawer}/guidelines.md
- *
- * NOTE: the hub publishes no "navigation suite" page, and androidx's
- * NavigationSuiteScaffold (not vendored) maps expanded to a rail; the house
- * contract asks for the permanent drawer there, so that branch diverges.
+ * - .agents/skills/material-implementation/source/androidx-material3/WideNavigationRail.kt
  */
 
 import type { JSX } from 'nsh'
@@ -64,7 +62,10 @@ export interface NavigationSuiteProps {
   onChange?: (id: string) => void
   /** "auto" (default) follows the M3 breakpoints; an explicit value pins one presentation. */
   layout?: NavigationSuiteLayout
-  /** The rail's variant when the rail presentation mounts (default `collapsed`). */
+  /**
+   * The rail's variant when the rail presentation mounts. Default: `expanded`
+   * at the expanded breakpoint and `collapsed` otherwise.
+   */
   railVariant?: NavigationRailVariant
   /** Hosts the rail as a dismissible modal overlay, driven by `railOpen`/`onRailOpenChange`. */
   railModal?: boolean
@@ -98,9 +99,23 @@ export function navigationSuitePresentation(
     return layout
   if (width < NAVIGATION_SUITE_BREAKPOINTS.medium)
     return 'bar'
-  if (width < NAVIGATION_SUITE_BREAKPOINTS.expanded)
-    return 'rail'
-  return 'drawer'
+  // M3 Expressive: the expanded navigation rail replaces the expanded drawer as
+  // the default wide presentation; `layout="drawer"` remains the opt-in.
+  return 'rail'
+}
+
+/** The rail variant the suite picks: explicit `railVariant` wins, else the breakpoint. */
+export function navigationSuiteRailVariant(
+  width: number,
+  layout: NavigationSuiteLayout = 'auto',
+  railVariant?: NavigationRailVariant,
+): NavigationRailVariant {
+  if (railVariant !== undefined)
+    return railVariant
+  return navigationSuitePresentation(width, layout) === 'rail'
+    && width >= NAVIGATION_SUITE_BREAKPOINTS.expanded
+    ? 'expanded'
+    : 'collapsed'
 }
 
 function suiteEntries(props: NavigationSuiteProps): NavigationSuiteEntry[] {
@@ -113,8 +128,12 @@ function suiteDestinations(props: NavigationSuiteProps): NavigationSuiteItem[] {
 
 /** The responsive navigation container: the official bar/rail/drawer chrome plus the content pane. */
 export function NavigationSuite(props: NavigationSuiteProps) {
+  const layout = () => props.layout ?? 'auto'
   const presentation = computed<NavigationSuitePresentation>(() =>
-    navigationSuitePresentation(windowSize().width, props.layout ?? 'auto'),
+    navigationSuitePresentation(windowSize().width, layout()),
+  )
+  const railVariant = computed<NavigationRailVariant>(() =>
+    navigationSuiteRailVariant(windowSize().width, layout(), props.railVariant),
   )
   const chromeID = (kind: NavigationSuitePresentation) =>
     props.testID
@@ -145,7 +164,7 @@ export function NavigationSuite(props: NavigationSuiteProps) {
           value={props.value}
           onChange={props.onChange}
           header={props.header}
-          variant={props.railVariant ?? 'collapsed'}
+          variant={railVariant()}
           dismissible
           open={props.railOpen ?? true}
           onDismiss={() => props.onRailOpenChange?.(false)}
@@ -158,7 +177,7 @@ export function NavigationSuite(props: NavigationSuiteProps) {
           value={props.value}
           onChange={props.onChange}
           header={props.header}
-          variant={props.railVariant ?? 'collapsed'}
+          variant={railVariant()}
           testID={chromeID('rail')}
         />
       </If>

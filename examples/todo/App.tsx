@@ -10,13 +10,14 @@
  * - Today: daily progress card (wavy `LinearProgress`), filter `Chip`s, a
  *   task list (`Card` + `Checkbox` + `IconButton`), and a `Fab` — extended
  *   in the window's lower-right corner below 840dp, contained in the
- *   drawer header above it (the hub's placement rule) — that opens a form
- *   `Dialog` (`TextField` + disabled-until-typed Add).
+ *   expanded rail header above it (the hub's placement rule) — that opens a
+ *   form `Dialog` (`TextField` + disabled-until-typed Add).
  * - Insights: `Tabs` switching the range of `Card` + `LinearProgress` stats.
  * - Settings: `List` rows with `Switch`, a labeled `Slider`, a reset
  *   `Button`.
- * - Chrome: `TopAppBar`, `NavigationSuite` (bar → rail → drawer across the
- *   600/840dp classes, with a `Badge` on Today), and one `SnackbarHost`
+ * - Chrome: `TopAppBar`, `NavigationSuite` (bar → collapsed rail → expanded
+ *   rail across the 600/840dp classes, with a `Badge` on Today; the drawer
+ *   stays an explicit `layout="drawer"` opt-in), and one `SnackbarHost`
  *   that carries the undo for a removed task.
  *
  * Run it in a window (hot reload), or headlessly by feeding steps on stdin:
@@ -64,7 +65,7 @@ import {
   materialRef,
   MaterialThemeProvider,
   NavigationSuite,
-  navigationSuitePresentation,
+  navigationSuiteRailVariant,
   Slider,
   SnackbarHost,
   spacing,
@@ -205,16 +206,16 @@ function DemoApp() {
     { id: 'settings', label: 'Settings', icon: 'settings' },
   ])
 
-  /** The suite's own breakpoint decision, read here for the FAB placement. */
-  const presentation = computed(() =>
-    navigationSuitePresentation(windowSize().width),
+  /** The suite's own expanded-rail decision, read here for the FAB placement. */
+  const expandedWindow = computed(() =>
+    navigationSuiteRailVariant(windowSize().width) === 'expanded',
   )
   /**
-   * Expanded windows put the FAB in the drawer header (upper left), so the
-   *  floating corner one only exists below that class, on Today's page.
+   * Expanded windows put the FAB in the expanded rail header (upper left), so
+   * the floating corner one only exists below that class, on Today's page.
    */
   const cornerFab = computed(() =>
-    presentation() !== 'drawer' && destination() === 'today',
+    !expandedWindow() && destination() === 'today',
   )
 
   function notify(message: string, actionLabel?: string) {
@@ -312,21 +313,22 @@ function DemoApp() {
       testID="app-root"
     >
       {/* NavigationSuite owns the M3 window size classes: the same items are
-          a bottom bar in compact windows, a leading rail in medium ones and a
-          permanent drawer in expanded ones (the hub's layout/breakpoints
-          recommendations). The pages are its content pane, so a resize swaps
-          the chrome around them instead of remounting them. */}
+          a bottom bar in compact windows, a collapsed rail in medium ones and
+          an expanded rail in expanded ones (M3 Expressive's default; the
+          drawer stays an explicit layout="drawer" opt-in). The pages are its
+          content pane, so a resize swaps the chrome around them instead of
+          remounting them. */}
       <NavigationSuite
         items={destinations()}
         value={destination()}
         onChange={id => destination.set(id as Destination)}
-        header={presentation() === 'drawer'
+        header={expandedWindow()
           ? (
               // Expanded: the hub's "upper left corner, like in the
-              // navigation rail" — an extended FAB in the drawer header,
-              // shown on every destination (the header is chrome). The
-              // drawer's header pads only 8dp below it, so the caller adds
-              // one space100 to match the 16dp above the FAB.
+              // navigation rail" — an extended FAB in the expanded rail
+              // header, shown on every destination (the header is chrome). The
+              // caller keeps one space100 below the FAB to match the 16dp
+              // spacing of the corner FAB.
               <View style={{
                 paddingBottom: spacing('space100'),
               }}

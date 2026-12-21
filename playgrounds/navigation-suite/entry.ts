@@ -10,7 +10,7 @@ export const entry = {
   section: 'foundations',
   group: 'Layout',
   title: 'Navigation suite',
-  description: 'A navigation suite swaps between a navigation bar, a rail and a drawer as the window size changes.',
+  description: 'A navigation suite swaps between a navigation bar, a rail and an opt-in drawer as the window size changes; expanded windows default to the expanded rail.',
   spec: 'foundations/layout/scaffold',
   catalogOnly: true,
   knobs: [
@@ -27,7 +27,7 @@ export const entry = {
     {
       id: 'layout',
       title: 'Presentations',
-      description: 'The bar, the rail and the drawer, and the automatic choice for this window.',
+      description: 'The bar, the rail and the explicit drawer opt-in, and the automatic choice for this window (expanded rail at expanded widths).',
       source: 'spec',
       knob: 'layout',
     },
@@ -48,7 +48,7 @@ export const entry = {
     {
       id: 'rail-variant',
       title: 'Rail variant',
-      description: 'The collapsed rail, then the expanded one with its side-by-side items.',
+      description: 'The rail variant sweep: auto (expanded at expanded widths), collapsed, and expanded with its side-by-side items.',
       source: 'spec',
       knob: 'railVariant',
       set: { layout: 'rail' },

@@ -1,11 +1,11 @@
 /**
  * Test fixture for tests/components/navigation-suite/navigation-suite.test.tsx — the responsive
  * navigation suite with the caller's entry forwarding (a grouping label and a
- * divider the drawer alone shows), a destination row per destination and a pin
- * button, so the focus order and the expanded drawer's forwarded entries are
- * observable. The caption reads the same exported breakpoint resolver the
- * component uses (inside JSX, so a viewport resize updates it). Lives in
- * tests/fixtures/.
+ * divider the drawer alone shows), a destination row per destination and pin
+ * buttons (bar pin and drawer opt-in), so the focus order and the expanded
+ * presentation's forwarded entries are observable. The caption reads the same
+ * exported breakpoint resolver the component uses (inside JSX, so a viewport
+ * resize updates it). Lives in tests/fixtures/.
  */
 
 import type { NavigationSuiteEntry, NavigationSuiteItem } from '../../src/index'
@@ -28,10 +28,16 @@ const DESTINATIONS: NavigationSuiteItem[] = [
 function NavigationSuiteDemoApp() {
   const selected = signal('home')
   const pinned = signal(false)
-  const mode = computed(() =>
-    navigationSuitePresentation(windowSize().width, pinned()
+  const drawerPinned = signal(false)
+  const layout = computed(() =>
+    pinned()
       ? 'bar'
-      : 'auto'),
+      : drawerPinned()
+        ? 'drawer'
+        : 'auto',
+  )
+  const mode = computed(() =>
+    navigationSuitePresentation(windowSize().width, layout()),
   )
   const items = (): NavigationSuiteEntry[] => [
     { kind: 'sectionLabel', label: 'Workspace' },
@@ -45,9 +51,7 @@ function NavigationSuiteDemoApp() {
         items={items()}
         value={selected()}
         onChange={id => selected.set(id)}
-        layout={pinned()
-          ? 'bar'
-          : 'auto'}
+        layout={layout()}
         headline="Navigation suite"
         testID="demo-nav-suite"
       >
@@ -69,7 +73,7 @@ function NavigationSuiteDemoApp() {
               color: '#1d1b20',
             }}
           >
-            {`Presentation: ${mode()}${pinned()
+            {`Presentation: ${mode()}${pinned() || drawerPinned()
               ? ' (pinned)'
               : ''}`}
           </Text>
@@ -101,9 +105,19 @@ function NavigationSuiteDemoApp() {
             onPress={() => pinned.update(v => !v)}
             testID="demo-nav-suite-pin"
           />
+          <Button
+            variant="text"
+            size="sm"
+            label={drawerPinned()
+              ? 'Use auto layout'
+              : 'Pin drawer layout'}
+            onPress={() => drawerPinned.update(v => !v)}
+            testID="demo-nav-suite-pin-drawer"
+          />
           <Text style={{ fontSize: 14, lineHeight: 20, color: '#49454f' }}>
-            Compact windows show a bottom bar, medium windows a rail, and expanded windows a
-            permanent drawer — the same destinations swap presentation with the window.
+            Compact windows show a bottom bar, medium windows a collapsed rail, and expanded
+            windows an expanded rail; the drawer is an explicit opt-in — the same destinations
+            swap presentation with the window.
           </Text>
         </View>
       </NavigationSuite>
