@@ -5,6 +5,12 @@
  * - .agents/skills/material-design/references/components/cards/specs.md
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   {Filled,Elevated,Outlined}CardTokens.kt
+ *
+ * NOTE: the hub table is authoritative (`material-implementation` SKILL.md §Precedence). The
+ * filled card's `disabled.container.color` is `on-surface` @ 0.38 in specs.md, whereas AndroidX
+ * `FilledCardTokens.DisabledContainerColor` is `surface-variant`; this table follows the hub.
+ * NOTE: AndroidX also lowers card content to `on-surface` @ 0.38 (`CardDefaults.disabledContentColor`);
+ * nsh has no content-color inheritance, so Card dims the content subtree itself (`index.tsx`).
  */
 
 import type { AnimatedColor, ComponentDefaults, StaticColor } from '../../foundation/token/component-tokens'
@@ -164,7 +170,7 @@ export const CARD_TOKENS: ComponentDefaults<CardTokenContract> = {
     outline: null,
   }),
   filled: variantTokens('filled', 'surfaceContainerHighest', {
-    color: 'surfaceVariant',
+    color: 'onSurface',
     outline: null,
   }),
   outlined: variantTokens('outlined', 'surface', {

@@ -61,6 +61,12 @@ test('disabled gates every variant, and a static card is no press host at all', 
   expect(reported(surfaces, 'onPress')).toEqual(['On'])
 })
 
+test('disabled dims the card content to the 0.38 disabled cue', async () => {
+  const app = await openCards({ view: 'disabled' })
+  expect(app.viewStyle('id:subject-off-content')?.opacity).toBe(1)
+  expect(Math.abs((app.viewStyle('id:subject-on-content')?.opacity ?? 0) - 0.38)).toBeLessThan(1e-6)
+})
+
 test('long press reports its own channel across every variant; a disabled card refuses both', async () => {
   const app = await openCards({ view: 'variants', onPress: true })
   for (const variant of VARIANTS)

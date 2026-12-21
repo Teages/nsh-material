@@ -33,6 +33,7 @@ import type { ComponentDefaults } from '../../../src/foundation/token/component-
 import type { ComponentOverrides } from '../../../src/foundation/token/define-theme'
 import { expect, open, test } from 'nsh/test'
 import { cardActiveStyle, cardDisabledStyle, cardFocusIndicator, cardFocusStyle, cardHoverStyle } from '../../../src/components/card/styles'
+import { CARD_TOKENS } from '../../../src/components/card/tokens'
 
 /**
  * Type-only: the REAL Card token table's app override surface, derived from
@@ -159,6 +160,24 @@ test('the explicit contract also checks the defaults (missing/wrong leaf rejecte
   // Compile-time only: `nsh check` reads cardDefaultsTypeOnly's body; the
   // runtime test only keeps the function referenced.
   expect(typeof cardDefaultsTypeOnly).toBe('function')
+})
+
+test('filled disabled container references the hub on-surface row, not androidx surface-variant', () => {
+  // specs.md: md.comp.filled-card.disabled.container.color → md.sys.color.on-surface. AndroidX
+  // FilledCardTokens.DisabledContainerColor is surface-variant, but the hub page wins
+  // (material-implementation SKILL.md §Precedence). Hand the default a sentinel theme and assert
+  // which sys node it names, without resolving a palette value.
+  const onSurface = { role: 'onSurface' }
+  const surfaceVariant = { role: 'surfaceVariant' }
+  const filled = CARD_TOKENS.filled as unknown as {
+    disabled: { container: { color: (md: unknown) => unknown } }
+  }
+  const read = filled.disabled.container.color
+  expect(read({
+    sys: {
+      color: { onSurface, surfaceVariant },
+    },
+  })).toBe(onSurface)
 })
 
 test('state styles consume each state\'s OWN elevation row (focus/disabled included)', () => {

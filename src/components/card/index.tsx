@@ -36,6 +36,11 @@ export type { CardAccessibilityAction, CardProps, CardRole, CardVariant } from '
 const PADDING_H = 16
 /** NOTE: the hub publishes left/right padding only; top/bottom reuse it. */
 const PADDING_V = 16
+/**
+ * AndroidX `CardDefaults.disabledContentColor` (`on-surface` @ 0.38). nsh has no content-color
+ * inheritance, so the disabled cue dims the caller's content subtree as a whole.
+ */
+const DISABLED_CONTENT_OPACITY = 0.38
 
 /** The MD3 card container: the variant's shape, padding, container row and — with `onPress` — its interaction states. */
 export function Card(props: CardProps) {
@@ -152,7 +157,18 @@ export function Card(props: CardProps) {
         t.disabled.container.elevation(),
       )}
     >
-      {props.children}
+      <View
+        testID={props.testID
+          ? `${props.testID}-content`
+          : undefined}
+        style={{
+          opacity: model.disabled()
+            ? DISABLED_CONTENT_OPACITY
+            : 1,
+        }}
+      >
+        {props.children}
+      </View>
       {/* Last, so the pressed layer tints the card's content. */}
       {props.onPress
         ? ripple.ink(model.pressedLayer())
