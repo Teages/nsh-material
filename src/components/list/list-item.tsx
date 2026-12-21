@@ -8,17 +8,23 @@
  *   {specs,guidelines,accessibility}.md
  * - .agents/skills/material-implementation/source/androidx-material3/
  *   {ListItem,ListItemDefaults,SwipeToDismissBox}.kt
- * - .agents/skills/material-implementation/source/androidx-material3/tokens/ListTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
+ *   {ListTokens,ReorderListTokens}.kt
  */
 
 import type { ListTokenContract } from './tokens'
 import type { ListItemProps } from './types'
 
-import { View } from 'nsh'
+import { cleanup, View } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { listFocusIndicator } from './colors'
-import { listContext, swipePressContext } from './context'
+import {
+  listContext,
+  listRowPositionContext,
+  listRowScopeContext,
+  swipePressContext,
+} from './context'
 import { listItemHeight, shapeTransition } from './data'
 import { ListItemBody } from './item-body'
 import { ListItemMultiBody } from './item-multi-body'
@@ -35,7 +41,22 @@ export function ListItem(props: ListItemProps) {
   // The list's shared contract; a standalone row gets `undefined` and keeps its own behavior.
   const list = listContext()
   const swipePress = swipePressContext()
-  const m = createListItemModel(props, { tokens, md, list, swipePress })
+  // A row owns one list slot; a wrapper (SwipeToDismiss) hands its slot down so the two share it.
+  const inheritedPosition = listRowPositionContext()
+  const rowScope = listRowScopeContext()
+  const ownPosition = inheritedPosition === undefined && rowScope !== undefined
+    ? rowScope.register()
+    : undefined
+  if (ownPosition !== undefined)
+    cleanup(ownPosition.dispose)
+  const position = inheritedPosition ?? ownPosition
+  const m = createListItemModel(props, {
+    tokens,
+    md,
+    list,
+    swipePress,
+    position,
+  })
 
   return (
     <View
@@ -107,9 +128,11 @@ export function ListItem(props: ListItemProps) {
             m.ripple.touchProps.onPressUp()
           }
         : undefined}
-      onLayout={m.multiAction()
-        ? undefined
-        : m.ripple.touchProps.onLayout}
+      onLayout={(e) => {
+        ownPosition?.reportLayout(e.bounds.origin.y)
+        if (!m.multiAction())
+          m.ripple.touchProps.onLayout(e)
+      }}
       class={m.props.class}
       style={[
         {
@@ -125,7 +148,7 @@ export function ListItem(props: ListItemProps) {
           paddingTop: tokens.listItem.topSpace(),
           paddingBottom: tokens.listItem.bottomSpace(),
           columnGap: tokens.listItem.betweenSpace(),
-          borderRadius: m.radiusRest(),
+          ...m.cornersRest(),
           backgroundColor: m.colors().container,
           // A dragged row reads its own elevation row (md.sys.elevation.level4).
           boxShadow: (m.dragged()
@@ -149,7 +172,7 @@ export function ListItem(props: ListItemProps) {
         m.props.onPress && !m.multiAction()
           ? {
               backgroundColor: m.colors().hoverBackground,
-              borderRadius: m.radiusHover(),
+              ...m.cornersHover(),
             }
           : undefined
       }
@@ -160,14 +183,14 @@ export function ListItem(props: ListItemProps) {
         m.props.onPress && !m.multiAction()
           ? {
               backgroundColor: m.colors().focusBackground,
-              borderRadius: m.radiusFocus(),
+              ...m.cornersFocus(),
               ...listFocusIndicator(tokens),
             }
           : listFocusIndicator(tokens)
       }
       activeStyle={m.props.onPress && !m.multiAction()
         ? {
-            borderRadius: m.radiusPressed(),
+            ...m.cornersPressed(),
           }
         : undefined}
     >

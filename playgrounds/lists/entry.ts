@@ -41,7 +41,7 @@ export const entry = {
     {
       id: 'variant',
       title: 'Variants',
-      description: 'The standard list, the segmented one with 2dp gaps, and the baseline set with square rows.',
+      description: 'The standard list, the 2dp-gapped segmented one, and the baseline set with square rows; expressive rows round positionally (16dp outer, 4dp inner).',
       source: 'spec',
       knob: 'variant',
       set: { supporting: 'Unread messages' },
@@ -116,10 +116,10 @@ export const entry = {
     {
       id: 'dragged',
       title: 'Dragged',
-      description: 'The baseline set\'s caller-driven dragged row and its level-4 shadow.',
+      description: 'A caller-driven dragged row: expressive and segmented rows take the ReorderListTokens tertiary-container fill, 16dp shape and level-4 shadow; baseline keeps the hub\'s dragged rows.',
       source: 'spec',
       knob: 'dragged',
-      set: { variant: 'baseline' },
+      set: { variant: 'segmented' },
     },
     {
       id: 'expanded',

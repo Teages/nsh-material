@@ -11,8 +11,10 @@ the arrow keys moving between rows; a row without a press is not selectable.
 The segmented variant splits the rows with 2dp gaps. A folder-like group on a segmented row is the
 expand group: the header row toggles the children rows' reveal.
 
-The baseline set publishes a dragged row, a caller-driven visual state with the level-4 shadow; the
-expressive set has none, so `dragged` is ignored outside `variant="baseline"`.
+Expressive rows round positionally: 16dp on the outer corners, 4dp on the inner ones, and 16dp all
+around when selected. `dragged` is a caller-driven visual state on every variant; expressive rows
+take the ReorderListTokens tertiary-container fill, 16dp shape and level-4 elevation, while the
+baseline set keeps the hub's dragged rows.
 
 A row swipes away when the swipe passes the 56dp threshold; the caller removes the row it reports.
 The background slot behind it is the caller's, and the row keeps scrolling vertically while the

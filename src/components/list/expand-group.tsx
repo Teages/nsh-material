@@ -22,8 +22,10 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { listExpandColors } from './colors'
 import { MIN_TOUCH_TARGET } from './constants'
+import { listRowPositionContext, listRowScopeContext } from './context'
 import { listItemHeight } from './data'
 import { ListItem } from './list-item'
+import { createListRowScope } from './row-position'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
 
 /** The expand/reveal layout spring (fastSpatial over medium2: damping 0.9 / 250ms). */
@@ -37,6 +39,8 @@ const EXPAND_LAYOUT_SPRING: LayoutAnimationConfig = {
 export function ListExpandGroup(props: ListExpandGroupProps) {
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
   const md = useMaterialTheme()
+  // The group's header and revealed rows share their own shape scope, isolated from the outer list.
+  const rowScope = createListRowScope()
   const internal = signal(props.expanded ?? false)
   // internal() is read in BOTH modes on purpose: an unread signal node is collected by the graph.
   const expanded = () => {
@@ -75,56 +79,60 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
     props.onExpandedChange?.(next)
   }
   return (
-    <View
-      testID={props.testID}
-      class={props.class}
-      style={[
-        {
-          width: '100%',
-          flexDirection: 'column',
-          backgroundColor: colors().itemContainer,
-          borderRadius: cornerRadiusFrom(md, tokens.expand.container.shape(), 0),
-          overflow: 'hidden',
-        },
-        props.style,
-      ]}
-    >
-      <ListItem
-        headline={props.headline}
-        supporting={props.supporting}
-        leading={props.leading}
-        onPress={toggle}
-        expanded={expanded()}
-        testID={props.testID != null
-          ? `${props.testID}-head`
-          : undefined}
-        trailing={(
-          <View
+    <listRowScopeContext.Provider value={rowScope}>
+      <listRowPositionContext.Provider value={undefined}>
+        <View
+          testID={props.testID}
+          class={props.class}
+          style={[
+            {
+              width: '100%',
+              flexDirection: 'column',
+              backgroundColor: colors().itemContainer,
+              borderRadius: cornerRadiusFrom(md, tokens.expand.container.shape(), 0),
+              overflow: 'hidden',
+            },
+            props.style,
+          ]}
+        >
+          <ListItem
+            headline={props.headline}
+            supporting={props.supporting}
+            leading={props.leading}
+            onPress={toggle}
+            expanded={expanded()}
             testID={props.testID != null
-              ? `${props.testID}-chip`
+              ? `${props.testID}-head`
               : undefined}
-            style={{
-              width: chipSize(),
-              height: chipSize(),
-              marginTop: -tokens.listItem.topSpace(),
-              marginBottom: -tokens.listItem.bottomSpace(),
-              borderRadius: cornerRadiusFrom(md, tokens.expand.trailingIcon.shape(), chipSize()),
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors().chipContainer,
-            }}
-          >
-            <Icon
-              name={expanded()
-                ? 'expand-less'
-                : 'expand-more'}
-              size={tokens.listItem.trailingIcon.expressive.size()}
-              color={colors().chipIcon}
-            />
-          </View>
-        )}
-      />
-      <If when={expanded()}>{props.children}</If>
-    </View>
+            trailing={(
+              <View
+                testID={props.testID != null
+                  ? `${props.testID}-chip`
+                  : undefined}
+                style={{
+                  width: chipSize(),
+                  height: chipSize(),
+                  marginTop: -tokens.listItem.topSpace(),
+                  marginBottom: -tokens.listItem.bottomSpace(),
+                  borderRadius: cornerRadiusFrom(md, tokens.expand.trailingIcon.shape(), chipSize()),
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors().chipContainer,
+                }}
+              >
+                <Icon
+                  name={expanded()
+                    ? 'expand-less'
+                    : 'expand-more'}
+                  size={tokens.listItem.trailingIcon.expressive.size()}
+                  color={colors().chipIcon}
+                />
+              </View>
+            )}
+          />
+          <If when={expanded()}>{props.children}</If>
+        </View>
+      </listRowPositionContext.Provider>
+    </listRowScopeContext.Provider>
   )
 }

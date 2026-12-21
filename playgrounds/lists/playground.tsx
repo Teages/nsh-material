@@ -56,7 +56,6 @@ function renderRestRow(props: {
   testID?: string
   selected?: boolean
   onPress?: () => void
-  style?: any
 }) {
   return (
     <ListItem
@@ -65,7 +64,6 @@ function renderRestRow(props: {
       selected={props.selected}
       onPress={props.onPress}
       testID={props.testID}
-      style={props.style}
     />
   )
 }
@@ -103,12 +101,11 @@ export const playground = definePlayground(entry, {
     const selectionMode = (): 'single' | 'multiple' | undefined => props.selectionMode === 'none'
       ? undefined
       : props.selectionMode
-    // The dragged-row example is the baseline set's first row: its level-4 shadow needs the list
-    // to let it paint past the top edge, so that one list drops `overflow-hidden` and the first and
-    // last rows round their own outer corners to keep the container shape.
+    // A dragged row's level-4 shadow needs the list to let it paint past the edge, so the list drops
+    // `overflow-hidden` for any dragged row; rows round their own positional corners, so only the
+    // shadow clip is lifted.
     const unclipped = () =>
       props.component === 'item'
-      && props.variant === 'baseline'
       && props.dragged
       && !props.disabled
     const restSelected = signal<Record<string, boolean>>({})
@@ -140,7 +137,7 @@ export const playground = definePlayground(entry, {
             onPress: () => ctx.emit('onAction', 'Delete'),
           },
         ]
-    const row = (testID: string, style?: any) => (
+    const row = (testID: string) => (
       <ListItem
         headline={props.headline}
         supporting={props.supporting === ''
@@ -166,7 +163,6 @@ export const playground = definePlayground(entry, {
         }}
         onLongPress={() => ctx.emit('onLongPress')}
         testID={testID}
-        style={style}
       />
     )
     return (
@@ -186,12 +182,7 @@ export const playground = definePlayground(entry, {
           <If when={props.component === 'item'}>
             {() => (
               <>
-                {row(ctx.testID, unclipped()
-                  ? {
-                      borderTopLeftRadius: 16,
-                      borderTopRightRadius: 16,
-                    }
-                  : undefined)}
+                {row(ctx.testID)}
                 {renderRestRow({
                   headline: 'Starred',
                   leading: 'star',
@@ -209,12 +200,6 @@ export const playground = definePlayground(entry, {
                   onPress: selectionMode() === undefined
                     ? undefined
                     : () => toggleRest('Archive'),
-                  style: unclipped()
-                    ? {
-                        borderBottomLeftRadius: 16,
-                        borderBottomRightRadius: 16,
-                      }
-                    : undefined,
                 })}
               </>
             )}

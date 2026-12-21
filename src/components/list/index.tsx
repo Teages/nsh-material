@@ -17,6 +17,12 @@ export { listItemHeight, listItemLines } from './data'
 export { ListExpandGroup } from './expand-group'
 export { List } from './list'
 export { ListItem } from './list-item'
+export { listItemCornerRadii, listItemPosition } from './shapes'
+export type {
+  ListItemCornerRadii,
+  ListItemPosition,
+  ListItemShapeState,
+} from './shapes'
 export { SwipeToDismiss } from './swipe-to-dismiss'
 export * from './tokens'
 export type {

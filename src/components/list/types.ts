@@ -78,9 +78,10 @@ export interface ListItemProps {
   /** Fills the container secondary-container and recolors all content on-secondary-container. */
   selected?: boolean
   /**
-   * The row is being dragged (baseline set only). VISUAL ONLY — the caller
-   * tracks its own drag and reorders its data; the expressive set publishes no
-   * dragged rows, so the prop is ignored outside `variant="baseline"`.
+   * The row is being dragged. VISUAL ONLY — the caller tracks its own drag and
+   * reorders its data. Expressive/segmented rows take the ReorderListTokens
+   * fill, 16dp shape and level-4 elevation; baseline rows keep the hub's dragged
+   * rows and level-4 elevation. Disabled rows never drag.
    */
   dragged?: boolean
   /** Each action renders as its own labelled button, so the row stops being one accessibility element. */

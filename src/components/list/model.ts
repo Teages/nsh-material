@@ -10,21 +10,22 @@
  *   {specs,guidelines,accessibility}.md
  * - .agents/skills/material-implementation/source/androidx-material3/
  *   {ListItem,ListItemDefaults,SwipeToDismissBox}.kt
- * - .agents/skills/material-implementation/source/androidx-material3/tokens/ListTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
+ *   {ListTokens,ReorderListTokens}.kt
  */
 
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
-import type { ListContextValue, SwipePressContextValue } from './context'
+import type { ListContextValue, ListRowPosition, SwipePressContextValue } from './context'
 import type { ListTokenContract } from './tokens'
 import type { ListItemProps } from './types'
 
 import { computed, effect, signal } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
-import { cornerRadiusFrom } from '../../foundation/token/read'
 import { listItemColors } from './colors'
 import { listItemLines } from './data'
 import { createListItemRoving } from './roving'
+import { listItemCornerRadii, listItemPosition } from './shapes'
 
 export function createListItemModel(
   props: ListItemProps,
@@ -33,11 +34,13 @@ export function createListItemModel(
     md: BaseTheme
     list: ListContextValue | undefined
     swipePress: SwipePressContextValue | undefined
+    /** The row's slot in its list scope; absent for a standalone row. */
+    position?: ListRowPosition
   },
 ) {
   // nsh looks a context up once: the caller binds `tokens`/`md`/`list` in the component body, so
   // the model takes them as arguments rather than looking anything up itself.
-  const { tokens, md, list, swipePress } = deps
+  const { tokens, md, list, swipePress, position } = deps
   const ripple = createRipple()
   /** The selection model the container declares: rows become radios or checkboxes. */
   const selectionMode = () => list?.selectionMode()
@@ -87,8 +90,8 @@ export function createListItemModel(
     if (!dragCancelled())
       props.onLongPress?.(e)
   }
-  /** The dragged state: caller-driven and BASELINE-ONLY; a disabled row is never dragged. */
-  const dragged = () => baseline() && props.dragged === true && props.disabled !== true
+  /** The dragged state: caller-driven on every variant; a disabled row is never dragged. */
+  const dragged = () => props.dragged === true && props.disabled !== true
   const colors = computed(() =>
     listItemColors(
       {
@@ -96,57 +99,34 @@ export function createListItemModel(
         disabled: props.disabled,
         interaction: interaction(),
         dragged: dragged(),
+        baseline: baseline(),
       },
       tokens,
     ),
   )
   // Reactive accessor: the reads must stay inside JSX expressions.
   const lines = () => listItemLines(props)
-  // The baseline set has ONE rest row and ONE selected row and no state ladder.
-  const baselineRadius = () =>
-    cornerRadiusFrom(
+  /** The row's place among its list's rows; absent for a standalone row. */
+  const rowPosition = () => position === undefined
+    ? undefined
+    : listItemPosition(position.index(), position.count())
+  const corners = (tier: 'rest' | 'hover' | 'focus' | 'pressed') => () =>
+    listItemCornerRadii(
+      {
+        position: rowPosition(),
+        selected: props.selected,
+        disabled: props.disabled,
+        dragged: dragged(),
+        interaction: tier,
+        baseline: baseline(),
+      },
+      tokens,
       md,
-      props.selected
-        ? tokens.listItem.selected.container.shape()
-        : tokens.listItem.container.shape(),
-      0,
     )
-  const radiusRest = () =>
-    baseline()
-      ? baselineRadius()
-      : props.selected
-        ? cornerRadiusFrom(
-            md,
-            props.disabled
-              ? tokens.listItem.selected.disabled.container.expressive.shape()
-              : tokens.listItem.selected.container.expressive.shape(),
-            0,
-          )
-        : cornerRadiusFrom(
-            md,
-            props.disabled
-              ? tokens.listItem.disabled.container.expressive.shape()
-              : tokens.listItem.container.expressive.shape(),
-            0,
-          )
-  const radiusHover = () =>
-    baseline()
-      ? baselineRadius()
-      : props.selected
-        ? cornerRadiusFrom(md, tokens.listItem.selected.hovered.container.expressive.shape(), 0)
-        : cornerRadiusFrom(md, tokens.listItem.hovered.container.expressive.shape(), 0)
-  const radiusFocus = () =>
-    baseline()
-      ? baselineRadius()
-      : props.selected
-        ? cornerRadiusFrom(md, tokens.listItem.selected.focused.container.expressive.shape(), 0)
-        : cornerRadiusFrom(md, tokens.listItem.focused.container.expressive.shape(), 0)
-  const radiusPressed = () =>
-    baseline()
-      ? baselineRadius()
-      : props.selected
-        ? cornerRadiusFrom(md, tokens.listItem.selected.pressed.container.expressive.shape(), 0)
-        : cornerRadiusFrom(md, tokens.listItem.pressed.container.expressive.shape(), 0)
+  const cornersRest = corners('rest')
+  const cornersHover = corners('hover')
+  const cornersFocus = corners('focus')
+  const cornersPressed = corners('pressed')
 
   /** The row's own accessible name (the visible text in reading order); in the multi-action form, the primary action's. */
   const accessibilityName = () =>
@@ -212,10 +192,10 @@ export function createListItemModel(
     dragged,
     colors,
     lines,
-    radiusRest,
-    radiusHover,
-    radiusFocus,
-    radiusPressed,
+    cornersRest,
+    cornersHover,
+    cornersFocus,
+    cornersPressed,
     accessibilityName,
     ...roving,
     rowRole,

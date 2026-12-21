@@ -17,8 +17,9 @@ import { cleanup, createAnimatedValue, effect, PanResponder, signal, View } from
 import { springTo } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { cornerRadiusFrom, springConfigFrom } from '../../foundation/token/read'
-import { swipePressContext } from './context'
+import { springConfigFrom } from '../../foundation/token/read'
+import { listRowPositionContext, listRowScopeContext, swipePressContext } from './context'
+import { listItemCornerRadii, listItemPosition } from './shapes'
 import { createSwipeSettle } from './swipe-settle'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
 
@@ -48,6 +49,19 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
   const md = useMaterialTheme()
   /** The row frame's rest shape + the list's side spaces (the background slot inherits them). */
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
+  // One list slot is shared by the wrapper and the row inside it, so the two render the same
+  // positional shape and count once in the list's positional registry.
+  const inheritedPosition = listRowPositionContext()
+  const rowScope = listRowScopeContext()
+  const ownedPosition = inheritedPosition === undefined && rowScope !== undefined
+    ? rowScope.register()
+    : undefined
+  if (ownedPosition !== undefined)
+    cleanup(ownedPosition.dispose)
+  const rowPosition = inheritedPosition ?? ownedPosition
+  const shapePosition = () => rowPosition === undefined
+    ? undefined
+    : listItemPosition(rowPosition.index(), rowPosition.count())
   const x = createAnimatedValue(0)
   props.offsetRef?.(() => x.getValue())
   // The row's press/long press is cancelled as soon as the touch is a horizontal swipe, before
@@ -206,78 +220,85 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
       pressingCancelled: () => pressingCancelled(),
     }}
     >
-      <View
-        testID={props.testID}
-        // The panHandlers ride the component ROOT — the view a drag NAMES.
-        panActivation={{
-          ...PAN_ACTIVATION,
-          ...props.panActivation,
-        }}
-        {...responder.panHandlers}
-        onTouchStartCapture={(e) => {
-          if (touchStart !== null)
-            return
-          clearPressReset()
-          touchStart = { x: e.pageX, y: e.pageY }
-          pressingCancelled.set(false)
-        }}
-        onTouchMoveCapture={(e) => {
-          if (props.disabled || touchStart === null)
-            return
-          const dx = e.pageX - touchStart.x
-          const dy = e.pageY - touchStart.y
-          if (!pressingCancelled() && Math.abs(dx) >= SWIPE_PRESS_CANCEL_SLOP && Math.abs(dx) > Math.abs(dy))
-            pressingCancelled.set(true)
-        }}
-        onTouchEndCapture={(e) => {
-          if (e.touches.length === 0)
-            endTouch()
-        }}
-        onTouchCancelCapture={(e) => {
-          if (e.touches.length === 0)
-            endTouch()
-        }}
-        // The background shares the row's rest frame (the row's own shape still morphs on press).
-        style={{
-          width: '100%',
-          borderRadius: cornerRadiusFrom(md, tokens.listItem.container.expressive.shape(), 0),
-          overflow: 'hidden',
-        }}
-        onLayout={({ bounds: b }) => width.set(b.size.width)}
-      >
-        <If when={props.background != null}>
-          <View
-            style={{
-              pointerEvents: 'none',
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              flexDirection: 'row',
-              alignItems: 'center',
-              // The reveal side follows the dismissal: swiping toward the end (positive x)
-              // exposes the leading side, and vice versa.
-              justifyContent:
+      <listRowPositionContext.Provider value={rowPosition}>
+        <View
+          testID={props.testID}
+          // The panHandlers ride the component ROOT — the view a drag NAMES.
+          panActivation={{
+            ...PAN_ACTIVATION,
+            ...props.panActivation,
+          }}
+          {...responder.panHandlers}
+          onTouchStartCapture={(e) => {
+            if (touchStart !== null)
+              return
+            clearPressReset()
+            touchStart = { x: e.pageX, y: e.pageY }
+            pressingCancelled.set(false)
+          }}
+          onTouchMoveCapture={(e) => {
+            if (props.disabled || touchStart === null)
+              return
+            const dx = e.pageX - touchStart.x
+            const dy = e.pageY - touchStart.y
+            if (!pressingCancelled() && Math.abs(dx) >= SWIPE_PRESS_CANCEL_SLOP && Math.abs(dx) > Math.abs(dy))
+              pressingCancelled.set(true)
+          }}
+          onTouchEndCapture={(e) => {
+            if (e.touches.length === 0)
+              endTouch()
+          }}
+          onTouchCancelCapture={(e) => {
+            if (e.touches.length === 0)
+              endTouch()
+          }}
+          // The background shares the row's rest frame (the row's own shape still morphs on press).
+          style={{
+            width: '100%',
+            ...listItemCornerRadii({
+              position: shapePosition(),
+            }, tokens, md),
+            overflow: 'hidden',
+          }}
+          onLayout={({ bounds: b }) => {
+            ownedPosition?.reportLayout(b.origin.y)
+            width.set(b.size.width)
+          }}
+        >
+          <If when={props.background != null}>
+            <View
+              style={{
+                pointerEvents: 'none',
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                flexDirection: 'row',
+                alignItems: 'center',
+                // The reveal side follows the dismissal: swiping toward the end (positive x)
+                // exposes the leading side, and vice versa.
+                justifyContent:
                 (props.direction ?? 'either') === 'startToEnd'
                   ? 'flex-start'
                   : 'flex-end',
-              paddingLeft: tokens.listItem.leadingSpace(),
-              paddingRight: tokens.listItem.trailingSpace(),
-            }}
+                paddingLeft: tokens.listItem.leadingSpace(),
+                paddingRight: tokens.listItem.trailingSpace(),
+              }}
+            >
+              {props.background}
+            </View>
+          </If>
+          <View style={{
+            transform: [
+              { translateX: x },
+            ],
+          }}
           >
-            {props.background}
+            {props.children}
           </View>
-        </If>
-        <View style={{
-          transform: [
-            { translateX: x },
-          ],
-        }}
-        >
-          {props.children}
         </View>
-      </View>
+      </listRowPositionContext.Provider>
     </swipePressContext.Provider>
   )
 }
