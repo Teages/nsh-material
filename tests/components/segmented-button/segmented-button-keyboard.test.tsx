@@ -75,6 +75,41 @@ test('keyboard: Space selects the focused segment in a single-select group too',
   expect(app.texts()).toContain('Pick: months')
 })
 
+test('keyboard: the projected focus ring frames the focused segment and clears on blur', async () => {
+  const app = await openKeyboardFixture()
+  const near = (actual: number, expected: number) => {
+    expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1)
+  }
+  // Tab lands on the first group's first segment: the ring coincides with the group's outer box
+  // on the segment's outer side and with the segment edge on its square side.
+  await app.keyboard.press('tab')
+  await app.waitFor('id:sbk-single-focus-ring')
+  const group = app.layout('id:sbk-single')!
+  const first = app.layout('id:sbk-single-days')!
+  const ring = app.layout('id:sbk-single-focus-ring')!
+  near(ring.x, group.x)
+  near(ring.y, group.y)
+  near(ring.width, first.x + first.width - group.x)
+  near(ring.height, group.height)
+  // Move to the multi-select group's middle segment: the ring follows the focused segment.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('tab')
+  await app.waitFor('id:sbk-multi-focus-ring')
+  await app.keyboard.press('right')
+  await app.waitUntil(() => app.texts().includes('Filters: —')
+    && app.layout('id:sbk-multi-focus-ring')?.x === app.layout('id:sbk-multi-mid')?.x)
+  const multi = app.layout('id:sbk-multi')!
+  const mid = app.layout('id:sbk-multi-mid')!
+  const midRing = app.layout('id:sbk-multi-focus-ring')!
+  near(midRing.x, mid.x)
+  near(midRing.y, multi.y)
+  near(midRing.width, mid.width)
+  near(midRing.height, multi.height)
+  // Tab out of the group blurs the segment: the projected ring is gone.
+  await app.keyboard.press('tab')
+  await app.waitUntil(() => !app.shows('id:sbk-multi-focus-ring'))
+})
+
 test('keyboard: on web, an arrow keeps focus so Enter selects that segment', async () => {
   const app = await open('../../fixtures/segmented-button-keyboard.tsx', {
     clock: {},

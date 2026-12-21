@@ -100,8 +100,12 @@ export function groupOutlineColor(
     : tokens.outline.color()
 }
 
-/** One segment's resolved box: the content box inside the stroke and the icon slot. */
+/** One segment's resolved box: the outer shell, the content box inside the stroke and the icon slot. */
 export interface SegmentedButtonMetrics {
+  /** `container.height` — the outer shell height. */
+  height: number
+  /** `container.shape` — the outer pill radius. */
+  radius: number
   /** `container.height` minus both strokes. */
   innerHeight: number
   /** `container.shape` minus one stroke. */
@@ -116,10 +120,14 @@ export interface SegmentedButtonMetrics {
 export function segmentedButtonMetrics(
   tokens: ComponentTokenTree<SegmentedButtonTokenContract>,
 ): SegmentedButtonMetrics {
+  const height = tokens.container.height()
+  const shape = tokens.container.shape()
   const stroke = tokens.outline.width()
   return {
-    innerHeight: segmentInnerHeight(tokens.container.height(), stroke),
-    innerRadius: segmentInnerRadius(tokens.container.shape(), stroke),
+    height,
+    radius: shape,
+    innerHeight: segmentInnerHeight(height, stroke),
+    innerRadius: segmentInnerRadius(shape, stroke),
     outlineWidth: stroke,
     iconSize: tokens.withIcon.icon.size(),
   }

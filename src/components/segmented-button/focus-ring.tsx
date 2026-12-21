@@ -27,10 +27,10 @@ import { segmentRingStyle } from './layout'
  * would cut INSIDE the view (nsh-core `focus_ring.rs`), while the spec rings the
  * focused segment from outside (2dp out).
  *
- * NOTE: the projected ring is a sibling outside the group's overflow clip, so neither
- * focusVisibleStyle nor group-focus-visible/ can reach it. Driving it from the
- * segment's onFocus signal means pointer focus paints the ring too until nsh exposes
- * a JS focus-visible event or flag.
+ * KNOWN_ISSUES: nsh exposes no JS focus-visible event/flag, so a pointer focus on a
+ * segment paints the projected ring too. The projected ring is a sibling outside the
+ * group's overflow clip, so focusVisibleStyle and group-focus-visible/ cannot reach it;
+ * it is driven by the segment's onFocus signal.
  */
 export function segmentedButtonFocusRing(model: SegmentedButtonModel): JSX.Element | null {
   const index = model.keyFocus()
@@ -44,13 +44,17 @@ export function segmentedButtonFocusRing(model: SegmentedButtonModel): JSX.Eleme
     return null
   return (
     <View
+      testID={model.props.testID
+        ? `${model.props.testID}-focus-ring`
+        : 'segmented-focus-ring'}
       // eslint-disable-next-line no-restricted-syntax -- the measured ring shell is no focus stop, so it paints from the row's `onFocus` signal
       style={segmentRingStyle({
         frame,
         stroke: model.metrics().outlineWidth,
-        height: model.metrics().innerHeight,
-        radius: model.metrics().innerRadius,
-        atEnd: index === 0 || index === model.count() - 1,
+        height: model.metrics().height,
+        radius: model.metrics().radius,
+        at: index,
+        count: model.count(),
         indicator,
       })}
     />

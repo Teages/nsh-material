@@ -51,31 +51,42 @@ export function segmentCornerRadii(at: number, count: number, radius: number): V
 
 /** The projected ring's frame on a measured segment shell, plus the stroke rows it paints. */
 export interface SegmentedButtonRingInput {
-  /** The focused segment's measured frame, relative to the group box. */
+  /** The focused segment's measured frame, relative to the group box (inside the 1dp stroke). */
   frame: { x: number, width: number }
-  /** `outline.width` — the ring sits one stroke inside the group's border. */
+  /** `outline.width` — the group's border. */
   stroke: number
-  /** The content-box height (`container.height` minus both strokes). */
+  /** `container.height` — the outer shell height. */
   height: number
-  /** The inner pill radius (`container.shape` minus one stroke). */
+  /** `container.shape` — the outer pill radius. */
   radius: number
-  /** Whether this segment is an end of the row (only the ends round). */
-  atEnd: boolean
+  /** This segment's index in the row. */
+  at: number
+  /** The row's segment count. */
+  count: number
   /** The focus indicator's stroke rows (`segmentedButtonFocusIndicator`). */
   indicator: ViewStyle
 }
 
-/** The absolutely positioned ring box the group draws outside its clip. */
+/**
+ * The absolutely positioned ring box the group draws outside its clip. The ring box coincides with
+ * the group's OUTER 40dp box on the focused segment's outer sides (the measured frame starts one
+ * stroke inside the border) and with the segment's edge on its square sides; the per-corner radii
+ * keep the ends rounded and the middle square. The outline rows then draw 2dp outside that shell.
+ */
 export function segmentRingStyle(input: SegmentedButtonRingInput): ViewStyle {
+  const left = input.frame.x - (input.at === 0
+    ? input.stroke
+    : 0)
+  const right = input.frame.x + input.frame.width + (input.at === input.count - 1
+    ? input.stroke
+    : 0)
   return {
     position: 'absolute',
-    left: input.frame.x + input.stroke,
-    top: input.stroke,
-    width: input.frame.width,
+    left,
+    top: 0,
+    width: right - left,
     height: input.height,
-    borderRadius: input.atEnd
-      ? input.radius
-      : 0,
+    ...segmentCornerRadii(input.at, input.count, input.radius),
     pointerEvents: 'none',
     ...input.indicator,
   }
