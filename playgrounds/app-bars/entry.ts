@@ -84,7 +84,7 @@ export const entry = {
     {
       id: 'scroll-behavior',
       title: 'Scroll behaviors',
-      description: '`none` changes nothing at a scrolled offset; `pinned` takes the on-scroll fill; enter-always also gives up its height.',
+      description: '`none` changes nothing at a scrolled offset; `pinned` takes the on-scroll fill; enter-always also gives up its height; `exitUntilCollapsed` collapses a medium or large bar continuously as the offset grows, then stays pinned at the small chrome height.',
       source: 'spec',
       knob: 'scrollBehavior',
       set: { size: 'medium', scrollOffset: 120, leading: 'arrow-back' },
@@ -92,7 +92,7 @@ export const entry = {
     {
       id: 'collapse-on-scroll',
       title: 'Collapsing',
-      description: 'A medium or large bar collapses to the small phase once the offset passes its expanded title row (the expanded height less the 64dp chrome row).',
+      description: 'A medium or large bar collapses continuously with the offset up to its expanded title row (the expanded height less the 64dp chrome row), then holds the small chrome height.',
       source: 'catalog',
       knob: 'collapseOnScroll',
       set: { size: 'medium', scrollOffset: 120 },

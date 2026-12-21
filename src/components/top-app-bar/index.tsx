@@ -30,8 +30,11 @@ import { TopAppBarTitleWidth } from './title-width'
 import { TOP_APP_BAR_TOKEN_NAME, TOP_APP_BAR_TOKENS } from './tokens'
 import { TopAppBarTwoRows } from './two-rows'
 
+export { AppBarWithSearch } from './app-bar-with-search'
 export * from './tokens'
 export type {
+  AppBarWithSearchInsets,
+  AppBarWithSearchProps,
   TopAppBarAction,
   TopAppBarActionItem,
   TopAppBarIcon,
@@ -72,6 +75,7 @@ export function TopAppBar(props: TopAppBarProps) {
           ...model.scrollTransition(),
           boxShadow: model.containerShadow(),
           borderRadius: model.cornerRadius(),
+          overflow: 'hidden',
         },
         props.style,
       ]}

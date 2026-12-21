@@ -8,8 +8,8 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/
  *   AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
  *
- * Not published: the SEARCH app bar rows (SearchBar/SearchView own that
- * surface, and the API has no search variant) and `avatar.size` (no avatar slot).
+ * Not published: `avatar.size` (no avatar slot). The SEARCH rows feed
+ * `AppBarWithSearch` (the search pill's rest/scrolled containers and label).
  */
 
 import type { TextStyle } from 'nsh'
@@ -92,6 +92,22 @@ export interface TopAppBarTokenContract {
       readonly elevation: ElevationRow
     }
   }
+  /** `md.comp.app-bar.search.*`: the integrated search app bar's rows. */
+  readonly search: {
+    readonly container: {
+      readonly color: StaticColor
+    }
+    readonly label: {
+      readonly color: StaticColor
+    }
+    readonly onScroll: {
+      readonly container: {
+        readonly color: StaticColor
+      }
+    }
+    readonly leadingSpace: number
+    readonly trailingSpace: number
+  }
   readonly title: {
     readonly color: AnimatedColor
   }
@@ -139,6 +155,21 @@ export const TOP_APP_BAR_TOKENS: ComponentDefaults<TopAppBarTokenContract> = {
       color: colorRef('surfaceContainer'),
       elevation: md => md.sys.elevation.level2,
     },
+  },
+  search: {
+    container: {
+      color: colorRef('surfaceContainer'),
+    },
+    label: {
+      color: colorRef('onSurfaceVariant'),
+    },
+    onScroll: {
+      container: {
+        color: colorRef('surfaceContainerHighest'),
+      },
+    },
+    leadingSpace: 8,
+    trailingSpace: 8,
   },
   title: {
     color: colorRef('onSurface'),

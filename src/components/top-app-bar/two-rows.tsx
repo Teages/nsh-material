@@ -20,6 +20,9 @@ import { renderTopAppBarTitle } from './title'
 
 export function TopAppBarTwoRows(props: { model: TopAppBarModel }) {
   const m = props.model
+  const testID = (suffix: string) => m.props.testID
+    ? `${m.props.testID}-${suffix}`
+    : undefined
   return (
     // The two-row phase: the chrome row on top at the small height, the expanded
     // title stack bottom-arranged below with the fit-clamped padding.
@@ -34,13 +37,78 @@ export function TopAppBarTwoRows(props: { model: TopAppBarModel }) {
         }}
       >
         {renderTopAppBarLeading(m)}
-        <View style={{ flex: 1 }} />
+        {/* The chrome row's small title/subtitle fade in with the collapse fraction
+            (androidx TwoRowsTopAppBar topTitleAlpha). Only a string title is mirrored
+            here: an element title is placed once, by the visible expanded cell. */}
+        <View
+          accessibilityElementsHidden={m.topTitleHidden()}
+          importantForAccessibility={m.topTitleHidden()
+            ? 'no-hide-descendants'
+            : 'auto'}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: m.props.centerAligned
+              ? 'center'
+              : 'flex-start',
+            opacity: m.topTitleAlpha(),
+          }}
+        >
+          {m.collapsedFraction() > 0 && typeof m.props.title === 'string'
+            ? (
+                <Text
+                  role="header"
+                  testID={testID('title-top')}
+                  style={[
+                    m.titleType('small'),
+                    {
+                      color: m.titleColor(),
+                      textAlign: m.props.centerAligned
+                        ? 'center'
+                        : undefined,
+                      numberOfLines: 1,
+                    },
+                  ]}
+                >
+                  {m.props.title}
+                </Text>
+              )
+            : null}
+          {m.collapsedFraction() > 0 && m.props.subtitle !== undefined
+            ? (
+                <Text
+                  testID={testID('subtitle-top')}
+                  style={[
+                    m.subtitleType('small'),
+                    {
+                      color: m.subtitleColor(),
+                      textAlign: m.props.centerAligned
+                        ? 'center'
+                        : undefined,
+                      numberOfLines: 1,
+                    },
+                  ]}
+                >
+                  {m.props.subtitle}
+                </Text>
+              )
+            : null}
+        </View>
         {renderTopAppBarActions(m)}
       </View>
       <View
+        accessibilityElementsHidden={m.bottomTitleHidden()}
+        importantForAccessibility={m.bottomTitleHidden()
+          ? 'no-hide-descendants'
+          : 'auto'}
         style={{
           flexGrow: 1,
-          flexShrink: 0,
+          flexShrink: 1,
+          minHeight: 0,
+          overflow: 'hidden',
+          opacity: m.bottomTitleAlpha(),
           flexDirection: 'column',
           justifyContent: 'flex-end',
           alignItems: m.props.centerAligned
@@ -56,6 +124,7 @@ export function TopAppBarTwoRows(props: { model: TopAppBarModel }) {
         {renderTopAppBarTitle(m, title => (
           <Text
             role="header"
+            testID={testID('title-bottom')}
             style={[
               m.titleType(m.size()),
               {
@@ -73,6 +142,7 @@ export function TopAppBarTwoRows(props: { model: TopAppBarModel }) {
         {m.props.subtitle !== undefined
           ? (
               <Text
+                testID={testID('subtitle-bottom')}
                 style={[
                   m.subtitleType(m.size()),
                   {

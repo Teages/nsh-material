@@ -12,7 +12,7 @@
  */
 
 import type { AnimatedNode } from 'nsh'
-import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TopAppBarModel } from './model'
 import type { TopAppBarTokenContract } from './tokens'
@@ -21,7 +21,7 @@ import type { TopAppBarProps, TopAppBarSize } from './types'
 import { cleanup, effect, LayoutAnimation } from 'nsh'
 import { layoutAnimationAllowed } from '../../foundation/motion'
 import { durationFrom } from '../../foundation/token/read'
-import { appBarCollapsed, appBarOffsetFloor } from './geometry'
+import { appBarCollapsedFraction, appBarOffsetFloor } from './geometry'
 
 /** No source publishes a scroll distance; the legacy 8dp threshold. */
 const ELEVATE_THRESHOLD = 8
@@ -41,34 +41,71 @@ export function appBarTakesOnScroll(input: {
   return input.offset >= ELEVATE_THRESHOLD
 }
 
-/** The set that collapses, or undefined: only a medium/large bar with `collapseOnScroll` does. */
+/**
+ * The set that collapses, or undefined: a medium/large bar with `collapseOnScroll` or the
+ * `exitUntilCollapsed` scroll behavior does.
+ */
 function collapsingSize(props: TopAppBarProps): TopAppBarSize | undefined {
-  return props.collapseOnScroll && (props.size === 'medium' || props.size === 'large')
+  const collapsing = props.collapseOnScroll === true
+    || (props.scrollBehavior ?? 'none') === 'exitUntilCollapsed'
+  return collapsing && (props.size === 'medium' || props.size === 'large')
     ? props.size
     : undefined
 }
 
 /**
- * Scroll-linked background: the color pair is sampled at MOUNT — an appearance switch mid-scroll
- * keeps the mounted pair until remount. A bar with no `scrollBehavior` keeps its rest face (androidx
+ * A scroll-linked color pair: sampled at MOUNT — an appearance switch mid-scroll keeps the
+ * mounted pair until remount. A bar with no `scrollBehavior` keeps its rest face (androidx
  * AppBar.kt ~2691: a null behavior's `overlappedFraction` stays 0, so the scrolled color never
  * shows), so there is no pair to interpolate.
  */
-export function topAppBarScrollBackground(
-  props: TopAppBarProps,
-  tokens: ComponentTokenTree<TopAppBarTokenContract>,
+export function appBarScrollInterpolate(
+  props: Pick<TopAppBarProps, 'scrollValue' | 'scrollBehavior'>,
+  from: StaticColor,
+  to: StaticColor,
 ): AnimatedNode | undefined {
   return props.scrollValue && (props.scrollBehavior ?? 'none') !== 'none'
     ? props.scrollValue
         .diffClamp(0, ELEVATE_THRESHOLD)
         .interpolate({
           inputRange: [0, ELEVATE_THRESHOLD],
-          outputRange: [
-            tokens.container.color(),
-            tokens.onScroll.container.color(),
-          ],
+          outputRange: [from, to],
         })
     : undefined
+}
+
+/** Scroll-linked background: the app bar's rest container to its on-scroll container. */
+export function topAppBarScrollBackground(
+  props: TopAppBarProps,
+  tokens: ComponentTokenTree<TopAppBarTokenContract>,
+): AnimatedNode | undefined {
+  return appBarScrollInterpolate(
+    props,
+    tokens.container.color(),
+    tokens.onScroll.container.color(),
+  )
+}
+
+/** Applies the continuous collapse fraction for a scroll offset (pinned at both ends). */
+function applyCollapse(model: TopAppBarModel, offset: number): void {
+  if (!collapsingSize(model.props)) {
+    if (model.collapsedFraction() !== 0)
+      model.collapsedFraction.set(0)
+    return
+  }
+  const next = appBarCollapsedFraction(
+    offset,
+    model.expandedBaseHeight(),
+    model.chromeHeight(),
+  )
+  const previous = model.collapsedFraction()
+  if (next === previous)
+    return
+  // CSS cannot morph between the two title layers in one commit, so configure
+  // the spring for the NEXT commit when the phase flips.
+  if (layoutAnimationAllowed() && (next >= 1) !== (previous >= 1))
+    LayoutAnimation.spring()
+  model.collapsedFraction.set(next)
 }
 
 /** Binds both scroll channels: the polled `scrollValue` and the caller's `scrollOffset`. */
@@ -93,22 +130,15 @@ export function bindTopAppBarScroll(model: TopAppBarModel, md: BaseTheme): void 
         const y = await scrollValue.getValue()
         if (!alive)
           return
-        model.elevated.set(appBarTakesOnScroll({
-          offset: y,
-          behavior: model.props.scrollBehavior,
-        }))
-        // Reads of `props.*` here run after the first await, outside the
-        // effect's tracking scope, so a prop change is picked up per tick.
-        const collapsing = collapsingSize(model.props)
-        if (collapsing) {
-          const next = appBarCollapsed(y, model.expandedHeightOf(collapsing), model.chromeHeight())
-          if (next !== model.collapsed()) {
-            // CSS cannot morph between the phases (height and title styles swap
-            // in one commit), so configure the spring for the NEXT commit.
-            if (layoutAnimationAllowed())
-              LayoutAnimation.spring()
-            model.collapsed.set(next)
-          }
+        // A scalar offset owns both channels when both are present.
+        if (model.props.scrollOffset === undefined) {
+          model.elevated.set(appBarTakesOnScroll({
+            offset: y,
+            behavior: model.props.scrollBehavior,
+          }))
+          // Reads of `props.*` here run after the first await, outside the
+          // effect's tracking scope, so a prop change is picked up per tick.
+          applyCollapse(model, y)
         }
         await new Promise<void>((resolve) => {
           timer = setTimeout(resolve, durationFrom(md, 'short2'))
@@ -132,8 +162,8 @@ export function bindTopAppBarScroll(model: TopAppBarModel, md: BaseTheme): void 
     }
     const delta = offset - previousOffset
     previousOffset = offset
-    // Pinned/none leaves the height alone; enterAlways adds the delta, clamped
-    // to the bar's limit (AppBar.kt ~3347-3352 / ~3417-3431).
+    // Pinned/none/exitUntilCollapsed leaves the height alone; enterAlways adds
+    // the delta, clamped to the bar's limit (AppBar.kt ~3347-3352 / ~3417-3431).
     if ((model.props.scrollBehavior ?? 'none') !== 'enterAlways') {
       model.heightOffset.set(0)
       return
@@ -152,19 +182,20 @@ export function bindTopAppBarScroll(model: TopAppBarModel, md: BaseTheme): void 
   // The same threshold rules as the poll above; enterAlways owns the height.
   effect(() => {
     const offset = model.props.scrollOffset
-    if (offset === undefined)
+    if (offset === undefined) {
+      model.elevated.set(false)
+      if ((model.props.scrollBehavior ?? 'none') !== 'enterAlways')
+        applyCollapse(model, 0)
+      else if (model.collapsedFraction() !== 0)
+        model.collapsedFraction.set(0)
       return
-    model.elevated.set(appBarTakesOnScroll({ offset, behavior: model.props.scrollBehavior }))
-    if ((model.props.scrollBehavior ?? 'none') === 'enterAlways')
-      return
-    const collapsing = collapsingSize(model.props)
-    if (!collapsing)
-      return
-    const next = appBarCollapsed(offset, model.expandedHeightOf(collapsing), model.chromeHeight())
-    if (next !== model.collapsed()) {
-      if (layoutAnimationAllowed())
-        LayoutAnimation.spring()
-      model.collapsed.set(next)
     }
+    model.elevated.set(appBarTakesOnScroll({ offset, behavior: model.props.scrollBehavior }))
+    if ((model.props.scrollBehavior ?? 'none') === 'enterAlways') {
+      if (model.collapsedFraction() !== 0)
+        model.collapsedFraction.set(0)
+      return
+    }
+    applyCollapse(model, offset)
   })
 }

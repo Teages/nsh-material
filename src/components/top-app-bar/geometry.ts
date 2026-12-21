@@ -22,6 +22,79 @@ export function appBarCollapsed(
   return scrollY >= expandedHeight - chromeHeight
 }
 
+/** The collapse travel: the expanded flexible row above the pinned chrome row. */
+export function appBarCollapseRange(
+  expandedHeight: number,
+  chromeHeight: number,
+): number {
+  return Math.max(0, expandedHeight - chromeHeight)
+}
+
+/**
+ * The continuous collapse fraction for `exitUntilCollapsed` (AppBar.kt ~1970-1978,
+ * ~2787-2930): 0 at rest, 1 once the scroll has covered the expanded row, clamped
+ * at both ends so extra scrolling stays pinned at the chrome height.
+ */
+export function appBarCollapsedFraction(
+  scrollY: number,
+  expandedHeight: number,
+  chromeHeight: number,
+): number {
+  const range = appBarCollapseRange(expandedHeight, chromeHeight)
+  if (range <= 0 || !(scrollY > 0))
+    return 0
+  return Math.min(1, scrollY / range)
+}
+
+/** The flexible bar height at a collapse fraction, clamped between chrome and expanded. */
+export function appBarCollapsedHeight(
+  expandedHeight: number,
+  chromeHeight: number,
+  fraction: number,
+): number {
+  const clamped = Math.min(1, Math.max(0, fraction))
+  return Math.max(
+    chromeHeight,
+    expandedHeight - appBarCollapseRange(expandedHeight, chromeHeight) * clamped,
+  )
+}
+
+function cubicBezierCoordinate(t: number, p1: number, p2: number): number {
+  const inv = 1 - t
+  return 3 * inv * inv * t * p1 + 3 * inv * t * t * p2 + t * t * t
+}
+
+/** Evaluate a CSS cubic-bezier at x (the y output) by bisecting its x parameter. */
+function cubicBezierAt(x: number, x1: number, y1: number, x2: number, y2: number): number {
+  if (x <= 0)
+    return 0
+  if (x >= 1)
+    return 1
+  let low = 0
+  let high = 1
+  for (let i = 0; i < 24; i++) {
+    const mid = (low + high) / 2
+    if (cubicBezierCoordinate(mid, x1, x2) < x)
+      low = mid
+    else
+      high = mid
+  }
+  return cubicBezierCoordinate((low + high) / 2, y1, y2)
+}
+
+/**
+ * The expanded-row title/subtitle alpha easing (androidx TopTitleAlphaEasing:
+ * cubic-bezier(.8, 0, .8, .15)). The chrome row's small title/subtitle fade IN with it.
+ */
+export function appBarTopTitleAlpha(collapsedFraction: number): number {
+  return cubicBezierAt(Math.min(1, Math.max(0, collapsedFraction)), 0.8, 0, 0.8, 0.15)
+}
+
+/** The expanded row's title/subtitle alpha: `1 − collapsedFraction`. */
+export function appBarBottomTitleAlpha(collapsedFraction: number): number {
+  return 1 - Math.min(1, Math.max(0, collapsedFraction))
+}
+
 /**
  * The enterAlways offset's negative floor: the 64dp chrome row never leaves a single-row
  * medium/large bar; a two-row bar and the small bar collapse the whole way (AppBar.kt ~2915).

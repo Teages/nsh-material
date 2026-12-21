@@ -7,6 +7,8 @@ Trailing actions that no longer fit move into an overflow menu at the bar's
 end; `adaptiveActions` measures the row to decide, and `maxVisibleActions` caps
 it outright. The scroll behaviors take the page's scroll offset: `none`
 changes nothing, `pinned` changes the bar's fill and keeps it in place,
-`enterAlways` also gives up its height, and a medium or large bar with
-`collapseOnScroll` drops to the small phase once the offset passes its
-expanded title row (the expanded height less the chrome row).
+`enterAlways` also gives up its height, `exitUntilCollapsed` collapses a medium
+or large bar continuously with the offset and then stays pinned at the small
+chrome height, and a medium or large bar with `collapseOnScroll` collapses the
+same way down to the small phase by the time the offset passes its expanded
+title row (the expanded height less the chrome row).

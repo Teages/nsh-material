@@ -47,7 +47,12 @@ export const playground = definePlayground(entry, {
     adaptiveActions: toggle(false),
     // 0 leaves the prop out: the bar then caps nothing.
     maxVisibleActions: number(0, { min: 0, max: 6, step: 1 }),
-    scrollBehavior: choice(['none', 'pinned', 'enterAlways'], 'none'),
+    scrollBehavior: choice([
+      'none',
+      'pinned',
+      'enterAlways',
+      'exitUntilCollapsed',
+    ], 'none'),
     scrollOffset: number(0, { min: 0, max: 200, step: 1 }),
     collapseOnScroll: toggle(false),
     secondRow: choice(SECOND_ROWS, 'none'),

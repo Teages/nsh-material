@@ -28,7 +28,15 @@ import { morphLayoutSpring } from './motion'
 import { SEARCH_BAR_TOKEN_NAME, SEARCH_BAR_TOKENS } from './tokens'
 
 export * from './tokens'
-export type { SearchBarDensity, SearchBarIcon, SearchBarProps, SearchBarTrailingAction, SearchBarVariant } from './types'
+export type {
+  SearchBarAlignment,
+  SearchBarDensity,
+  SearchBarIcon,
+  SearchBarProps,
+  SearchBarTrailingAction,
+  SearchBarVariant,
+  SearchBarWidthMode,
+} from './types'
 
 /** Renders the Material 3 query pill with an editable input and trailing actions. */
 export function SearchBar(props: SearchBarProps) {
