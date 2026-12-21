@@ -29,6 +29,11 @@ import {
 export const SECONDARY_NAVIGATION_TAB_TOKENS: ComponentDefaults<SecondaryNavigationTabTokenContract>
   = {
     container: containerRow(),
+    // COMPONENT EXTENSION: the hub's measurements table's 64dp icon-and-label height; the
+    // secondary set publishes no row for the composition.
+    withIconAndLabelText: {
+      container: { height: 64 },
+    },
     labelText: {
       ...labelColumns(TITLE_SMALL),
       type: derive((md, comp) =>

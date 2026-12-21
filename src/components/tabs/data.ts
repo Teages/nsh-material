@@ -25,14 +25,16 @@ function stackedIcon(tab: TabItem): boolean {
   return tab.icon !== undefined && (tab.iconPosition ?? 'top') === 'top'
 }
 
-/** The row height for a variant + items: primary grows to 64dp when any tab stacks an icon. */
+/** The row height for a variant + items: any stacked icon-and-label tab grows the row to 64dp. */
 export function tabRowHeight(
   variant: TabsVariant,
   items: TabItem[],
   tokens: TabsTokenTrees,
 ): number {
-  if (variant === 'primary' && items.some(tab => tab.label !== undefined && stackedIcon(tab))) {
-    return tokens.primary.withIconAndLabelText.container.height()
+  if (items.some(tab => tab.label !== undefined && stackedIcon(tab))) {
+    return variant === 'secondary'
+      ? tokens.secondary.withIconAndLabelText.container.height()
+      : tokens.primary.withIconAndLabelText.container.height()
   }
   return variant === 'secondary'
     ? tokens.secondary.container.height()

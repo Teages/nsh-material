@@ -104,6 +104,11 @@ export interface SecondaryNavigationTabTokenContract {
     readonly height: number
     readonly elevation: ElevationRow
   }
+  /**
+   * COMPONENT EXTENSION: the hub's measurements table gives an icon-and-label tab 64dp, but
+   * the secondary set publishes no height row for that composition (mirrors primary).
+   */
+  readonly withIconAndLabelText: { readonly container: { readonly height: number } }
   readonly labelText: NavigationTabLabelTextContract
   readonly active: { readonly labelText: { readonly color: StaticColor } }
   readonly inactive: { readonly labelText: { readonly color: StaticColor } }

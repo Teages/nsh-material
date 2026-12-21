@@ -61,15 +61,62 @@ export function createTabsModel(props: TabsProps, tokens: TabsTokenTrees) {
   // Per-tab layout origins (parent-relative frames). Drives the sliding indicator; empty until
   // the first layout pass (the inline fallback renders).
   const layouts = signal<Record<string, Bounds>>({})
-  // The first (natural) width of each fixed tab; the fixed row caps every tab at the widest.
-  const intrinsicWidths = signal<Record<string, number>>({})
+  // The first (natural) width of each fixed tab; the fixed row caps every tab at the widest. The
+  // cache is keyed by the items' layout-affecting content: a hot `items` switch with the same ids
+  // must remeasure instead of keeping the previous set's widths.
+  const intrinsicWidths = signal<{ key: string, widths: Record<string, number> }>({ key: '', widths: {} })
   const rowWidth = signal(0)
+  // The items key last read during render (fixedWidth): onLayout runs outside the reactive
+  // render, where re-reading `props.items` would rebuild the caller's JSX elements with no scope.
+  let activeLayoutKey = ''
+
+  const itemsLayoutKey = (): string => {
+    const parts: string[] = [
+      variant(),
+    ]
+    for (const tab of props.items) {
+      parts.push([
+        tab.id,
+        tab.label ?? '',
+        typeof tab.icon === 'string'
+          ? tab.icon
+          : (tab.icon === undefined
+              ? ''
+              : 'element'),
+        tab.iconPosition ?? 'top',
+        tab.badge === undefined
+          ? ''
+          : 'badge',
+      ].join('\u0000'))
+    }
+    activeLayoutKey = parts.join('\u0001')
+    return activeLayoutKey
+  }
+
+  const intrinsicWidthsForItems = () => {
+    const stored = intrinsicWidths()
+    return stored.key === itemsLayoutKey()
+      ? stored.widths
+      : {}
+  }
 
   const reportLayout = (id: string, bounds: Bounds) => {
     // The first pass measures the natural (un-capped) cell width; later onLayouts report the
     // capped fixed width and must not feed back into it.
-    if (!scrollable() && intrinsicWidths()[id] === undefined)
-      intrinsicWidths.update(all => ({ ...all, [id]: bounds.size.width }))
+    if (!scrollable()) {
+      const key = activeLayoutKey
+      intrinsicWidths.update((stored) => {
+        const widths = stored.key === key
+          ? stored.widths
+          : {}
+        if (widths[id] !== undefined)
+          return stored
+        return {
+          key,
+          widths: { ...widths, [id]: bounds.size.width },
+        }
+      })
+    }
     layouts.update(all => ({ ...all, [id]: bounds }))
   }
 
@@ -79,7 +126,7 @@ export function createTabsModel(props: TabsProps, tokens: TabsTokenTrees) {
       return 0
     return fixedTabWidth({
       ids: props.items.map(item => item.id),
-      intrinsicWidths: intrinsicWidths(),
+      intrinsicWidths: intrinsicWidthsForItems(),
       rowWidth: rowWidth(),
     })
   })

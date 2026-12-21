@@ -24,7 +24,7 @@ import type { TabsTokenTrees } from '../../../src/components/tabs'
 
 import { expect, open, test } from 'nsh/test'
 import { createThemeSource, lightSys, materialRef } from '../../../src'
-import { primaryIndicatorLength, tabsFocusIndicator } from '../../../src/components/tabs'
+import { primaryIndicatorLength, tabRowHeight, tabsFocusIndicator } from '../../../src/components/tabs'
 import {
   PRIMARY_NAVIGATION_TAB_TOKENS,
   SECONDARY_NAVIGATION_TAB_TOKENS,
@@ -61,6 +61,35 @@ test('helpers: the primary indicator length is the tab width minus the 2dp inset
   expect(primaryIndicatorLength(30)).toBe(26)
   expect(primaryIndicatorLength(24)).toBe(24)
   expect(primaryIndicatorLength(20)).toBe(24)
+})
+
+test('row height rule: any stacked icon-and-label tab takes the 64dp icon-and-label row; label-only, leading and icon-only stay 48', () => {
+  const trees = bareTrees()
+  const stacked = [
+    { id: 'home', label: 'Home', icon: 'home' as const },
+  ]
+  const leading = [
+    {
+      id: 'home',
+      label: 'Home',
+      icon: 'home' as const,
+      iconPosition: 'leading' as const,
+    },
+  ]
+  const text = [
+    { id: 'home', label: 'Home' },
+  ]
+  const iconOnly = [
+    { id: 'home', accessibilityLabel: 'Home', icon: 'home' as const },
+  ]
+  expect(tabRowHeight('primary', stacked, trees)).toBe(64)
+  expect(tabRowHeight('secondary', stacked, trees)).toBe(64)
+  expect(tabRowHeight('primary', leading, trees)).toBe(48)
+  expect(tabRowHeight('secondary', leading, trees)).toBe(48)
+  expect(tabRowHeight('primary', text, trees)).toBe(48)
+  expect(tabRowHeight('secondary', text, trees)).toBe(48)
+  expect(tabRowHeight('primary', iconOnly, trees)).toBe(48)
+  expect(tabRowHeight('secondary', iconOnly, trees)).toBe(48)
 })
 
 test('focus indicator: both sets resolve the hub\'s 3dp secondary ring 3dp inside the tab; a null row draws none', () => {

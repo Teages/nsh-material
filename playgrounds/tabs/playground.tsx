@@ -29,7 +29,7 @@ const LEADING_ICON_ITEMS = [
   {
     id: 'home',
     label: 'Map',
-    icon: 'image' as const,
+    icon: 'map' as const,
     iconPosition: 'leading' as const,
   },
   {

@@ -76,6 +76,7 @@ export type IconName
     | 'event'
     | 'camera'
     | 'image'
+    | 'map'
     | 'play'
     | 'pause'
     | 'refresh'
@@ -498,6 +499,25 @@ const ICONS: Record<IconName, IconDrawer> = {
     cx.stroke()
     cx.beginPath()
     cx.arc(12, 13.25, 3.75, 0, Math.PI * 2)
+    cx.stroke()
+  },
+  'map': (cx) => {
+    cx.beginPath()
+    cx.moveTo(3.5, 6)
+    cx.lineTo(9, 4)
+    cx.lineTo(15, 6.5)
+    cx.lineTo(20.5, 4.5)
+    cx.lineTo(20.5, 18)
+    cx.lineTo(15, 20)
+    cx.lineTo(9, 17.5)
+    cx.lineTo(3.5, 19.5)
+    cx.closePath()
+    cx.stroke()
+    cx.beginPath()
+    cx.moveTo(9, 4)
+    cx.lineTo(9, 17.5)
+    cx.moveTo(15, 6.5)
+    cx.lineTo(15, 20)
     cx.stroke()
   },
   'image': (cx) => {

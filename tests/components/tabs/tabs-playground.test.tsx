@@ -85,6 +85,23 @@ test('custom indicator: the slot replaces the default bar and the selection stil
   expect(app.shows('id:subject-pill')).toBe(true)
 })
 
+test('items hot switch: the fixed row remeasures for the new item set instead of keeping the old widths', async () => {
+  const fresh = await openTabs({ items: 'leading' })
+  await fresh.waitUntil(() => (fresh.layout('id:subject-profile')?.width ?? 0) > 0)
+  const expected = ITEM_IDS.map(id => fresh.layout(`id:subject-${id}`)!.width)
+
+  const app = await openTabs({ items: 'text' })
+  await app.waitUntil(() => (app.layout('id:subject-profile')?.width ?? 0) > 0)
+  const before = app.layout('id:subject-profile')!.width
+  expect(expected.every(width => width > before)).toBe(true)
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  await app.press('id:knob-items-leading')
+  await app.waitUntil(() => ITEM_IDS.every((id, index) =>
+    app.layout(`id:subject-${id}`)?.width === expected[index]))
+  expect(ITEM_IDS.map(id => app.layout(`id:subject-${id}`)!.width)).toEqual(expected)
+})
+
 test('fixed row: every tab takes the widest width, and align start/center place the group', async () => {
   const start = await openTabs({ items: 'text', align: 'start' })
   const widths = ITEM_IDS.map(id => start.layout(`id:subject-${id}`)?.width ?? 0)
