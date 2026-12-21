@@ -45,6 +45,8 @@ export { floatingToolbarColors } from './data'
 export { floatingToolbarOverflowCapacity, floatingToolbarScrollEndInset } from './geometry'
 export { floatingToolbarEffectiveExpanded } from './model'
 export * from './tokens'
+export { ToolbarFab } from './toolbar-fab'
+export type { ToolbarFabProps } from './toolbar-fab'
 export type { FloatingToolbarProps, FloatingToolbarVariant } from './types'
 
 /** A contextual action pill that collapses and expands. */
@@ -107,7 +109,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
         horizontal: model.horiz(),
         fabGap: props.fab === undefined
           ? 0
-          : model.betweenSpace(),
+          : tokens.floating.fab.betweenSpace(),
         hidden: model.hidden(),
         hideDistance: EXIT_HIDE_DISTANCE,
       })}

@@ -158,6 +158,49 @@ test('overflow: none keeps every action in place, menu collects the ones that do
   }
 })
 
+test('overflow menu + FAB without maxSize: the pill budgets its own frame and does not reserve the sibling FAB', async () => {
+  // The FAB is a sibling OUTSIDE the pill, so its 64dp (56 + 8 gap) is not part
+  // of the pill's measured 220dp four-item frame: all four actions fit.
+  const app = await openFloating({ overflow: 'menu', fab: true, items: 'few' })
+  for (const id of FEW)
+    expect(app.shows(`id:subject-${id}`)).toBe(true)
+  expect(app.shows('id:subject-overflow-button')).toBe(false)
+  expect(reported(app, 'onOverflowChange')).toEqual([
+    { visible: 4, hidden: 0, overflow: false },
+  ])
+})
+
+test('overflow menu + maxSize: the pinned run reserves the measured FAB and its gap', async () => {
+  // Pinned at 200dp: 4 × 48 + 3 × 4 + 16 = 220 overflows, fitting
+  // floor((200 - 16 - 48) / 52) = 2 without a FAB and
+  // floor((200 - 16 - 48 - 64) / 52) = 1 with the FAB's measured 64dp reserve.
+  const plain = await openFloating({ overflow: 'menu', items: 'few', maxSize: 200 })
+  expect(plain.shows('id:subject-edit')).toBe(true)
+  expect(plain.shows('id:subject-photos')).toBe(true)
+  expect(plain.shows('id:subject-share')).toBe(false)
+  expect(reported(plain, 'onOverflowChange')).toEqual([
+    { visible: 2, hidden: 2, overflow: true },
+  ])
+})
+
+test('overflow menu + FAB at maxSize: the pinned run subtracts the FAB and its gap', async () => {
+  const app = await openFloating({
+    overflow: 'menu',
+    fab: true,
+    items: 'few',
+    maxSize: 200,
+  })
+  expect(app.shows('id:subject-edit')).toBe(true)
+  expect(app.shows('id:subject-photos')).toBe(false)
+  // The first report (before the FAB's onLayout measured its 64dp) fits 2; the
+  // measured reserve settles on 1.
+  expect(reported(app, 'onOverflowChange').at(-1)).toEqual({
+    visible: 1,
+    hidden: 3,
+    overflow: true,
+  })
+})
+
 test('fab: the paired action renders beside the pill at either position and in both expansion states', async () => {
   for (const expanded of [false, true]) {
     const app = await openFloating({ view: 'fab-position', expanded })

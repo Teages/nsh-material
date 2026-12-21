@@ -16,7 +16,7 @@
 import type { FloatingToolbarItem } from 'nsh-material'
 
 import { signal, View } from 'nsh'
-import { DockedToolbar, Fab, FloatingToolbar } from 'nsh-material'
+import { DockedToolbar, FloatingToolbar, ToolbarFab } from 'nsh-material'
 import { choice, definePlayground, number, toggle } from '../kit'
 import { entry } from './entry'
 
@@ -75,7 +75,12 @@ export const playground = definePlayground(entry, {
     }
     const fab = () => props.fab
       ? (
-          <Fab size="regular" icon="add" accessibilityLabel="Create" />
+          <ToolbarFab
+            variant={props.variant}
+            size="regular"
+            icon="add"
+            accessibilityLabel="Create"
+          />
         )
       : undefined
     const disabledIds = () => props.disabled

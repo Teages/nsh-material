@@ -20,7 +20,7 @@ import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { floatingToolbarColors, floatingToolbarMorphTransition } from './data'
-import { floatingToolbarHoverLayer, floatingToolbarItemBox, ITEM_ICON_SIZE, toolbarFocusRing } from './layout'
+import { floatingToolbarHoverLayer, floatingToolbarInkClip, floatingToolbarItemBox, ITEM_ICON_SIZE, toolbarFocusRing } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
 
 /** An icon slot: a name becomes a sized, colored Icon; an element fades when disabled. */
@@ -165,7 +165,7 @@ export function FloatingToolbarItemCell(props: {
             />
           )
         : null}
-      {ripple.ink(colors().pressed)}
+      {ripple.ink(colors().pressed, floatingToolbarInkClip())}
       {renderIconSlot(
         props.item().icon,
         ITEM_ICON_SIZE,

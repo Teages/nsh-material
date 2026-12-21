@@ -27,8 +27,9 @@ const EXPANDED_ICON_LABEL_SPACE = 8
 const EXPANDED_STACK_SPACE = 4
 
 /**
- * One action cell: the 48dp cell is pinned on the cross axis; the label grows
- * the main one.
+ * One action cell: the 48dp cell is a minimum on both axes (androidx
+ * `widthIn(min = ContainerSize)`), so a vertical label grows the width instead
+ * of being clipped to a 48dp circle; the label grows the main axis.
  */
 export function floatingToolbarItemBox(input: {
   horizontal: boolean
@@ -40,15 +41,14 @@ export function floatingToolbarItemBox(input: {
     height: horizontal
       ? ITEM_CELL
       : undefined,
-    width: horizontal
-      ? undefined
-      : ITEM_CELL,
     minHeight: ITEM_CELL,
     minWidth: ITEM_CELL,
-    paddingLeft: horizontal && labeled
+    // Horizontal 8dp inline padding; vertical labeled cells need it too so the
+    // text clears the 24dp corners on a wider-than-48 cell.
+    paddingLeft: labeled
       ? EXPANDED_PADDING
       : 0,
-    paddingRight: horizontal && labeled
+    paddingRight: labeled
       ? EXPANDED_PADDING
       : 0,
     columnGap: horizontal && labeled
@@ -65,7 +65,9 @@ export function floatingToolbarItemBox(input: {
     position: 'relative',
     // corner-full cell: floating toolbars avoid square icon buttons.
     borderRadius: ITEM_CELL / 2,
-    overflow: 'hidden',
+    // No `overflow: hidden` here: a vertical labeled cell grows past 48dp and
+    // the pill capsule clips the morph at its own radius. The ink and hover
+    // layers carry their own shaped clip instead.
   }
 }
 
@@ -79,6 +81,21 @@ export function floatingToolbarHoverLayer(backgroundColor: string): ViewStyle {
     bottom: 0,
     left: 0,
     backgroundColor,
+    borderRadius: ITEM_CELL / 2,
+  }
+}
+
+/** The ink's shaped clip, inside a cell that must not clip its changing content box. */
+export function floatingToolbarInkClip(): ViewStyle {
+  return {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: ITEM_CELL / 2,
+    overflow: 'hidden',
+    pointerEvents: 'none',
   }
 }
 
@@ -110,7 +127,9 @@ export function floatingToolbarPillBox(input: {
     height: horizontal
       ? cross
       : undefined,
-    width: horizontal
+    // androidx `.widthIn(min = ContainerSize)`: a vertical label can grow the
+    // capsule's width past the 64dp cross minimum.
+    minWidth: horizontal
       ? undefined
       : cross,
     // Overflow/scroll modes cap the main axis at the host's run (or 100% of the
@@ -143,9 +162,11 @@ export function floatingToolbarPillBox(input: {
     flexDirection: horizontal
       ? 'row'
       : 'column',
-    // Hug the items (guidelines Resizing/Floating) — never stretch to the parent.
-    alignSelf: 'flex-start',
-    alignItems: 'flex-start',
+    // Hug the items (guidelines Resizing/Floating) — no forced `alignSelf`, so
+    // a centred parent centres the group while the pill still sizes to content.
+    alignItems: horizontal
+      ? 'flex-start'
+      : 'center',
     borderRadius: radius,
     // Clips the morph to the pill so a growing label cannot paint across its neighbour.
     overflow: 'hidden',
@@ -166,7 +187,6 @@ export function floatingToolbarGroupBox(input: {
       ? 'row'
       : 'column',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: fabGap,
     transform: [
       {

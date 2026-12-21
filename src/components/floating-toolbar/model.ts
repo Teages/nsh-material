@@ -72,8 +72,17 @@ export function createFloatingToolbarModel(
       ? tokens.floating.horizontal.container.height()
       : tokens.floating.vertical.container.width()
   const containerRadius = () => cornerRadiusFrom(md, tokens.floating.container.shape(), crossSize())
-  const reservedMain = () =>
-    leadingMain() + trailingMain() + contentMain() + fabMain()
+  const inPillReservedMain = () => leadingMain() + trailingMain() + contentMain()
+  /**
+   * Without `maxSize` the budget is the pill's own measured frame; the paired FAB
+   * is a sibling OUTSIDE the pill, so it is not part of that frame and only the
+   * in-pill caller slots are reserved. With `maxSize` the host pins the run, and
+   * the FAB + its gap (`fabMain`, measured in `./fab`) are budgeted too
+   * (androidx's ToolbarToFabGap).
+   */
+  const reservedMain = () => props.maxSize === undefined
+    ? inPillReservedMain()
+    : inPillReservedMain() + fabMain()
 
   const capacity = () =>
     floatingToolbarOverflowCapacity({
