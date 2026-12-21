@@ -3,6 +3,7 @@
   "compatibility_date": "2026-12-20",
   "workers_dev": true,
   "preview_urls": true,
+  "previews": {},
   "assets": {
     "directory": "./docs/.vitepress/dist",
     "html_handling": "auto-trailing-slash",
