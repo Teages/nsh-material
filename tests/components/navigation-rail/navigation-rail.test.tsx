@@ -156,6 +156,18 @@ test('wide rail: the header FAB reports and the destinations under it still take
   await app.press('id:r2-settings')
 })
 
+test('header FAB resting elevation: a FAB nested in the rail rests at level 0; a sibling FAB keeps its own', async () => {
+  const app = await open('../../fixtures/navigation-rail.tsx', { clock: {} })
+  // guidelines.md §Floating action button: "When nested within another
+  // component, such as the navigation rail, the FAB's resting elevation should
+  // be level 0."
+  const nested = app.viewStyle('id:r2-fab')
+  expect(nested).not.toBeNull()
+  expect(nested?.boxShadow ?? []).toEqual([])
+  // The lowered elevation is scoped to the rail header, not the whole app.
+  expect(app.viewStyle('id:r2-outside-fab')?.boxShadow?.length).toBeGreaterThan(0)
+})
+
 test('touch targets: the 80×64 item already meets the 48dp minimum (no hitSlop)', () => {
   const t = railTokens()
   expect(

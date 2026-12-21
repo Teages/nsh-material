@@ -153,3 +153,10 @@ test('orientation: a collapsed variant with horizontal items renders its labels 
   await app.press('id:subject-rail-favorites')
   expect(reported(app)).toEqual(['favorites'])
 })
+
+test('header FAB (render callback): the nested FAB rests at level 0 too', async () => {
+  const app = await openPlayground('navigation-rail', { header: 'fab' })
+  const fab = app.viewStyle('label:Compose')
+  expect(fab).not.toBeNull()
+  expect(fab?.boxShadow ?? []).toEqual([])
+})

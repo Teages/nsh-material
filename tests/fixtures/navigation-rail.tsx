@@ -173,6 +173,12 @@ function NavigationRailDemoApp() {
             <Text testID="c-fab" style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>
               {fabCount()}
             </Text>
+            <Fab
+              size="regular"
+              icon="add"
+              accessibilityLabel="Outside rail"
+              testID="r2-outside-fab"
+            />
           </View>
         </View>
 
