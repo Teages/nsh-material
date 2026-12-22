@@ -9,13 +9,13 @@
  *   (FlexibleBottomAppBar, BottomAppBarDefaults)
  */
 
-import type { Bounds, JSX, ViewRef } from 'nsh'
+import type { Bounds, ViewRef } from 'nsh'
 import type { DockedToolbarActionItem } from './item-model'
 import type { ToolbarItemInteraction, ToolbarTokenContract } from './tokens'
 import type { DockedToolbarVariant } from './types'
 
 import { signal, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { isIconConstructor, RenderIconSlot } from '../../foundation/icon-slot'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -70,7 +70,6 @@ export function DockedToolbarActionCell(props: {
   const a11yLabel = () =>
     props.item().accessibilityLabel
     ?? props.item().label
-    ?? iconName(props.item().icon)?.replace(/-/g, ' ')
     ?? 'action'
   /**
    * An emphasized action is the button family's own `IconButton` with the caller's
@@ -199,27 +198,27 @@ export function DockedToolbarActionCell(props: {
           )
         : null}
       {ripple.ink(colors().pressed)}
-      {isIconSource(props.item().icon)
-        ? (
-            <Icon
-              name={iconName(props.item().icon)}
-              icon={iconData(props.item().icon)}
+      <If
+        when={isIconConstructor(props.item().icon) || !props.disabled()}
+        else={(
+          <View style={{
+            opacity: tokens.standard.disabled.icon.opacity(),
+          }}
+          >
+            <RenderIconSlot
+              slot={props.item().icon}
               size={ITEM_ICON_SIZE}
               color={colors().content}
             />
-          )
-        : props.disabled()
-          ? (
-              <View style={{
-                opacity: tokens.standard.disabled.icon.opacity(),
-              }}
-              >
-                {props.item().icon as JSX.Element}
-              </View>
-            )
-          : (
-              (props.item().icon as JSX.Element)
-            )}
+          </View>
+        )}
+      >
+        <RenderIconSlot
+          slot={props.item().icon}
+          size={ITEM_ICON_SIZE}
+          color={colors().content}
+        />
+      </If>
     </View>
   )
 }

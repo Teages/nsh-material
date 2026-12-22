@@ -31,6 +31,7 @@ import {
   TABS_TOKEN_NAMES,
 } from '../../../src/components/tabs/tokens'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { testIcon } from '../../icon-helper'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -66,13 +67,17 @@ test('helpers: the primary indicator length is the tab width minus the 2dp inset
 test('row height rule: any stacked icon-and-label tab takes the 64dp icon-and-label row; label-only, leading and icon-only stay 48', () => {
   const trees = bareTrees()
   const stacked = [
-    { id: 'home', label: 'Home', icon: 'home' as const },
+    {
+      id: 'home',
+      label: 'Home',
+      icon: testIcon('home'),
+    },
   ]
   const leading = [
     {
       id: 'home',
       label: 'Home',
-      icon: 'home' as const,
+      icon: testIcon('home'),
       iconPosition: 'leading' as const,
     },
   ]
@@ -80,7 +85,11 @@ test('row height rule: any stacked icon-and-label tab takes the 64dp icon-and-la
     { id: 'home', label: 'Home' },
   ]
   const iconOnly = [
-    { id: 'home', accessibilityLabel: 'Home', icon: 'home' as const },
+    {
+      id: 'home',
+      accessibilityLabel: 'Home',
+      icon: testIcon('home'),
+    },
   ]
   expect(tabRowHeight('primary', stacked, trees)).toBe(64)
   expect(tabRowHeight('secondary', stacked, trees)).toBe(64)

@@ -8,8 +8,9 @@
 
 import type { ButtonGroupOption } from 'nsh-material'
 import { signal, Text, View } from 'nsh'
-import { ButtonGroup, Icon, typeStyleFrom, useMaterialTheme } from 'nsh-material'
+import { ButtonGroup, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, toggle } from '../kit'
+import { DemoIcon, demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const VARIANTS = ['connected', 'standard'] as const
@@ -27,9 +28,9 @@ const ORIENTATIONS = ['horizontal', 'vertical'] as const
 const OVERFLOWS = ['none', 'from-1', 'from-2'] as const
 
 const ICONS = {
-  All: 'image',
-  Starred: 'star',
-  Shared: 'share',
+  All: demoIcon('image'),
+  Starred: demoIcon('star'),
+  Shared: demoIcon('share'),
 } as const
 
 /** The custom item's content: the caller owns its paint, so it follows the selection. */
@@ -40,7 +41,7 @@ function SharedCount(props: { selected: () => boolean }) {
     : md.sys.color.onSurface()
   return (
     <View class="flex-row items-center gap-1">
-      <Icon name="share" size={20} color={color()} />
+      <DemoIcon name="share" size={20} color={color()} />
       <Text style={{
         ...typeStyleFrom(md, 'labelLarge'),
         color: color(),

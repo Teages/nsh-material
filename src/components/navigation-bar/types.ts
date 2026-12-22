@@ -17,7 +17,7 @@
  */
 
 import type { JSX, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
 /** The VALUE form of `badge`: the family draws and announces it, so it can honor the unread rule. */
 interface NavigationBarBadgeValue {
@@ -36,10 +36,10 @@ interface NavigationBarBadgeValue {
 export interface NavigationBarItem {
   id: string
   label: string
-  /** Icon for the unselected destination, drawn at 24dp in the state's content color. */
-  icon: IconSource
+  /** Icon for the unselected destination: a constructor (mounted at 24dp in the state's content colour) or a caller element. */
+  icon: IconSlot
   /** Icon for the SELECTED destination (the filled half of the pair; falls back to `icon`). */
-  activeIcon?: IconSource
+  activeIcon?: IconSlot
   /** Element at the icon's top-trailing corner: a `<Badge>` (leave `pin` off, the bar places it). */
   badge?: JSX.Element
   /** A badge value the family draws and announces (see `NavigationBarBadgeValue`); `badge` wins. */

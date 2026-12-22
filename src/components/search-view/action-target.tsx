@@ -9,10 +9,10 @@
  */
 
 import type { ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
 import { computed, View } from 'nsh'
-import { Icon, iconData, iconName } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { createRipple } from '../../foundation/ripple'
 import { withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -20,7 +20,7 @@ import { stateLayerOpacityFrom } from '../../foundation/token/read'
 import { searchActionTargetBox } from './layout'
 
 export function SearchActionTarget(props: {
-  icon: IconSource
+  icon: IconSlot
   iconSize: number
   color: string
   accessibilityLabel: string
@@ -60,7 +60,7 @@ export function SearchActionTarget(props: {
         color: props.color,
         opacity: stateLayerOpacityFrom(md, 'pressed'),
       })}
-      <Icon name={iconName(props.icon)} icon={iconData(props.icon)} size={props.iconSize} color={props.color} />
+      <RenderIconSlot slot={props.icon} size={props.iconSize} color={props.color} />
     </View>
   )
 }

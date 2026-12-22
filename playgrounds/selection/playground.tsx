@@ -10,8 +10,9 @@
 import type { MultiSelect, MultiSelectItem } from 'nsh-material'
 
 import { cleanup, effect, keymap, signal, Text, View } from 'nsh'
-import { createMultiSelect, Icon, rovingFocus, typeStyleFrom, useMaterialTheme } from 'nsh-material'
+import { createMultiSelect, rovingFocus, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground } from '../kit'
+import { DemoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 interface Row {
@@ -227,7 +228,7 @@ export const playground = definePlayground(entry, {
                   }}
                   >
                     <If when={selected()}>
-                      <Icon name="check" size={18} color={contentColor()} />
+                      <DemoIcon name="check" size={18} color={contentColor()} />
                     </If>
                   </View>
                   <Text style={{

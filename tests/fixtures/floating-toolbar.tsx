@@ -23,13 +23,8 @@
 import type { FloatingToolbarItem } from '../../src/index'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import {
-  DockedToolbar,
-  Fab,
-  FloatingToolbar,
-
-  Icon,
-} from '../../src/index'
+import { DockedToolbar, Fab, FloatingToolbar } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function FloatingToolbarDemoApp() {
@@ -82,10 +77,26 @@ function FloatingToolbarDemoApp() {
   const rtPressed = signal('none')
 
   const mainItems: FloatingToolbarItem[] = [
-    { id: 'share', label: 'Share', icon: 'share' },
-    { id: 'edit', label: 'Edit', icon: 'edit' },
-    { id: 'fav', label: 'Save', icon: 'favorite' },
-    { id: 'del', label: 'Delete', icon: 'delete' },
+    {
+      id: 'share',
+      label: 'Share',
+      icon: testIcon('share'),
+    },
+    {
+      id: 'edit',
+      label: 'Edit',
+      icon: testIcon('edit'),
+    },
+    {
+      id: 'fav',
+      label: 'Save',
+      icon: testIcon('favorite'),
+    },
+    {
+      id: 'del',
+      label: 'Delete',
+      icon: testIcon('delete'),
+    },
   ]
 
   return (
@@ -128,8 +139,16 @@ function FloatingToolbarDemoApp() {
         {/* Vertical direction (VerticalFloatingToolbar). */}
         <FloatingToolbar
           items={[
-            { id: 'like', label: 'Like', icon: 'favorite' },
-            { id: 'star', label: 'Star', icon: 'star' },
+            {
+              id: 'like',
+              label: 'Like',
+              icon: testIcon('favorite'),
+            },
+            {
+              id: 'star',
+              label: 'Star',
+              icon: testIcon('star'),
+            },
           ]}
           expanded={expanded()}
           value="like"
@@ -137,16 +156,23 @@ function FloatingToolbarDemoApp() {
           testID="ft-v"
         />
 
-        {/* Icon contract: named icons (component-sized/colored) plus one
-            ELEMENT icon (the escape hatch — caller owns size and color). */}
+        {/* Icon contract: constructor icons mounted by the slot. */}
         <FloatingToolbar
           items={[
-            { id: 'day', label: 'Day', icon: 'light-mode' },
-            { id: 'night', label: 'Night', icon: 'dark-mode' },
+            {
+              id: 'day',
+              label: 'Day',
+              icon: testIcon('light-mode'),
+            },
+            {
+              id: 'night',
+              label: 'Night',
+              icon: testIcon('dark-mode'),
+            },
             {
               id: 'custom',
               label: 'Custom',
-              icon: <Icon name="star" size={20} color="#7c4dff" />,
+              icon: testIcon('star'),
             },
           ]}
           expanded={expanded()}
@@ -173,11 +199,31 @@ function FloatingToolbarDemoApp() {
         >
           <FloatingToolbar
             items={[
-              { id: 'h1', label: 'One', icon: 'edit' },
-              { id: 'h2', label: 'Two', icon: 'image' },
-              { id: 'h3', label: 'Three', icon: 'share' },
-              { id: 'h4', label: 'Four', icon: 'delete' },
-              { id: 'h5', label: 'Five', icon: 'favorite' },
+              {
+                id: 'h1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'h2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'h3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
+              {
+                id: 'h4',
+                label: 'Four',
+                icon: testIcon('delete'),
+              },
+              {
+                id: 'h5',
+                label: 'Five',
+                icon: testIcon('favorite'),
+              },
             ]}
             expanded={false}
             value="h1"
@@ -203,11 +249,31 @@ function FloatingToolbarDemoApp() {
         >
           <FloatingToolbar
             items={[
-              { id: 'v1', label: 'One', icon: 'edit' },
-              { id: 'v2', label: 'Two', icon: 'image' },
-              { id: 'v3', label: 'Three', icon: 'share' },
-              { id: 'v4', label: 'Four', icon: 'delete' },
-              { id: 'v5', label: 'Five', icon: 'favorite' },
+              {
+                id: 'v1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'v2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'v3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
+              {
+                id: 'v4',
+                label: 'Four',
+                icon: testIcon('delete'),
+              },
+              {
+                id: 'v5',
+                label: 'Five',
+                icon: testIcon('favorite'),
+              },
             ]}
             expanded={false}
             direction="vertical"
@@ -235,12 +301,36 @@ function FloatingToolbarDemoApp() {
         >
           <FloatingToolbar
             items={[
-              { id: 's1', label: 'One', icon: 'edit' },
-              { id: 's2', label: 'Two', icon: 'image' },
-              { id: 's3', label: 'Three', icon: 'share' },
-              { id: 's4', label: 'Four', icon: 'delete' },
-              { id: 's5', label: 'Five', icon: 'favorite' },
-              { id: 's6', label: 'Six', icon: 'star' },
+              {
+                id: 's1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 's2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 's3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
+              {
+                id: 's4',
+                label: 'Four',
+                icon: testIcon('delete'),
+              },
+              {
+                id: 's5',
+                label: 'Five',
+                icon: testIcon('favorite'),
+              },
+              {
+                id: 's6',
+                label: 'Six',
+                icon: testIcon('star'),
+              },
             ]}
             expanded={false}
             value="s1"
@@ -265,12 +355,36 @@ function FloatingToolbarDemoApp() {
         >
           <FloatingToolbar
             items={[
-              { id: 't1', label: 'One', icon: 'edit' },
-              { id: 't2', label: 'Two', icon: 'image' },
-              { id: 't3', label: 'Three', icon: 'share' },
-              { id: 't4', label: 'Four', icon: 'delete' },
-              { id: 't5', label: 'Five', icon: 'favorite' },
-              { id: 't6', label: 'Six', icon: 'star' },
+              {
+                id: 't1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 't2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 't3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
+              {
+                id: 't4',
+                label: 'Four',
+                icon: testIcon('delete'),
+              },
+              {
+                id: 't5',
+                label: 'Five',
+                icon: testIcon('favorite'),
+              },
+              {
+                id: 't6',
+                label: 'Six',
+                icon: testIcon('star'),
+              },
             ]}
             expanded={false}
             direction="vertical"
@@ -289,10 +403,26 @@ function FloatingToolbarDemoApp() {
           <DockedToolbar
             density="comfortable"
             items={[
-              { id: 'd1', label: 'Edit', icon: 'edit' },
-              { id: 'd2', label: 'Photos', icon: 'image' },
-              { id: 'd3', label: 'Share', icon: 'share' },
-              { id: 'd4', label: 'Delete', icon: 'delete' },
+              {
+                id: 'd1',
+                label: 'Edit',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'd2',
+                label: 'Photos',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'd3',
+                label: 'Share',
+                icon: testIcon('share'),
+              },
+              {
+                id: 'd4',
+                label: 'Delete',
+                icon: testIcon('delete'),
+              },
             ]}
             onLayout={({ bounds: b }) => dockedFrame.set(`${b.size.width}x${b.size.height}`)}
             onOverflowChange={s => dockedSimpleHidden.set(s.hidden)}
@@ -304,14 +434,26 @@ function FloatingToolbarDemoApp() {
           <DockedToolbar
             density="comfortable"
             items={[
-              { id: 'f1', label: 'Edit', icon: 'edit' },
-              { id: 'f2', label: 'Photos', icon: 'image' },
-              { id: 'f3', label: 'Share', icon: 'share' },
+              {
+                id: 'f1',
+                label: 'Edit',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'f2',
+                label: 'Photos',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'f3',
+                label: 'Share',
+                icon: testIcon('share'),
+              },
             ]}
             fab={(
               <Fab
                 size="regular"
-                icon="add"
+                icon={testIcon('add')}
                 accessibilityLabel="Create"
                 onPress={() => dockedFabPresses.update(n => n + 1)}
                 testID="dk-fab-action"
@@ -332,9 +474,21 @@ function FloatingToolbarDemoApp() {
           <DockedToolbar
             density="comfortable"
             items={[
-              { id: 'a1', label: 'One', icon: 'edit' },
-              { id: 'a2', label: 'Two', icon: 'image' },
-              { id: 'a3', label: 'Three', icon: 'share' },
+              {
+                id: 'a1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'a2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'a3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
             ]}
             arrangement="start"
             onItemLayout={(id, b) => {
@@ -348,9 +502,21 @@ function FloatingToolbarDemoApp() {
           <DockedToolbar
             density="comfortable"
             items={[
-              { id: 'b1', label: 'One', icon: 'edit' },
-              { id: 'b2', label: 'Two', icon: 'image' },
-              { id: 'b3', label: 'Three', icon: 'share' },
+              {
+                id: 'b1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'b2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'b3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
             ]}
             arrangement="center"
             onItemLayout={(id, b) => {
@@ -364,9 +530,21 @@ function FloatingToolbarDemoApp() {
           <DockedToolbar
             density="comfortable"
             items={[
-              { id: 'c1', label: 'One', icon: 'edit' },
-              { id: 'c2', label: 'Two', icon: 'image' },
-              { id: 'c3', label: 'Three', icon: 'share' },
+              {
+                id: 'c1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'c2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'c3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
             ]}
             arrangement="end"
             onItemLayout={(id, b) => {
@@ -463,10 +641,26 @@ function FloatingToolbarDemoApp() {
           <DockedToolbar
             density="comfortable"
             items={[
-              { id: 'r1', label: 'One', icon: 'edit' },
-              { id: 'r2', label: 'Two', icon: 'image' },
-              { id: 'r3', label: 'Three', icon: 'share' },
-              { id: 'r4', label: 'Four', icon: 'delete' },
+              {
+                id: 'r1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'r2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'r3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
+              {
+                id: 'r4',
+                label: 'Four',
+                icon: testIcon('delete'),
+              },
             ]}
             value="r1"
             fab={
@@ -491,7 +685,7 @@ function FloatingToolbarDemoApp() {
                         )
                       : (
                           <Fab
-                            icon="add"
+                            icon={testIcon('add')}
                             accessibilityLabel="Create"
                             testID="dk-rt-fab-action"
                           />
@@ -522,13 +716,21 @@ function FloatingToolbarDemoApp() {
         <View style={{ flexDirection: 'row' }}>
           <FloatingToolbar
             items={[
-              { id: 'p1', label: 'Edit', icon: 'edit' },
-              { id: 'p2', label: 'Share', icon: 'share' },
+              {
+                id: 'p1',
+                label: 'Edit',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'p2',
+                label: 'Share',
+                icon: testIcon('share'),
+              },
             ]}
             expanded={slotExpanded()}
             fab={(
               <Fab
-                icon="add"
+                icon={testIcon('add')}
                 accessibilityLabel="Create"
                 onPress={() => fabPresses.update(n => n + 1)}
                 testID="ft-fab-slot"
@@ -559,9 +761,21 @@ function FloatingToolbarDemoApp() {
             their measured room. */}
         <FloatingToolbar
           items={[
-            { id: 's1', label: 'One', icon: 'edit' },
-            { id: 's2', label: 'Two', icon: 'image' },
-            { id: 's3', label: 'Three', icon: 'share' },
+            {
+              id: 's1',
+              label: 'One',
+              icon: testIcon('edit'),
+            },
+            {
+              id: 's2',
+              label: 'Two',
+              icon: testIcon('image'),
+            },
+            {
+              id: 's3',
+              label: 'Three',
+              icon: testIcon('share'),
+            },
           ]}
           expanded={slotExpanded()}
           leading={(
@@ -610,10 +824,26 @@ function FloatingToolbarDemoApp() {
         <View style={{ width: 320, backgroundColor: '#eeeeee' }}>
           <FloatingToolbar
             items={[
-              { id: 'o1', label: 'One', icon: 'edit' },
-              { id: 'o2', label: 'Two', icon: 'image' },
-              { id: 'o3', label: 'Three', icon: 'share' },
-              { id: 'o4', label: 'Four', icon: 'delete' },
+              {
+                id: 'o1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'o2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'o3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
+              {
+                id: 'o4',
+                label: 'Four',
+                icon: testIcon('delete'),
+              },
             ]}
             expanded
             overflow="menu"
@@ -626,10 +856,26 @@ function FloatingToolbarDemoApp() {
         <View style={{ width: 320, backgroundColor: '#eeeeee' }}>
           <FloatingToolbar
             items={[
-              { id: 'q1', label: 'One', icon: 'edit' },
-              { id: 'q2', label: 'Two', icon: 'image' },
-              { id: 'q3', label: 'Three', icon: 'share' },
-              { id: 'q4', label: 'Four', icon: 'delete' },
+              {
+                id: 'q1',
+                label: 'One',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'q2',
+                label: 'Two',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'q3',
+                label: 'Three',
+                icon: testIcon('share'),
+              },
+              {
+                id: 'q4',
+                label: 'Four',
+                icon: testIcon('delete'),
+              },
             ]}
             expanded
             overflow="menu"
@@ -649,9 +895,21 @@ function FloatingToolbarDemoApp() {
             second row has no collapseAction and must stay fixed. */}
         <FloatingToolbar
           items={[
-            { id: 'c1', label: 'Edit', icon: 'edit' },
-            { id: 'c2', label: 'Two', icon: 'image' },
-            { id: 'c3', label: 'Three', icon: 'share' },
+            {
+              id: 'c1',
+              label: 'Edit',
+              icon: testIcon('edit'),
+            },
+            {
+              id: 'c2',
+              label: 'Two',
+              icon: testIcon('image'),
+            },
+            {
+              id: 'c3',
+              label: 'Three',
+              icon: testIcon('share'),
+            },
           ]}
           expanded
           scrollBehavior="collapse"
@@ -662,7 +920,7 @@ function FloatingToolbarDemoApp() {
           trailing={<View testID="ft-collapse-trailing"><Text>T</Text></View>}
           fab={(
             <Fab
-              icon="add"
+              icon={testIcon('add')}
               accessibilityLabel="Compose"
               testID="ft-collapse-fab-action"
             />
@@ -671,9 +929,21 @@ function FloatingToolbarDemoApp() {
         />
         <FloatingToolbar
           items={[
-            { id: 'n1', label: 'One', icon: 'edit' },
-            { id: 'n2', label: 'Two', icon: 'image' },
-            { id: 'n3', label: 'Three', icon: 'share' },
+            {
+              id: 'n1',
+              label: 'One',
+              icon: testIcon('edit'),
+            },
+            {
+              id: 'n2',
+              label: 'Two',
+              icon: testIcon('image'),
+            },
+            {
+              id: 'n3',
+              label: 'Three',
+              icon: testIcon('share'),
+            },
           ]}
           expanded
           scrollBehavior="collapse"

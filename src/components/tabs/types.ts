@@ -11,7 +11,7 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type {
   PrimaryNavigationTabTokenContract,
@@ -20,8 +20,8 @@ import type {
 
 export type TabsVariant = 'primary' | 'secondary'
 
-/** An icon slot: a name from ./icon (sized + colored by the tab) or a caller element. */
-export type TabIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the tab mounts with its reactive size and colour. */
+export type TabIcon = IconSlot
 
 /** Where a tab's icon sits: stacked above the label (default) or leading it in a row. */
 export type TabIconPosition = 'top' | 'leading'
@@ -32,7 +32,7 @@ export interface TabItem {
   label?: string
   /** The tab's accessible name; required when `label` is absent, and overrides the visible label. */
   accessibilityLabel?: string
-  /** Optional icon (name or element). A STACKED icon on a primary tab raises the row to 64dp. */
+  /** Optional icon (constructor or element). A STACKED icon on a primary tab raises the row to 64dp. */
   icon?: TabIcon
   /** Stacked (default) or leading composition. */
   iconPosition?: TabIconPosition

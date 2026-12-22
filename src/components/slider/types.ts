@@ -7,14 +7,14 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { AnimatedColor } from '../../foundation/token/component-tokens'
 
 /** The Expressive size sets: xs 16dp track (default), s 24, m 40, l 56, xl 96. */
 export type SliderSize = 'xs' | 's' | 'm' | 'l' | 'xl'
 
-/** An inset icon slot: a name from ./icon (sized and coloured by the slider) or a caller element. */
-export type SliderIcon = IconSource | JSX.Element
+/** An inset icon slot: an element rendered as it is, or a constructor the slider mounts with its reactive size and colour. */
+export type SliderIcon = IconSlot
 
 /** Layout axis (hub "Orientation"; androidx `state.orientation`). */
 export type SliderOrientation = 'horizontal' | 'vertical'
@@ -93,7 +93,7 @@ export interface SliderProps {
   size?: SliderSize
   /** One 4dp indicator per step-grid value; the trailing end stop is part of the track, not this. */
   stops?: boolean
-  /** Inset icon (sizes m/l/xl, standard sliders): a name recoloured from the track, or an element. */
+  /** Inset icon (sizes m/l/xl, standard sliders): a constructor recoloured from the track, or an element. */
   insetIcon?: SliderIcon
   /** The fill grows from the track's midpoint (single mode): for ranges that straddle zero. */
   centered?: boolean

@@ -11,7 +11,7 @@
 
 import type { ButtonGroupModel } from './model'
 import { View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -118,7 +118,7 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
           stretched: buttonGroupStretchedRow(m.shells(), m.vertical()),
         })}
       >
-        <Icon name="more-vert" size={m.s().iconSize} color={colors().icon} />
+        <InternalGlyph name="more-vert" size={m.s().iconSize} color={colors().icon} />
       </View>
     </View>
   )

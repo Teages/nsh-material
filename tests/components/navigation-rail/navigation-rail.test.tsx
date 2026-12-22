@@ -60,7 +60,7 @@ function railTokens() {
  * Type-only: the REAL NavigationRail contract's app override surface. The rail
  * containers and item labels are the animated leaves (View background / Text
  * color); `item.active.indicator.color`, the icon colors and every state-layer
- * color are composited through `withAlpha`/the Icon paint and therefore stay
+ * color are composited through `withAlpha`/the slot's icon color and therefore stay
  * static.
  */
 function railOverrideTypeOnly() {

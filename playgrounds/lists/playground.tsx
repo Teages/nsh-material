@@ -9,11 +9,11 @@
  * and `selected` remount because both seed a state their caller owns.
  */
 
-import type { IconName, ListItemAction } from 'nsh-material'
+import type { ListItemAction } from 'nsh-material'
 
+import type { DemoIconName } from '../kit/icons'
 import { signal, Text, View } from 'nsh'
 import {
-  Icon,
   List,
   ListExpandGroup,
   ListItem,
@@ -22,6 +22,7 @@ import {
   useMaterialTheme,
 } from 'nsh-material'
 import { choice, definePlayground, text, toggle } from '../kit'
+import { DemoIcon, demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const LEADING_ICONS = ['none', 'mail', 'person', 'star'] as const
@@ -37,7 +38,7 @@ function DismissBackground() {
   const md = useMaterialTheme()
   return (
     <View class="flex-row items-center" style={{ gap: 8 }}>
-      <Icon name="delete" size={20} color={md.sys.color.onSurfaceVariant()} />
+      <DemoIcon name="delete" size={20} color={md.sys.color.onSurfaceVariant()} />
       <Text style={{
         ...typeStyleFrom(md, 'bodySmall'),
         color: md.sys.color.onSurfaceVariant(),
@@ -52,7 +53,7 @@ function DismissBackground() {
 /** A plain row of the list the driven row sits in; it shows the grouping, not the knobs. */
 function renderRestRow(props: {
   headline: string
-  leading: IconName
+  leading: DemoIconName
   testID?: string
   selected?: boolean
   onPress?: () => void
@@ -60,7 +61,7 @@ function renderRestRow(props: {
   return (
     <ListItem
       headline={props.headline}
-      leading={props.leading}
+      leading={demoIcon(props.leading)}
       selected={props.selected}
       onPress={props.onPress}
       testID={props.testID}
@@ -92,12 +93,12 @@ export const playground = definePlayground(entry, {
     // both start from their knob and answer an interaction with the next value.
     const expanded = signal(props.expanded)
     const selected = signal(props.selected)
-    const leading = (): IconName | undefined => props.leading === 'none'
+    const leading = () => props.leading === 'none'
       ? undefined
-      : props.leading
-    const trailing = (): IconName | undefined => props.trailing === 'none'
+      : demoIcon(props.leading)
+    const trailing = () => props.trailing === 'none'
       ? undefined
-      : props.trailing
+      : demoIcon(props.trailing)
     const selectionMode = (): 'single' | 'multiple' | undefined => props.selectionMode === 'none'
       ? undefined
       : props.selectionMode
@@ -128,12 +129,12 @@ export const playground = definePlayground(entry, {
       : [
           {
             accessibilityLabel: 'Archive',
-            content: 'download',
+            content: demoIcon('download'),
             onPress: () => ctx.emit('onAction', 'Archive'),
           },
           {
             accessibilityLabel: 'Delete',
-            content: 'delete',
+            content: demoIcon('delete'),
             onPress: () => ctx.emit('onAction', 'Delete'),
           },
         ]

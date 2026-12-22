@@ -9,6 +9,7 @@ import type { SegmentedButtonOption } from 'nsh-material'
 import { signal } from 'nsh'
 import { SegmentedButton } from 'nsh-material'
 import { choice, definePlayground, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const OPTION_SETS = [
@@ -20,9 +21,9 @@ const OPTION_SETS = [
 const STARTS = ['none', 'Mon', 'Tue', 'Wed'] as const
 
 const ICONS = {
-  Mon: 'event',
-  Tue: 'star',
-  Wed: 'image',
+  Mon: demoIcon('event'),
+  Tue: demoIcon('star'),
+  Wed: demoIcon('image'),
 } as const
 
 const DAYS = ['Mon', 'Tue', 'Wed'] as const

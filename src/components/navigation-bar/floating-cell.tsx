@@ -18,7 +18,7 @@ import type { FloatingNavigationBarTokenContract } from './floating-tokens'
 import type { FloatingNavigationBarItemProps } from './types'
 
 import { createAnimatedValue, effect, signal, Text, View } from 'nsh'
-import { Icon, iconData, iconName } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { withAlpha } from '../../foundation/style'
@@ -145,18 +145,6 @@ export function FloatingNavigationBarItem(props: FloatingNavigationBarItemProps)
     void springTo(appear, on ? 1 : 0, springPresetFrom(md, 'fastEffects'))
   })
 
-  const renderIcon = () => {
-    const state = iconState()
-    return (
-      <Icon
-        name={iconName(state.icon)}
-        icon={iconData(state.icon)}
-        size={iconSize()}
-        color={colors().icon}
-        strokeWidth={state.strokeWidth}
-      />
-    )
-  }
   /** The badge slot's child: the caller's element or the family-drawn value. */
   const badgeElement = () => {
     const value = item().badgeValue
@@ -299,9 +287,24 @@ export function FloatingNavigationBarItem(props: FloatingNavigationBarItemProps)
       >
         {ripple.ink(colors().pressed)}
       </View>
-      <If when={badge().shown} else={renderIcon()}>
+      <If
+        when={badge().shown}
+        else={(
+          <RenderIconSlot
+            slot={iconState().icon}
+            size={iconSize()}
+            color={colors().icon}
+            strokeWidth={iconState().strokeWidth}
+          />
+        )}
+      >
         <View style={navigationBarIconBoxStyle(iconSize())}>
-          {renderIcon()}
+          <RenderIconSlot
+            slot={iconState().icon}
+            size={iconSize()}
+            color={colors().icon}
+            strokeWidth={iconState().strokeWidth}
+          />
           <View
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"

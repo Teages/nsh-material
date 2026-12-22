@@ -12,7 +12,7 @@
  */
 
 import type { JSX, PressEvent, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { AnimatedColor, ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { CornerToken } from '../../foundation/token/keys'
 import type { ElevationRow } from '../../foundation/token/material-theme'
@@ -31,8 +31,8 @@ export type ChipSelectionMode = 'multiple' | 'single'
 export type ChipSelectionRole = 'checkbox' | 'radio'
 
 export type ChipVariant = 'assist' | 'filter' | 'input' | 'suggestion'
-/** An icon slot: a name from ./icon (sized and coloured by the chip) or a caller element. */
-export type ChipIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the chip mounts with its reactive size and colour. */
+export type ChipIcon = IconSlot
 
 /** A chip corner: a sys shape token or an explicit point radius. */
 export type ChipCorner = CornerToken | 'full' | number
@@ -54,7 +54,7 @@ export interface ChipProps {
   variant?: ChipVariant
   /** The chip's text. */
   label: string
-  /** Leading icon: a name (sized/coloured by the variant) or an element; a selected chip shows a check. */
+  /** Leading icon: a constructor (sized/coloured by the variant) or an element; a selected chip shows a check. */
   icon?: ChipIcon
   /**
    * The input chip's leading avatar (`with-avatar.*`: 24dp, full corner, clipped, hidden from AT).
@@ -81,7 +81,7 @@ export interface ChipProps {
   /** Elevated form (assist/filter/suggestion): surface-container-low, no outline, L1 rest / L2 hover. */
   elevated?: boolean
   /**
-   * Trailing element: a name (18dp, the variant's trailing-icon row) or an element. Input chips
+   * Trailing element: a constructor (18dp, the variant's trailing-icon row) or an element. Input chips
    * require one and filter chips use it to remove or open a menu; `onDelete` wins when both are set.
    */
   trailingIcon?: ChipIcon

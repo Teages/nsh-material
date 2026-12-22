@@ -11,6 +11,7 @@
 
 import { mount, signal, Text, View } from 'nsh'
 import { IconButton } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function HitProbe() {
@@ -35,7 +36,7 @@ function HitProbe() {
       >
         <View style={{ flexDirection: 'row', columnGap: 8 }}>
           <IconButton
-            icon="favorite"
+            icon={testIcon('favorite')}
             accessibilityLabel="Small favorite"
             testID="ib"
             onPress={() => sm.update(n => n + 1)}
@@ -52,7 +53,7 @@ function HitProbe() {
           size="xs"
           width="narrow"
           variant="filled"
-          icon="add"
+          icon={testIcon('add')}
           accessibilityLabel="Extra small add"
           testID="ib-xs"
           onPress={() => xs.update(n => n + 1)}

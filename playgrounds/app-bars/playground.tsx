@@ -11,6 +11,7 @@ import type { TopAppBarActionItem } from 'nsh-material'
 import { signal, View } from 'nsh'
 import { AppBarWithSearch, Chip, TopAppBar } from 'nsh-material'
 import { choice, definePlayground, number, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const COMPONENTS = ['top-app-bar', 'search'] as const
@@ -23,16 +24,51 @@ const LEADS = [
   'close',
 ] as const
 
+const LEAD_ICONS = {
+  'menu': demoIcon('menu'),
+  'arrow-back': demoIcon('arrow-back'),
+  'search': demoIcon('search'),
+  'close': demoIcon('close'),
+} as const
+
+const LEAD_LABELS = {
+  'menu': 'Menu',
+  'arrow-back': 'Back',
+  'search': 'Search',
+  'close': 'Close',
+} as const
+
+const ACTION_ICONS = {
+  'search': demoIcon('search'),
+  'more-vert': demoIcon('more-vert'),
+  'favorite': demoIcon('favorite'),
+  'share': demoIcon('share'),
+  'download': demoIcon('download'),
+} as const
+
 const ACTIONS: Record<string, TopAppBarActionItem[]> = {
   none: [],
-  two: ['search', 'more-vert'],
-  three: ['search', 'favorite', 'more-vert'],
+  two: [ACTION_ICONS.search, ACTION_ICONS['more-vert']],
+  three: [ACTION_ICONS.search, ACTION_ICONS.favorite, ACTION_ICONS['more-vert']],
+  many: [
+    ACTION_ICONS.search,
+    ACTION_ICONS.share,
+    ACTION_ICONS.favorite,
+    ACTION_ICONS.download,
+    ACTION_ICONS['more-vert'],
+  ],
+}
+
+const ACTION_LABELS: Record<string, string[]> = {
+  none: [],
+  two: ['search', 'more vert'],
+  three: ['search', 'favorite', 'more vert'],
   many: [
     'search',
     'share',
     'favorite',
     'download',
-    'more-vert',
+    'more vert',
   ],
 }
 
@@ -83,9 +119,13 @@ export const playground = definePlayground(entry, {
               placeholder="Search messages"
               leading={props.leading === 'none'
                 ? undefined
-                : props.leading}
+                : LEAD_ICONS[props.leading]}
+              leadingAccessibilityLabel={props.leading === 'none'
+                ? undefined
+                : LEAD_LABELS[props.leading]}
               onLeadingPress={() => ctx.emit('onLeadingPress')}
               actions={ACTIONS[props.actions]}
+              actionLabels={ACTION_LABELS[props.actions]}
               onActionPress={index => ctx.emit('onActionPress', index)}
               adaptiveActions={props.adaptiveActions}
               maxVisibleActions={props.maxVisibleActions === 0
@@ -114,8 +154,12 @@ export const playground = definePlayground(entry, {
               centerAligned={props.centerAligned}
               leading={props.leading === 'none'
                 ? undefined
-                : props.leading}
+                : LEAD_ICONS[props.leading]}
+              leadingAccessibilityLabel={props.leading === 'none'
+                ? undefined
+                : LEAD_LABELS[props.leading]}
               actions={ACTIONS[props.actions]}
+              actionLabels={ACTION_LABELS[props.actions]}
               adaptiveActions={props.adaptiveActions}
               maxVisibleActions={props.maxVisibleActions === 0
                 ? undefined

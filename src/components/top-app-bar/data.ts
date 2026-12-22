@@ -1,6 +1,7 @@
 /**
  * The top app bar family's token-tree reads and the spoken names of its slots: one size set's height
- * and type scales, the chrome measurements and an action's accessible label.
+ * and type scales, the chrome measurements and an action's accessible name (the leading button's
+ * is the caller's `leadingAccessibilityLabel`, else "Navigation").
  *
  * References:
  * - .agents/skills/material-design/references/components/app-bars/
@@ -11,12 +12,10 @@
  */
 
 import type { TextStyle } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { TopAppBarTokenContract } from './tokens'
 import type { TopAppBarActionItem, TopAppBarSize } from './types'
 
-import { iconName } from '../../foundation/icon'
 import { isActionDescriptor } from './types'
 
 /** One size set's row: the container height (the with-subtitle row when the bar has a subtitle) and its two scales. */
@@ -61,37 +60,16 @@ export function appBarChromeIconSize(tokens: ComponentTokenTree<TopAppBarTokenCo
   return tokens.small.icon.size()
 }
 
-/** The leading icon's spoken name: the familiar names first, then the humanized icon name. */
-export function navigationLabel(spec: IconSource): string {
-  const name = iconName(spec)
-  if (name === 'menu')
-    return 'Menu'
-  if (name === 'arrow-back')
-    return 'Back'
-  if (name === 'search')
-    return 'Search'
-  if (name === 'close')
-    return 'Close'
-  if (name === 'more-vert')
-    return 'More'
-  if (name === undefined)
-    return 'Navigation'
-  return name.replace(/-/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase())
-}
-
 /** An action's NAME (no badge text), shared by the visible row and the overflow menu. */
 export function appBarActionLabel(
   action: TopAppBarActionItem,
   index: number,
   actionLabels: string[] | undefined,
 ): string {
-  const named = isActionDescriptor(action)
-    ? (action.accessibilityLabel
-      ?? actionLabels?.[index]
-      ?? iconName(action.icon)?.replace(/-/g, ' '))
-    : (actionLabels?.[index]
-      ?? iconName(action)?.replace(/-/g, ' '))
-  return named ?? `Action ${index + 1}`
+  const own = isActionDescriptor(action)
+    ? action.accessibilityLabel
+    : undefined
+  return own ?? actionLabels?.[index] ?? `Action ${index + 1}`
 }
 
 /** The action's ONE spoken name: its name, then the badge's text. */

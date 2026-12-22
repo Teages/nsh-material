@@ -1,11 +1,45 @@
-The library ships one procedural icon set: every glyph is drawn on a
-`Canvas` on a 24×24 design grid, stroked with round caps and joins, and scaled
-to the requested size. There is no font, no network asset and no separate
-filled or outlined family — a weight change is the **Stroke width** knob, which
-applies to these Canvas glyphs only, since an imported SVG asset cannot be
-reweighted.
+`nsh-material` ships no public icon set and no SVG renderer. The only glyphs
+the library draws are its private internal control glyphs (checks, chevrons,
+close, overflow dots and the like), painted on a `Canvas` because a component
+needs a structural mark of its own.
 
-**Size** scales the same drawing rather than swapping in a different glyph, so
-20, 24, 40 and 48 dp are one shape at different sizes. A component's icon slot
-accepts a built-in name or Iconify content (an SVG document or an icon object);
-the content form keeps its own colors unless it paints with `currentColor`.
+Every component icon slot accepts an `IconSlot`: either a `JSX.Element` rendered
+as given, or an icon constructor `(props: IconProps) => JSX.Element`. The
+component mounts a constructor with its own reactive props:
+
+```ts
+interface IconProps {
+  size: number
+  color: string
+  strokeWidth?: number
+}
+```
+
+## Pairing with `nsh-icon`
+
+Wrap an official `nsh-icon` set (`nsh-icon-lucide`, `nsh-icon-tabler`, …) once
+and pass the constructor to the slot. Read `p.size`, `p.color` and
+`p.strokeWidth` inside JSX and do not destructure `props`: the getters reach the
+icon in place, so a size, colour or weight change rebinds it without remounting.
+
+<!-- eslint-skip -->
+
+```tsx
+import { Icon as NshIcon } from 'nsh-icon'
+import type { IconProps } from 'nsh-material'
+
+const icon = (src: string) =>
+  (p: IconProps) => (
+    <NshIcon icon={src} size={p.size} strokeWidth={p.strokeWidth} style={{ color: p.color }} />
+  )
+```
+
+Hold a constructor in a `const` and pass it by name (`icon={home}`). A slot is
+distinguished by identity, so an inline arrow in a JSX attribute is a new
+function on every read of the prop and remounts the icon.
+
+## Direct elements
+
+A slot also takes a `JSX.Element` as-is — a custom `<Canvas>` drawing, an avatar
+or an `<Image>`. The component places it without resizing or recolouring it, so
+the caller owns its size and colour.

@@ -1,7 +1,7 @@
 /**
  * Test fixture for tests/components/docked-toolbar/docked-toolbar.test.tsx —
  * the toolbar's accessibility tree: its role, the actions' accessible names
- * (`accessibilityLabel` > `label` > humanized icon), a disabled action, and
+ * (`accessibilityLabel` > `label` > `'action'`), a disabled action, and
  * the overflow menu's hidden-action names and roles.
  *
  * Colours and typography are DECLARED in the component's `tokens.ts` and
@@ -11,6 +11,7 @@
 
 import { mount, signal, Text, View } from 'nsh'
 import { DockedToolbar, TextField } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function DockedToolbarA11yApp() {
@@ -45,14 +46,22 @@ function DockedToolbarA11yApp() {
         <DockedToolbar
           density="comfortable"
           items={[
-            { id: 'edit', accessibilityLabel: 'Edit note', icon: 'edit' },
+            {
+              id: 'edit',
+              accessibilityLabel: 'Edit note',
+              icon: testIcon('edit'),
+            },
             {
               id: 'copy',
               label: 'Copy',
               accessibilityLabel: 'Copy selection',
-              icon: 'image',
+              icon: testIcon('image'),
             },
-            { id: 'archive', accessibilityLabel: 'Archive note', icon: 'delete' },
+            {
+              id: 'archive',
+              accessibilityLabel: 'Archive note',
+              icon: testIcon('delete'),
+            },
           ]}
           value={selected()}
           onChange={id => selected.set(id)}
@@ -67,15 +76,27 @@ function DockedToolbarA11yApp() {
         <DockedToolbar
           density="comfortable"
           items={[
-            { id: 'alpha', label: 'Alpha', icon: 'edit' },
-            { id: 'beta', label: 'Beta', icon: 'image' },
+            {
+              id: 'alpha',
+              label: 'Alpha',
+              icon: testIcon('edit'),
+            },
+            {
+              id: 'beta',
+              label: 'Beta',
+              icon: testIcon('image'),
+            },
             {
               id: 'delete',
               label: 'Delete',
               accessibilityLabel: 'Delete selection',
-              icon: 'share',
+              icon: testIcon('share'),
             },
-            { id: 'star', accessibilityLabel: 'Star item', icon: 'star' },
+            {
+              id: 'star',
+              accessibilityLabel: 'Star item',
+              icon: testIcon('star'),
+            },
           ]}
           testID="dt-overflow"
         />
@@ -92,7 +113,7 @@ function DockedToolbarA11yApp() {
             {
               id: 'emph',
               label: 'Pin',
-              icon: 'star',
+              icon: testIcon('star'),
               emphasis: 'filled',
             },
             { id: 'gap', divider: true },
@@ -125,13 +146,13 @@ function DockedToolbarA11yApp() {
             {
               id: 'wide',
               accessibilityLabel: 'Wide action',
-              icon: 'image',
+              icon: testIcon('image'),
               width: 'wide',
             },
             {
               id: 'off',
               accessibilityLabel: 'Off action',
-              icon: 'delete',
+              icon: testIcon('delete'),
               emphasis: 'tonal',
             },
           ]}
@@ -153,9 +174,21 @@ function DockedToolbarA11yApp() {
       <View style={{ width: '100%', backgroundColor: '#eeeeee' }}>
         <DockedToolbar
           items={[
-            { id: 'one', accessibilityLabel: 'One', icon: 'edit' },
-            { id: 'two', accessibilityLabel: 'Two', icon: 'image' },
-            { id: 'three', accessibilityLabel: 'Three', icon: 'share' },
+            {
+              id: 'one',
+              accessibilityLabel: 'One',
+              icon: testIcon('edit'),
+            },
+            {
+              id: 'two',
+              accessibilityLabel: 'Two',
+              icon: testIcon('image'),
+            },
+            {
+              id: 'three',
+              accessibilityLabel: 'Three',
+              icon: testIcon('share'),
+            },
           ]}
           onLayout={({ bounds }) => densityBarWidth.set(bounds.size.width)}
           onItemLayout={(id, bounds) => densityFrames.update(m => ({ ...m, [id]: bounds.origin.x }))}

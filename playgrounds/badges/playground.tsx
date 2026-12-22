@@ -7,8 +7,9 @@
  */
 
 import { Text, View } from 'nsh'
-import { Badge, Icon, typeStyleFrom, useMaterialTheme } from 'nsh-material'
+import { Badge, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, number, text, toggle } from '../kit'
+import { DemoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const HOSTS = ['none', 'icon', 'avatar'] as const
@@ -25,7 +26,7 @@ export const playground = definePlayground(entry, {
   render: (props, ctx) => {
     const md = useMaterialTheme()
     const host = () => props.host === 'icon'
-      ? <Icon name="mail" size={24} color={md.sys.color.onSurfaceVariant()} />
+      ? <DemoIcon name="mail" size={24} color={md.sys.color.onSurfaceVariant()} />
       : props.host === 'avatar'
         ? (
             <View

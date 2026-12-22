@@ -8,12 +8,11 @@
  * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButtonMenu.kt
  */
 
-import type { JSX } from 'nsh'
 import type { ElevationRow } from '../../foundation/token/material-theme'
 import type { FabMenuModel } from './model'
-import type { FabMenuItem, FabMenuItemIcon } from './types'
+import type { FabMenuItem } from './types'
 import { Animated, cleanup, createMotion, effect, platform, reduceMotion, Text, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { isIconConstructor, RenderIconSlot } from '../../foundation/icon-slot'
 import { springPresetFrom } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
@@ -23,28 +22,6 @@ import { createFabMenuItemGesture } from './gesture'
 import { fabMenuFocusRing, fabMenuItemStyle, fabMenuRowPaint } from './layout'
 import { FAB_MENU_ITEM_RISE, fabMenuItemDelay, fabMenuRevealHead } from './motion'
 import { FAB_MENU_DISABLED_CONTENT_OPACITY } from './tokens'
-
-/** A name becomes a sized, colored Icon; an element passes through, fading when disabled. */
-function renderItemIcon(
-  spec: FabMenuItemIcon | undefined,
-  size: number,
-  color: string,
-  disabledOpacity: number | null,
-): JSX.Element | null {
-  if (spec === undefined)
-    return null
-  const icon
-    = isIconSource(spec)
-      ? (
-          <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
-        )
-      : (
-          spec
-        )
-  return disabledOpacity === null
-    ? icon
-    : <View style={{ opacity: disabledOpacity }}>{icon}</View>
-}
 
 /** One menu entry: the pressable row, its ripple and its reveal motion. */
 export function FabMenuItemRow(props: {
@@ -74,6 +51,10 @@ export function FabMenuItemRow(props: {
   /** The flat state-layer composite for hover/focus over the opaque container. */
   const layered = (alpha: number): string => fabMenuLayer(colors(), alpha)
   const metrics = () => model.menuItem()
+  const disabledIconOpacity = () =>
+    disabled() && !isIconConstructor(item().icon)
+      ? FAB_MENU_DISABLED_CONTENT_OPACITY
+      : null
 
   // One retargeting motion per row (androidx's persistent
   // Animatable pattern): the effect stops the previous tree on
@@ -179,14 +160,16 @@ export function FabMenuItemRow(props: {
     >
       {/* The pressed ink, clipped by this row. */}
       {ripple.ink(inkLayer())}
-      {renderItemIcon(
-        item().icon,
-        metrics().iconSize,
-        colors().content,
-        disabled() && typeof item().icon !== 'string'
-          ? FAB_MENU_DISABLED_CONTENT_OPACITY
-          : null,
-      )}
+      <If
+        when={isIconConstructor(item().icon) || disabledIconOpacity() === null}
+        else={(
+          <View style={{ opacity: disabledIconOpacity() ?? undefined }}>
+            <RenderIconSlot slot={item().icon} size={metrics().iconSize} color={colors().content} />
+          </View>
+        )}
+      >
+        <RenderIconSlot slot={item().icon} size={metrics().iconSize} color={colors().content} />
+      </If>
       <Text
         style={[
           metrics().labelType,

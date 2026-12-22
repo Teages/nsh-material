@@ -13,7 +13,7 @@ import type { SnackbarColors, SnackbarInteraction } from './data'
 import type { SnackbarTokenContract } from './tokens'
 
 import { computed, signal, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -85,7 +85,7 @@ export function SnackbarDismissAction(props: {
       }}
     >
       {ripple.ink(props.colors().iconPressed)}
-      <Icon name="close" size={size} color={content().icon} />
+      <InternalGlyph name="close" size={size} color={content().icon} />
     </View>
   )
 }

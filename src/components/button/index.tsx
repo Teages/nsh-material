@@ -8,7 +8,7 @@
  * `icon-button-gesture` (pointer input), `action-theme`/`action-scope` (a host family's action rows
  * projected onto the text Button), `interaction` (the press/hover/focus state both buttons
  * share), `a11y` (the root accessibility state and the tooltip label), `toggle` (the toggle glyph
- * state), `icons`/`loading-slot` (the rendered slots) and `button`/`icon-button` (the two
+ * state), `loading-slot` (the spinner over the kept leading icon) and `button`/`icon-button` (the two
  * components, which bind the context and compose those layers). This file is the family's public
  * entry.
  *

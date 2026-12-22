@@ -1,5 +1,5 @@
 /**
- * FloatingToolbar — the icon contract (named + element), the overflow-capacity
+ * FloatingToolbar — the icon contract (constructor slots), the overflow-capacity
  * math, the measured overflow/scroll pill frames, the paired FAB's own press
  * channel, the caller slots and their overflow budget, and the scroll
  * behaviours. The prop combinations (the expansion cycle, press routing, the
@@ -38,11 +38,10 @@ import { tokenPath } from '../../../src/foundation/token/material-theme'
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
 
-test('icon contract: named + element icons render (Canvas) and presses land', async () => {
+test('icon contract: constructor icons render and presses land', async () => {
   const app = await open('../../fixtures/floating-toolbar.tsx', { clock: {} })
-  // Icon slots draw on Canvas (unreadable by spanStyle) — the contract
-  // check is that they render (named AND the caller-built element) and
-  // presses still land.
+  // Icon constructors mount through the slot — the contract check is that
+  // they render and presses still land.
   await app.press('id:ft-icon-night')
   await app.waitFor('text:View: night')
   await app.press('id:ft-icon-custom')

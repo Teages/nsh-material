@@ -9,32 +9,12 @@
  * - .agents/skills/material-implementation/source/androidx-material3/ButtonGroup.kt
  */
 
-import type { JSX } from 'nsh'
 import type { ButtonGroupModel } from './model'
-import type { ButtonGroupIcon, ButtonGroupOption } from './types'
+import type { ButtonGroupOption } from './types'
 import { Text, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { isIconConstructor, RenderIconSlot } from '../../foundation/icon-slot'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { typeStyleFrom } from '../../foundation/token/read'
-
-/** An icon slot: a name (sized + colored here) or the caller's element (untouched, but faded when disabled). */
-function renderIconSlot(
-  spec: ButtonGroupIcon | undefined,
-  size: number,
-  color: string,
-  disabled: boolean,
-  disabledOpacity: number,
-): JSX.Element | null {
-  if (spec === undefined)
-    return null
-  const icon
-    = isIconSource(spec)
-      ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
-      : spec
-  return disabled
-    ? <View style={{ opacity: disabledOpacity }}>{icon}</View>
-    : icon
-}
 
 /** A segment's content: the custom item, or the icon and label slots. */
 export function ButtonGroupSegmentContent(props: {
@@ -71,13 +51,19 @@ export function ButtonGroupSegmentContent(props: {
         )
       : (
           <>
-            {renderIconSlot(
-              option().icon,
-              m.s().iconSize,
-              colors().icon,
-              disabled(),
-              m.contentOpacity(),
-            )}
+            <If
+              when={isIconConstructor(option().icon) || !disabled()}
+              else={(
+                <View style={{
+                  opacity: m.contentOpacity(),
+                }}
+                >
+                  <RenderIconSlot slot={option().icon} size={m.s().iconSize} color={colors().icon} />
+                </View>
+              )}
+            >
+              <RenderIconSlot slot={option().icon} size={m.s().iconSize} color={colors().icon} />
+            </If>
             {option().label != null
               ? (
                   <Text style={[

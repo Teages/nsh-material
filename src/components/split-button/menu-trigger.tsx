@@ -16,7 +16,7 @@ import type { SplitButtonModel } from './model'
 import type { SplitButtonSize } from './types'
 
 import { createMotion, effect, signal, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget } from '../../foundation/style'
@@ -82,14 +82,6 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
         : focused() || hovered()
           ? m.hoveredInner()
           : m.restInner()
-  /** The toggle's slots, inside the clipped ink layer. */
-  const content = () => (
-    <>
-      <View style={chevron.style}>
-        <Icon name="expand-more" size={m.trailingIconSize()} color={m.contentColor()} />
-      </View>
-    </>
-  )
 
   return (
     <View
@@ -216,7 +208,9 @@ export function SplitButtonMenuTrigger(props: { model: SplitButtonModel }) {
       >
         {ripple.ink(m.pressedLayer())}
       </View>
-      {content()}
+      <View style={chevron.style}>
+        <InternalGlyph name="expand-more" size={m.trailingIconSize()} color={m.contentColor()} />
+      </View>
     </View>
   )
 }

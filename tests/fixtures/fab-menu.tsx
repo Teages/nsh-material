@@ -14,23 +14,60 @@ import type { FabMenuItem, FabSize, FabVariant } from '../../src/index'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { FabMenu } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 /** The menu entries. */
 const ITEMS: FabMenuItem[] = [
-  { id: 'post', label: 'New post', icon: 'edit' },
-  { id: 'story', label: 'New story', icon: 'camera' },
-  { id: 'live', label: 'Go live', icon: 'play' },
+  {
+    id: 'post',
+    label: 'New post',
+    icon: testIcon('edit'),
+  },
+  {
+    id: 'story',
+    label: 'New story',
+    icon: testIcon('camera'),
+  },
+  {
+    id: 'live',
+    label: 'Go live',
+    icon: testIcon('play'),
+  },
 ]
 
 /** The hub's maximum (6): the short-window scrolling row. */
 const SIX_ITEMS: FabMenuItem[] = [
-  { id: 'a', label: 'Document', icon: 'edit' },
-  { id: 'b', label: 'Email', icon: 'mail' },
-  { id: 'c', label: 'Chat', icon: 'more-horiz' },
-  { id: 'd', label: 'Folder', icon: 'star' },
-  { id: 'e', label: 'Photo', icon: 'image' },
-  { id: 'f', label: 'Video', icon: 'play' },
+  {
+    id: 'a',
+    label: 'Document',
+    icon: testIcon('edit'),
+  },
+  {
+    id: 'b',
+    label: 'Email',
+    icon: testIcon('mail'),
+  },
+  {
+    id: 'c',
+    label: 'Chat',
+    icon: testIcon('more-horiz'),
+  },
+  {
+    id: 'd',
+    label: 'Folder',
+    icon: testIcon('star'),
+  },
+  {
+    id: 'e',
+    label: 'Photo',
+    icon: testIcon('image'),
+  },
+  {
+    id: 'f',
+    label: 'Video',
+    icon: testIcon('play'),
+  },
 ]
 
 /**

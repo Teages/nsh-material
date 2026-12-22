@@ -9,47 +9,38 @@
  * and the subject fills it; the modal overlay is absolute inside the same box.
  */
 
-import type { NavigationDrawerEntry, NavigationDrawerItem } from 'nsh-material'
+import type { NavigationDrawerEntry } from 'nsh-material'
 
 import { signal, Text, View } from 'nsh'
 import { Badge, Button, NavigationDrawer, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, number, text } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
-
-/** The filled half of the icon pair the hub asks for on the selected destination. */
-function filledIcon(d: string): NavigationDrawerItem['activeIcon'] {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="${d}"/></svg>`
-}
-
-const FILLED_MAIL = filledIcon('M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5z')
-const FILLED_STAR = filledIcon('M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z')
-const FILLED_SEND = filledIcon('M12 4 10.59 5.41 16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z')
-const FILLED_DELETE = filledIcon('M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z')
 
 const STANDARD: NavigationDrawerEntry[] = [
   {
     id: 'inbox',
     label: 'Inbox',
-    icon: 'mail',
-    activeIcon: FILLED_MAIL,
+    icon: demoIcon('mail'),
+    activeIcon: demoIcon('mail'),
   },
   {
     id: 'starred',
     label: 'Starred',
-    icon: 'star',
-    activeIcon: FILLED_STAR,
+    icon: demoIcon('star'),
+    activeIcon: demoIcon('star'),
   },
   {
     id: 'sent',
     label: 'Sent',
-    icon: 'arrow-forward',
-    activeIcon: FILLED_SEND,
+    icon: demoIcon('arrow-forward'),
+    activeIcon: demoIcon('arrow-forward'),
   },
   {
     id: 'trash',
     label: 'Trash',
-    icon: 'delete',
-    activeIcon: FILLED_DELETE,
+    icon: demoIcon('delete'),
+    activeIcon: demoIcon('delete'),
   },
 ]
 
@@ -57,23 +48,27 @@ const SECTIONS: NavigationDrawerEntry[] = [
   {
     id: 'inbox',
     label: 'Inbox',
-    icon: 'mail',
-    activeIcon: FILLED_MAIL,
+    icon: demoIcon('mail'),
+    activeIcon: demoIcon('mail'),
   },
   {
     id: 'starred',
     label: 'Starred',
-    icon: 'star',
-    activeIcon: FILLED_STAR,
+    icon: demoIcon('star'),
+    activeIcon: demoIcon('star'),
   },
   { kind: 'divider' },
   { kind: 'sectionLabel', label: 'Labels' },
-  { id: 'drafts', label: 'Drafts', icon: 'edit' },
+  {
+    id: 'drafts',
+    label: 'Drafts',
+    icon: demoIcon('edit'),
+  },
   {
     id: 'trash',
     label: 'Trash',
-    icon: 'delete',
-    activeIcon: FILLED_DELETE,
+    icon: demoIcon('delete'),
+    activeIcon: demoIcon('delete'),
   },
 ]
 
@@ -83,27 +78,27 @@ function badges(): NavigationDrawerEntry[] {
     {
       id: 'inbox',
       label: 'Inbox',
-      icon: 'mail',
-      activeIcon: FILLED_MAIL,
+      icon: demoIcon('mail'),
+      activeIcon: demoIcon('mail'),
       badge: <Badge count={12} />,
       badgeLabel: '12 unread',
     },
     {
       id: 'starred',
       label: 'Starred',
-      icon: 'star',
-      activeIcon: FILLED_STAR,
+      icon: demoIcon('star'),
+      activeIcon: demoIcon('star'),
     },
     {
       id: 'sent',
       label: 'Sent',
-      icon: 'arrow-forward',
-      activeIcon: FILLED_SEND,
+      icon: demoIcon('arrow-forward'),
+      activeIcon: demoIcon('arrow-forward'),
     },
     {
       id: 'trash',
       label: 'Trash',
-      icon: 'delete',
+      icon: demoIcon('delete'),
       disabled: true,
     },
   ]

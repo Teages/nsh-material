@@ -1,6 +1,6 @@
 /**
- * The search bar's leading slot: the search glyph (or the caller's icon) centred on the contained
- * layout's action target, or on the icon's own box in the divided style.
+ * The search bar's leading slot: the house search glyph (or the caller's icon slot) centred on the
+ * contained layout's action target, or on the icon's own box in the divided style.
  *
  * References:
  * - .agents/skills/material-design/references/components/search/{specs,guidelines}.md
@@ -10,7 +10,8 @@
 import type { SearchBarModel } from './model'
 
 import { View } from 'nsh'
-import { renderIconSlot } from './icon-slot'
+import { RenderIconSlot } from '../../foundation/icon-slot'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 
 export function SearchBarLeading(props: { model: SearchBarModel }) {
   const m = props.model
@@ -27,11 +28,13 @@ export function SearchBarLeading(props: { model: SearchBarModel }) {
           justifyContent: 'center',
         }}
       >
-        {renderIconSlot(
-          m.leading(),
-          m.iconSize(),
-          m.leadingIconColor(),
-        )}
+        {/* A slot the caller gave goes through the icon contract; without one, the house glyph. */}
+        <If
+          when={m.leading() !== undefined}
+          else={<InternalGlyph name="search" size={m.iconSize()} color={m.leadingIconColor()} />}
+        >
+          <RenderIconSlot slot={m.leading()} size={m.iconSize()} color={m.leadingIconColor()} />
+        </If>
       </View>
     </If>
   )

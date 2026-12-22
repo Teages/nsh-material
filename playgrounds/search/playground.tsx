@@ -7,11 +7,10 @@
  */
 
 import type { ViewRef } from 'nsh'
-import type { IconSource } from 'nsh-material'
-
 import { signal, View } from 'nsh'
 import { Button, List, ListItem, SearchBar, SearchView } from 'nsh-material'
 import { choice, definePlayground, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const PLANETS = [
@@ -33,21 +32,30 @@ const RESULT_ITEMS: Record<string, readonly { id: string, label: string }[]> = {
   units: UNITS,
 }
 
-const ICONS: Record<string, IconSource | null> = {
+const ICONS = {
   none: null,
-  star: 'star',
-  favorite: 'favorite',
-}
+  star: demoIcon('star'),
+  favorite: demoIcon('favorite'),
+} as const
 
 /** The trailing actions the `trailingActions` knob composes (the hub's two-icon maximum). */
-const TRAILING_ACTIONS: Record<string, readonly { icon: IconSource, accessibilityLabel: string }[]> = {
+const TRAILING_ACTIONS: Record<string, readonly { icon: ReturnType<typeof demoIcon>, accessibilityLabel: string }[]> = {
   none: [],
   voice: [
-    { icon: 'bell', accessibilityLabel: 'Voice search' },
+    {
+      icon: demoIcon('bell'),
+      accessibilityLabel: 'Voice search',
+    },
   ],
   two: [
-    { icon: 'bell', accessibilityLabel: 'Voice search' },
-    { icon: 'more-vert', accessibilityLabel: 'More search options' },
+    {
+      icon: demoIcon('bell'),
+      accessibilityLabel: 'Voice search',
+    },
+    {
+      icon: demoIcon('more-vert'),
+      accessibilityLabel: 'More search options',
+    },
   ],
 }
 

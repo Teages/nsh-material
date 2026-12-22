@@ -56,7 +56,6 @@ import {
   darkSys,
   Dialog,
   Fab,
-  Icon,
   IconButton,
   lightSys,
   LinearProgress,
@@ -77,6 +76,8 @@ import {
   useMaterialTheme,
   withAlpha,
 } from 'nsh-material'
+
+import { TodoIcon, todoIcon } from './icons'
 
 /* ═══════════════════════════════════════════════════════════════════════
  * Data
@@ -197,13 +198,21 @@ function DemoApp() {
     {
       id: 'today',
       label: 'Today',
-      icon: 'home',
+      icon: todoIcon('home'),
       badge: remaining() > 0
         ? <Badge count={remaining()} />
         : undefined,
     },
-    { id: 'insights', label: 'Insights', icon: 'star' },
-    { id: 'settings', label: 'Settings', icon: 'settings' },
+    {
+      id: 'insights',
+      label: 'Insights',
+      icon: todoIcon('star'),
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      icon: todoIcon('settings'),
+    },
   ])
 
   /** The suite's own expanded-rail decision, read here for the FAB placement. */
@@ -335,7 +344,7 @@ function DemoApp() {
               >
                 <Fab
                   size="small"
-                  icon="add"
+                  icon={todoIcon('add')}
                   accessibilityLabel="Add task"
                   label="Add task"
                   onPress={openAddDialog}
@@ -359,7 +368,7 @@ function DemoApp() {
                 size="small"
                 actions={[
                   <IconButton
-                    icon="more-horiz"
+                    icon={todoIcon('more-horiz')}
                     accessibilityLabel="More actions"
                     onPress={() => notify('The action overflow would open here')}
                   />,
@@ -437,7 +446,7 @@ function DemoApp() {
           <If when={cornerFab()}>
             <Fab
               size="small"
-              icon="add"
+              icon={todoIcon('add')}
               label="Add task"
               accessibilityLabel="Add task"
               onPress={openAddDialog}
@@ -542,7 +551,7 @@ function TodayPage(props: {
                 {props.total()}
               </Text>
             </View>
-            <Icon name="check-circle" size={32} color={md.sys.color.primary()} />
+            <TodoIcon name="check-circle" size={32} color={md.sys.color.primary()} />
           </View>
           <LinearProgress value={props.ratio()} shape="wavy" accessibilityLabel="Daily progress" />
           <Text style={{
@@ -582,7 +591,7 @@ function TodayPage(props: {
         >
           <If when={props.tasks().length === 0}>
             <View class="flex-col items-center gap-2 py-8">
-              <Icon
+              <TodoIcon
                 name={props.total() === 0
                   ? 'add'
                   : 'search'}
@@ -649,7 +658,7 @@ function TaskRow(props: {
         {props.task.title}
       </Text>
       <IconButton
-        icon="close"
+        icon={todoIcon('close')}
         accessibilityLabel={`Remove ${props.task.title}`}
         onPress={() => props.onRemove(props.task.id)}
         testID={`task-remove-${props.task.id}`}
@@ -790,7 +799,7 @@ function InsightsPage(props: {
       </Card>
 
       <Card variant="filled" class="flex-row items-start gap-3">
-        <Icon name="info" size={24} color={md.sys.color.primary()} />
+        <TodoIcon name="info" size={24} color={md.sys.color.primary()} />
         <Text
           class="flex-1"
           style={{
@@ -882,7 +891,7 @@ function SettingsPage(props: {
         <ListItem
           headline="Reminders"
           supporting="A nudge before the day ends"
-          leading="bell"
+          leading={todoIcon('bell')}
           trailing={(
             <Switch
               checked={props.reminders()}
@@ -896,7 +905,7 @@ function SettingsPage(props: {
         <ListItem
           headline="Compact rows"
           supporting="Fit more tasks on screen"
-          leading="menu"
+          leading={todoIcon('menu')}
           trailing={(
             <Switch
               checked={props.dense()}
@@ -950,7 +959,7 @@ function SettingsPage(props: {
 
       <Button
         variant="outlined"
-        icon="refresh"
+        icon={todoIcon('refresh')}
         label="Reset demo data"
         fullWidth
         onPress={props.onReset}

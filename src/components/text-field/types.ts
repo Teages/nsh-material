@@ -10,9 +10,9 @@
  * - .agents/skills/material-implementation/source/androidx-material3/internal/TextFieldImpl.kt
  */
 
-import type { InputRef, JSX } from 'nsh'
+import type { InputRef } from 'nsh'
 import type { InputProps } from 'nsh/base'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
 export type TextFieldVariant = 'filled' | 'outlined'
 
@@ -29,8 +29,8 @@ export type TextFieldDensity = 'default' | 'dense'
 /** A field's position in a joined group: first rounds its left corners, last its right, middle none. */
 export type ConnectedEdge = 'start' | 'middle' | 'end'
 
-/** An icon slot: a name from ./icon (sized and coloured by the field) or a caller element. */
-export type FieldIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the field mounts with its reactive size, colour and weight hint. */
+export type FieldIcon = IconSlot
 
 /**
  * The state a field resolves through: `disabled` wins over `error`; enabled fields follow focus
@@ -64,11 +64,11 @@ export interface TextFieldProps {
   onChange?: (e: { value: string }) => void
   /** Hint on the input line once the label floats, while the value is still empty. */
   placeholder?: string
-  /** Leading icon: a name from ./icon (coloured per state) or a caller element. */
+  /** Leading icon: a constructor (sized and coloured per state) or a caller element. */
   leadingIcon?: FieldIcon
   /**
-   * Trailing icon: a name from ./icon or a caller element. An interactive one needs its own press
-   * host with a function label ("Show password").
+   * Trailing icon: a constructor (sized and coloured per state) or a caller element. An interactive
+   * one needs its own press host with a function label ("Show password").
    */
   trailingIcon?: FieldIcon
   /** Static text before the input (e.g. a currency symbol). */

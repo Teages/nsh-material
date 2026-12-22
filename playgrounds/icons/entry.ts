@@ -1,6 +1,7 @@
 /**
- * Icons (`icons`) — the registry entry: what the catalog lists, the knob view's
- * knobs and its examples. Pure data: the docs read it too.
+ * Icons (`icons`) — the registry entry: what the catalog lists. The page is a
+ * docs-only integration guide: the library ships no public icon set, so every
+ * icon slot takes the caller's `IconSlot`.
  */
 
 import type { Entry } from '../registry/model'
@@ -10,32 +11,8 @@ export const entry = {
   section: 'styles',
   group: 'Icons',
   title: 'Icons',
-  description: 'Icons are small symbols that identify actions, categories and states at a glance.',
+  description: 'Icons are supplied by the caller through each component\'s IconSlot; the library ships no public icon set.',
   spec: 'styles/icons/overview',
-  knobs: ['name', 'size', 'strokeWidth'],
-  examples: [
-    {
-      id: 'icon-set',
-      title: 'Icon set',
-      description: 'Every icon the library draws, at the default size.',
-      source: 'catalog',
-      knob: 'name',
-    },
-    {
-      id: 'sizes',
-      title: 'Sizes',
-      description: '20, 24, 40 and 48 dp.',
-      source: 'spec',
-      knob: 'size',
-      values: [20, 24, 40, 48],
-    },
-    {
-      id: 'stroke-width',
-      title: 'Stroke width',
-      description: 'The 1, 2 and 3 unit weights on the 24-unit grid.',
-      source: 'catalog',
-      knob: 'strokeWidth',
-      values: [1, 2, 3],
-    },
-  ],
+  docsOnly: true,
+  examples: [],
 } satisfies Entry

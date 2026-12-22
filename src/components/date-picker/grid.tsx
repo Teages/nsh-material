@@ -13,7 +13,7 @@ import type { PickerGridProps } from './types'
 
 import { Scroll, Text, View } from 'nsh'
 import { MONTH_NAMES } from '../../foundation/calendar'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { MENU_LIST_ITEM_HEIGHT } from './data'
@@ -83,7 +83,7 @@ export function PickerGrid(props: PickerGridProps) {
       {selected
         ? (
             <View style={{ pointerEvents: 'none' }}>
-              <Icon name="check" size={18} color={md.sys.color.primary()} />
+              <InternalGlyph name="check" size={18} color={md.sys.color.primary()} />
             </View>
           )
         : null}

@@ -16,19 +16,27 @@ import type { NavigationRailItem } from '../../src/index'
 
 import { keymap, mount, Scroll, signal, Text, View } from 'nsh'
 import { Badge, badgeAnnouncement, Fab, NavigationRail } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 const ITEMS: NavigationRailItem[] = [
-  // activeIcon exercises the filled/outlined pair fallback (no filled
-  // variants exist in the procedural stroke set — check-circle stands in).
-  { id: 'inbox', label: 'Inbox', icon: 'mail' },
+  // activeIcon supplies the selected destination's own slot.
+  {
+    id: 'inbox',
+    label: 'Inbox',
+    icon: testIcon('mail'),
+  },
   {
     id: 'starred',
     label: 'Starred',
-    icon: 'star',
-    activeIcon: 'check-circle',
+    icon: testIcon('star'),
+    activeIcon: testIcon('check-circle'),
   },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: testIcon('settings'),
+  },
 ]
 const IDS = ITEMS.map(i => i.id)
 
@@ -38,9 +46,13 @@ const A11Y_ITEMS: NavigationRailItem[] = [
     id: 'recent',
     label: 'Recent',
     accessibilityLabel: 'Recent images',
-    icon: 'image',
+    icon: testIcon('image'),
   },
-  { id: 'archived', label: 'Archived', icon: 'settings' },
+  {
+    id: 'archived',
+    label: 'Archived',
+    icon: testIcon('settings'),
+  },
 ]
 
 function Caption(props: { children: string }) {
@@ -107,21 +119,21 @@ function NavigationRailDemoApp() {
     {
       id: 'inbox',
       label: 'Inbox',
-      icon: 'mail',
+      icon: testIcon('mail'),
       badge: <Badge count={7} pin />,
       badgeLabel: badgeAnnouncement({ count: 7 }),
     },
     {
       id: 'starred',
       label: 'Starred',
-      icon: 'star',
+      icon: testIcon('star'),
       badge: <Badge dot pin />,
       badgeLabel: badgeAnnouncement({ dot: true }),
     },
     {
       id: 'settings',
       label: 'Settings',
-      icon: 'settings',
+      icon: testIcon('settings'),
       badge: <Badge count={0} pin />,
       badgeLabel: badgeAnnouncement({ count: 0 }),
     },
@@ -168,7 +180,7 @@ function NavigationRailDemoApp() {
             header={(
               <Fab
                 size="regular"
-                icon="add"
+                icon={testIcon('add')}
                 accessibilityLabel="Compose"
                 testID="r2-fab"
                 onPress={() => fabCount.update(n => n + 1)}
@@ -182,7 +194,7 @@ function NavigationRailDemoApp() {
             </Text>
             <Fab
               size="regular"
-              icon="add"
+              icon={testIcon('add')}
               accessibilityLabel="Outside rail"
               testID="r2-outside-fab"
             />
@@ -330,14 +342,22 @@ function NavigationRailDemoApp() {
           </View>
           <NavigationRail
             items={[
-              { id: 'inbox', label: 'Inbox', icon: 'mail' },
+              {
+                id: 'inbox',
+                label: 'Inbox',
+                icon: testIcon('mail'),
+              },
               {
                 id: 'archived',
                 label: 'Archived',
-                icon: 'settings',
+                icon: testIcon('settings'),
                 disabled: true,
               },
-              { id: 'settings', label: 'Settings', icon: 'settings' },
+              {
+                id: 'settings',
+                label: 'Settings',
+                icon: testIcon('settings'),
+              },
             ]}
             value="inbox"
             onChange={id => disabledPicked.set(id)}
@@ -464,7 +484,7 @@ function NavigationRailDemoApp() {
             open={bothOpen()}
             onDismiss={() => bothOpen.set(false)}
             menu={{
-              expandedIcon: 'expand-less',
+              expandedIcon: testIcon('expand-less'),
               onClick: () => bothMenuPresses.update(n => n + 1),
             }}
             header={(

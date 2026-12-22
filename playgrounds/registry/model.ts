@@ -4,8 +4,6 @@
  * playground, never here.
  */
 
-import type { IconName } from 'nsh-material'
-
 /** The three top-level destinations, in display order. */
 export type SectionId = 'foundations' | 'styles' | 'components'
 
@@ -82,5 +80,5 @@ export interface CatalogGroup {
 export interface CatalogSection {
   id: SectionId
   title: string
-  icon: IconName
+  icon: string
 }

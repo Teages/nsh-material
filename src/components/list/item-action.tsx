@@ -15,11 +15,11 @@ import type { ListTokenContract } from './tokens'
 import type { ListItemAction } from './types'
 
 import { signal, View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { listFocusIndicator } from './colors'
 import { MIN_TOUCH_TARGET } from './constants'
-import { renderSlot } from './slot'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
 
 /** One supplementary trailing action of a multi-action row: its own press host, ripple and name. */
@@ -103,7 +103,7 @@ export function ListItemActionButton(props: {
         color: props.color,
         opacity: props.pressedOpacity,
       })}
-      {renderSlot(props.action.content, props.color, props.size)}
+      <RenderIconSlot slot={props.action.content} size={props.size} color={props.color} />
     </View>
   )
 }

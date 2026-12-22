@@ -12,37 +12,16 @@
  */
 
 import type { NavigationRailItemModel } from './item-model'
-import type { NavigationRailIcon } from './types'
 
 import { Text, View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { NavigationRailBadge } from './badge'
-import { navigationRailIconSlot } from './icons'
 import { NavigationRailIndicator } from './indicator'
 import { navigationRailVerticalPillBox } from './layout'
 
 /** The vertical item set's face: the icon's pill over the label. */
 export function NavigationRailItemVertical(props: { model: NavigationRailItemModel }) {
   const m = props.model
-  /** The collapsed badge anchor: the icon's top-trailing corner. */
-  const iconWithBadge = (source: NavigationRailIcon, size: number, color: string) => {
-    const icon = navigationRailIconSlot(source, size, color)
-    if (m.badge() === undefined)
-      return icon
-    return (
-      <View
-        style={{
-          position: 'relative',
-          width: size,
-          height: size,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {icon}
-        <NavigationRailBadge badge={m.badge()} />
-      </View>
-    )
-  }
 
   return (
     <>
@@ -58,7 +37,24 @@ export function NavigationRailItemVertical(props: { model: NavigationRailItemMod
         })}
       >
         <NavigationRailIndicator model={m} />
-        {iconWithBadge(m.icon(), m.iconSize(), m.colors().icon)}
+        {/* The collapsed badge anchors to the icon's top-trailing corner, in a box of the icon's size. */}
+        <If when={m.badge() !== undefined}>
+          <View
+            style={{
+              position: 'relative',
+              width: m.iconSize(),
+              height: m.iconSize(),
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <RenderIconSlot slot={m.icon()} size={m.iconSize()} color={m.colors().icon} />
+            <NavigationRailBadge badge={m.badge()} />
+          </View>
+        </If>
+        <If when={m.badge() === undefined}>
+          <RenderIconSlot slot={m.icon()} size={m.iconSize()} color={m.colors().icon} />
+        </If>
       </View>
       {/* Label under the pill; `alwaysShowLabel: false` fades the
           unselected ones in place (androidx re-centers them). */}

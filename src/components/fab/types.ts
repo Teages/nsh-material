@@ -10,14 +10,13 @@
  * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButton.kt
  */
 
-import type { JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { FabSizeToken, FabVariantToken } from './tokens-contracts'
 
 export type FabVariant = FabVariantToken
 export type FabSize = FabSizeToken
-/** An icon slot: a name from ./icon (sized and colored here) or a caller element. */
-export type FabIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the FAB mounts with its reactive size and colour. */
+export type FabIcon = IconSlot
 
 export interface FabProps {
   /**
@@ -33,7 +32,7 @@ export interface FabProps {
    * "extended" is the deprecated 56dp labeled alias.
    */
   size?: FabSize
-  /** The icon: a name (sized and colored here) or an element. Optional on a labeled form. */
+  /** The icon: a constructor (sized and coloured here) or an element. Optional on a labeled form. */
   icon?: FabIcon
   /** Label text; its presence renders the extended (labeled) form. */
   label?: string
@@ -66,7 +65,7 @@ export interface AnimatedFabProps {
    * default spatial spring.
    */
   shape?: AnimatedFabShape
-  /** The icon: a name (sized and colored per the regular form's tokens) or an element. */
+  /** The icon: a constructor (sized and coloured per the regular form's tokens) or an element. */
   icon: FabIcon
   /** What screen readers read (the canvas draws no text). */
   accessibilityLabel?: string

@@ -15,6 +15,7 @@ import type { RangeDialogSurfaceProps } from './dialog-model'
 import type { DateRangePickerTokenContract } from './tokens'
 
 import { View } from 'nsh'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { createCentredModalTransition } from '../../foundation/modal-transition'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -50,6 +51,12 @@ export function RangeDialogSurface(props: RangeDialogSurfaceProps) {
   const draft = createRangeDraftModel(props, props.draft)
 
   const headline = () => props.headline ?? 'Select date range'
+  const modeIcon = (
+    <InternalGlyph name={draft.mode() === 'input'
+      ? 'event'
+      : 'edit'}
+    />
+  )
 
   return (
     <View
@@ -128,9 +135,7 @@ export function RangeDialogSurface(props: RangeDialogSurfaceProps) {
           </View>
           <IconButton
             variant="standard"
-            icon={draft.mode() === 'input'
-              ? 'event'
-              : 'edit'}
+            icon={modeIcon}
             accessibilityLabel={draft.mode() === 'input'
               ? 'Switch to calendar'
               : 'Switch to date input'}

@@ -8,12 +8,12 @@
  * - .agents/skills/material-implementation/source/androidx-material3/Scrim.kt
  */
 
-import type { JSX, ViewRef } from 'nsh'
+import type { ViewRef } from 'nsh'
 import type { SideSheetFocusNodes, SideSheetModel } from './model'
-import type { SideSheetIcon } from './types'
 
 import { Keyboard, Text, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { IconButton } from '../button'
 import {
   ICON_SIZE,
@@ -22,12 +22,6 @@ import {
   sideSheetHeadlineBox,
   sideSheetIconSlotBox,
 } from './layout'
-
-function renderIconSlot(spec: SideSheetIcon, size: number, color: string): JSX.Element {
-  return isIconSource(spec)
-    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
-    : spec
-}
 
 /** The header: the leading slot, the title-large headline and the close. */
 export function SideSheetHeader(props: {
@@ -38,6 +32,20 @@ export function SideSheetHeader(props: {
 }) {
   const { model, nodes } = props
   const { props: sheetProps, tokens } = model
+  const leadingIcon = (
+    <RenderIconSlot
+      slot={sheetProps.leadingIcon}
+      size={ICON_SIZE}
+      color={tokens.docked.headline.color() as string}
+    />
+  )
+  const closeIcon = (
+    <InternalGlyph
+      name="close"
+      size={ICON_SIZE}
+      color={tokens.docked.headline.color() as string}
+    />
+  )
   return (
     <>
       {/* The header must read props.leadingIcon INSIDE JSX: a body-level
@@ -58,7 +66,7 @@ export function SideSheetHeader(props: {
                     }}
                     variant="standard"
                     size="sm"
-                    icon={renderIconSlot(sheetProps.leadingIcon, ICON_SIZE, tokens.docked.headline.color() as string)}
+                    icon={leadingIcon}
                     accessibilityLabel={sheetProps.leadingIconLabel ?? 'Back'}
                     onPress={() => {
                       Keyboard.dismiss()
@@ -76,9 +84,13 @@ export function SideSheetHeader(props: {
                   >
                     {/* The hub publishes NO icon row: the recorded engineering
                     default (on-surface-variant) rides docked.headline.color so
-                    a caller override applies. The Icon paints through its
+                    a caller override applies. The glyph paints through its
                     Canvas (a static slot), hence the cast. */}
-                    {renderIconSlot(sheetProps.leadingIcon, ICON_SIZE, tokens.docked.headline.color() as string)}
+                    <RenderIconSlot
+                      slot={sheetProps.leadingIcon}
+                      size={ICON_SIZE}
+                      color={tokens.docked.headline.color() as string}
+                    />
                   </View>
                 )
             : null}
@@ -113,7 +125,7 @@ export function SideSheetHeader(props: {
             }}
             variant="standard"
             size="sm"
-            icon={<Icon name="close" size={ICON_SIZE} color={tokens.docked.headline.color() as string} />}
+            icon={closeIcon}
             accessibilityLabel="Close side sheet"
             onPress={() => {
               Keyboard.dismiss()

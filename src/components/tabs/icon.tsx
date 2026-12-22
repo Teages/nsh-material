@@ -11,47 +11,33 @@
  */
 
 import type { JSX } from 'nsh'
-import type { TabIcon, TabItem } from './types'
+import type { TabIcon } from './types'
 import { View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { BadgeSlot } from '../badge'
 import { iconFrameBox } from './layout'
 
-/** Renders an icon slot per the icon contract (name → sized + colored; element → untouched). */
-function renderIconSlot(
-  spec: TabIcon | undefined,
-  size: number,
-  color: string,
-): JSX.Element | null {
-  if (spec === undefined)
-    return null
-  return isIconSource(spec)
-    ? (
-        <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
-      )
-    : (
-        spec
-      )
-}
-
 /** The icon slot; stacked, a badge pins to the icon's top-trailing corner through BadgeSlot. */
-export function renderTabIcon(input: {
-  tab: TabItem
+export function TabIconSlot(props: {
+  icon: TabIcon | undefined
   leading: boolean
+  badge: JSX.Element | undefined
   size: number
   color: string
 }): JSX.Element | null {
-  const icon = renderIconSlot(input.tab.icon, input.size, input.color)
-  if (icon === null)
-    return null
-  if (input.leading)
-    return icon
-  if (input.tab.badge === undefined)
-    return icon
   return (
-    <View style={iconFrameBox(input.size)}>
-      {icon}
-      <BadgeSlot>{input.tab.badge}</BadgeSlot>
-    </View>
+    <If when={props.icon !== undefined}>
+      <If
+        when={props.leading || props.badge === undefined}
+        else={(
+          <View style={iconFrameBox(props.size)}>
+            <RenderIconSlot slot={props.icon} size={props.size} color={props.color} />
+            <BadgeSlot>{props.badge}</BadgeSlot>
+          </View>
+        )}
+      >
+        <RenderIconSlot slot={props.icon} size={props.size} color={props.color} />
+      </If>
+    </If>
   )
 }

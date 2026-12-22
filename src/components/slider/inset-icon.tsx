@@ -7,12 +7,11 @@
  * - .agents/skills/material-implementation/source/androidx-material3/Slider.kt
  */
 
-import type { JSX, ViewStyle } from 'nsh'
+import type { ViewStyle } from 'nsh'
 import type { SliderModel } from './model'
-import type { SliderIcon } from './types'
 
 import { View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { sliderInsetEdge, sliderInsetOnInactive } from './layout'
 
@@ -61,21 +60,16 @@ export function SliderInsetIcon(props: { model: SliderModel }) {
   })
   // NOTE: the inset icon has no hub color row — it sits on the active track, so it reads
   // on-primary from sys, and on-secondary-container once it moves onto the inactive segment.
-  const render = (icon: SliderIcon | undefined): JSX.Element | null => {
-    if (icon === undefined)
-      return null
-    const size = row().insetIconSize ?? 24
-    const color = onInactive()
-      ? md.sys.color.onSecondaryContainer()
-      : md.sys.color.onPrimary()
-    return isIconSource(icon)
-      ? <Icon name={iconName(icon)} icon={iconData(icon)} size={size} color={color} />
-      : icon
-  }
   return (
     <If when={!m.trackSlotted() && spec() !== undefined}>
       <View style={box()}>
-        {render(spec())}
+        <RenderIconSlot
+          slot={spec()}
+          size={row().insetIconSize ?? 24}
+          color={onInactive()
+            ? md.sys.color.onSecondaryContainer()
+            : md.sys.color.onPrimary()}
+        />
       </View>
     </If>
   )

@@ -12,13 +12,26 @@ import type { ViewRef } from 'nsh'
 
 import { effect, mount, Scroll, signal, Text, View } from 'nsh'
 import { SplitButton } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 /** The attached menu's entries. */
 const ITEMS = [
-  { id: 'draft', label: 'Save as draft', icon: 'edit' as const },
-  { id: 'offline', label: 'Save offline', icon: 'download' as const },
-  { id: 'scheduled', label: 'Schedule save', icon: 'event' as const },
+  {
+    id: 'draft',
+    label: 'Save as draft',
+    icon: testIcon('edit'),
+  },
+  {
+    id: 'offline',
+    label: 'Save offline',
+    icon: testIcon('download'),
+  },
+  {
+    id: 'scheduled',
+    label: 'Schedule save',
+    icon: testIcon('event'),
+  },
 ]
 
 /**
@@ -76,7 +89,7 @@ function SplitButtonDemoApp() {
             the caller's `actionAccessibilityLabel` keeps it named (hub
             anatomy: the leading button is "icon, label text, or both"). */}
         <SplitButton
-          icon="edit"
+          icon={testIcon('edit')}
           actionAccessibilityLabel="Save document"
           menuAccessibilityLabel="More save options"
           items={ITEMS}

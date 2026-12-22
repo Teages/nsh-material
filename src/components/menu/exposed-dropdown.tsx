@@ -14,6 +14,8 @@
  * built-in `options` rows and custom `children` compose on the same anchored panel.
  */
 
+import type { JSX } from 'nsh'
+import type { IconProps } from '../../foundation/icon-slot'
 import type { TextFieldAppearance, TextFieldVariant } from '../text-field'
 import type {
   ExposedDropdownMenuScope,
@@ -22,9 +24,15 @@ import type {
 } from './types'
 
 import { View } from 'nsh'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { TextField } from '../text-field'
 import { FieldMenuBox, renderFieldSlot } from './field-menu-box'
 import { MenuItem } from './item'
+
+/** The trailing dropdown glyph: the house expand-more, as an icon constructor. */
+function EXPAND_MORE_ICON(p: IconProps): JSX.Element {
+  return <InternalGlyph name="expand-more" size={p.size} color={p.color} />
+}
 
 /** The option-field knobs: the field variant and the baseline/Expressive appearance. */
 export interface ExposedDropdownTokensProps {
@@ -86,7 +94,7 @@ export function ExposedDropdown(props: ExposedDropdownWithTokensProps) {
             appearance={appearance()}
             readOnly
             disabled={props.disabled}
-            trailingIcon="expand-more"
+            trailingIcon={EXPAND_MORE_ICON}
             onFocusChange={(focused) => {
               if (focused)
                 box.openMenu()

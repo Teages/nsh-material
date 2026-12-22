@@ -11,6 +11,7 @@ import type { SliderState } from 'nsh-material'
 import { signal, View } from 'nsh'
 import { Slider, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, number, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const INSET_ICONS = [
@@ -155,7 +156,7 @@ export const playground = definePlayground(entry, {
           stops={props.stops}
           insetIcon={props.insetIcon === 'none'
             ? undefined
-            : props.insetIcon}
+            : demoIcon(props.insetIcon)}
           centered={props.centered}
           orientation={props.orientation}
           topToBottom={props.topToBottom}

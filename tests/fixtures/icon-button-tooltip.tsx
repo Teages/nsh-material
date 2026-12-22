@@ -13,6 +13,7 @@
 
 import { mount, signal, Text, View } from 'nsh'
 import { IconButton } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function TooltipIconButtonApp() {
@@ -22,7 +23,7 @@ function TooltipIconButtonApp() {
       {/* Explicit name wins over the tooltip text. */}
       <IconButton
         variant="standard"
-        icon="settings"
+        icon={testIcon('settings')}
         accessibilityLabel="Archive"
         tooltip="Archive item"
         testID="ib-tip"
@@ -31,7 +32,7 @@ function TooltipIconButtonApp() {
       {/* No explicit label: the tooltip text is the accessible name. */}
       <IconButton
         variant="standard"
-        icon="delete"
+        icon={testIcon('delete')}
         tooltip="Delete item"
         testID="ib-tip-fallback"
         onPress={() => presses.update(n => n + 1)}
@@ -39,7 +40,7 @@ function TooltipIconButtonApp() {
       {/* `tooltip={false}`: no tooltip on any channel; the explicit label still names it. */}
       <IconButton
         variant="standard"
-        icon="lock"
+        icon={testIcon('lock')}
         accessibilityLabel="Lock"
         tooltip={false}
         testID="ib-silent"

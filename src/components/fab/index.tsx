@@ -7,7 +7,7 @@
  * (resolvers over the token tree), `layout` (pure value and placement math),
  * `motion`/`shapes` (the springs and the morph endpoints), `interaction` (the press/hover/focus
  * state both FABs share), `gesture` (pointer input), `model`/`animated-fab-model` (the signals and
- * the reads they combine with), `icon-slot`/`contents`/`tooltip`/`control`/`animated-fab-canvas`
+ * the reads they combine with), `contents`/`tooltip`/`control`/`animated-fab-canvas`
  * (the rendered layers) and `fab`/`animated-fab` (the two components, which bind the context and
  * compose those layers). This file is the family's public entry.
  *

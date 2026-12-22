@@ -11,7 +11,6 @@
  */
 
 import type { JSX, Signal, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
 import type { TopAppBarActionItem } from './types'
 
 import { View } from 'nsh'
@@ -67,8 +66,8 @@ export function OverflowActions(props: {
                 ? action.badgeLabel
                 : undefined}
               icon={isActionDescriptor(action)
-                ? action.icon as IconSource | JSX.Element
-                : action as IconSource | JSX.Element}
+                ? action.icon
+                : action}
               onPress={() => {
                 props.overflowOpen.set(false)
                 // A descriptor carries its own handler (the app bar owns its

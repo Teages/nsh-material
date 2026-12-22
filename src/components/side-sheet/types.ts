@@ -9,10 +9,10 @@
  */
 
 import type { Bounds, JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
-/** An icon slot: a name (sized/colored by the sheet) or a caller element. */
-export type SideSheetIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the sheet mounts with its reactive size and colour. */
+export type SideSheetIcon = IconSlot
 
 /** A bottom action button, rendered as a text button. */
 export interface SideSheetAction {

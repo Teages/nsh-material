@@ -8,6 +8,7 @@
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Button } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 /**
@@ -50,7 +51,7 @@ function ButtonDemoApp() {
         {/* Toggle icon slot: the selected state paints the caller's asset. */}
         <Button
           label="Save"
-          icon="favorite"
+          icon={testIcon('favorite')}
           selected={selected()}
           selectedIcon={<Text testID="b-selected-icon">filled</Text>}
           testID="b-toggle-icon"

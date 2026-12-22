@@ -9,19 +9,17 @@
  *   OutlinedSegmentedButtonTokens.kt
  */
 
-import type { JSX } from 'nsh'
+import type { IconSlot } from '../../foundation/icon-slot'
 
-import type { IconSource } from '../../foundation/icon'
-
-/** An icon slot: a name (sized + colored here) or a caller element (caller owns both). */
-export type SegmentedButtonIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the segment mounts with its reactive size and colour. */
+export type SegmentedButtonIcon = IconSlot
 
 export interface SegmentedButtonOption {
   id: string
   label?: string
   /** What screen readers read for this segment (defaults to `label`); an ICON-ONLY segment needs one. */
   accessibilityLabel?: string
-  /** Leading icon: a name (colored per state) or an element (caller owns its color); replaced by the check while selected. */
+  /** Leading icon: a constructor (coloured per state) or an element (caller owns its colour); replaced by the check while selected. */
   icon?: SegmentedButtonIcon
   /** This segment ignores presses and shows the disabled tokens. */
   disabled?: boolean

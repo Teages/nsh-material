@@ -7,8 +7,9 @@
  */
 
 import { Text, View } from 'nsh'
-import { Button, Card, Icon, typeStyleFrom, useMaterialTheme } from 'nsh-material'
+import { Button, Card, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, toggle } from '../kit'
+import { DemoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const CONTENT = ['text', 'media', 'actions'] as const
@@ -45,7 +46,7 @@ export const playground = definePlayground(entry, {
                 backgroundColor: md.sys.color.primaryContainer(),
               }}
             >
-              <Icon name="star" size={40} color={md.sys.color.onPrimaryContainer()} />
+              <DemoIcon name="star" size={40} color={md.sys.color.onPrimaryContainer()} />
             </View>
           </If>
           <Text style={{

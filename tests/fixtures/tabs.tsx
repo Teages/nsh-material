@@ -12,6 +12,7 @@
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Badge, badgeAnnouncement, Tabs } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function DemoApp() {
@@ -34,9 +35,21 @@ function DemoApp() {
             real label spans ride this row. */}
           <Tabs
             items={[
-              { id: 'home', label: 'Home', icon: 'home' },
-              { id: 'favorites', label: 'Favorites', icon: 'favorite' },
-              { id: 'profile', label: 'Profile', icon: 'person' },
+              {
+                id: 'home',
+                label: 'Home',
+                icon: testIcon('home'),
+              },
+              {
+                id: 'favorites',
+                label: 'Favorites',
+                icon: testIcon('favorite'),
+              },
+              {
+                id: 'profile',
+                label: 'Profile',
+                icon: testIcon('person'),
+              },
             ]}
             value={iconRow()}
             onChange={id => iconRow.set(id)}
@@ -54,14 +67,14 @@ function DemoApp() {
               {
                 id: 'mail',
                 label: 'Mail',
-                icon: 'mail',
+                icon: testIcon('mail'),
                 badge: <Badge count={3} pin />,
                 badgeLabel: badgeAnnouncement({ count: 3 }),
               },
               {
                 id: 'alerts',
                 label: 'Alerts',
-                icon: 'bell',
+                icon: testIcon('bell'),
                 badge: <Badge dot pin />,
                 badgeLabel: badgeAnnouncement({ dot: true }),
               },

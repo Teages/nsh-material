@@ -14,36 +14,13 @@
 import type { ChipModel } from './model'
 
 import { Text, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { hasCheckContract } from './data'
 import { ChipDeleteGlyph } from './delete-glyph'
 
 export function ChipContent(props: { model: ChipModel }) {
   const m = props.model
-
-  // A name is sized and coloured by the variant; a caller element is rendered untouched.
-  const trailElement = () =>
-    isIconSource(m.props.trailingIcon)
-      ? (
-          <Icon
-            name={iconName(m.props.trailingIcon)}
-            icon={iconData(m.props.trailingIcon)}
-            size={m.iconSize()}
-            color={m.colors().trailingIcon}
-          />
-        )
-      : (
-          m.props.trailingIcon
-        )
-
-  const leadElement = () =>
-    isIconSource(m.props.icon)
-      ? (
-          <Icon name={iconName(m.props.icon)} icon={iconData(m.props.icon)} size={m.iconSize()} color={m.colors().leadingIcon} />
-        )
-      : (
-          m.props.icon
-        )
 
   return (
     <>
@@ -87,7 +64,9 @@ export function ChipContent(props: { model: ChipModel }) {
                   justifyContent: 'center',
                 }}
               >
-                <If when={!(hasCheckContract(m.variant()) && m.selected())}>{leadElement()}</If>
+                <If when={!(hasCheckContract(m.variant()) && m.selected())}>
+                  <RenderIconSlot slot={m.props.icon} size={m.iconSize()} color={m.colors().leadingIcon} />
+                </If>
                 <If when={hasCheckContract(m.variant())}>
                   <View
                     accessibilityElementsHidden
@@ -106,7 +85,7 @@ export function ChipContent(props: { model: ChipModel }) {
                       ],
                     }}
                   >
-                    <Icon name="check" size={m.iconSize()} color={m.colors().leadingIcon} />
+                    <InternalGlyph name="check" size={m.iconSize()} color={m.colors().leadingIcon} />
                   </View>
                 </If>
               </View>
@@ -123,7 +102,7 @@ export function ChipContent(props: { model: ChipModel }) {
                     ],
                   }}
                 >
-                  <Icon name="check" size={m.iconSize()} color={m.colors().leadingIcon} />
+                  <InternalGlyph name="check" size={m.iconSize()} color={m.colors().leadingIcon} />
                 </View>
               </If>
             )}
@@ -155,7 +134,7 @@ export function ChipContent(props: { model: ChipModel }) {
                   flexShrink: 0,
                 }}
               >
-                {trailElement()}
+                <RenderIconSlot slot={m.props.trailingIcon} size={m.iconSize()} color={m.colors().trailingIcon} />
               </View>
             )
           : null}

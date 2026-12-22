@@ -11,17 +11,17 @@
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
 export type NavigationDrawerVariant = 'modal' | 'standard' | 'dismissible'
-/** An icon slot: a name from ./icon (sized + colored by the item) or a caller-built element. */
-export type NavigationDrawerIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the item mounts with its reactive size, colour and weight hint. */
+export type NavigationDrawerIcon = IconSlot
 
 /** A destination row; the icon is optional, the label is required and single-line. */
 export interface NavigationDrawerItem {
   id: string
   label: string
-  /** The destination icon: a name (recommended) or an element. */
+  /** The destination icon: a constructor (recommended) or an element. */
   icon?: NavigationDrawerIcon
   /** What screen readers read; defaults to `label`. Use it when the visible text is ambiguous. */
   accessibilityLabel?: string

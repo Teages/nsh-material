@@ -16,6 +16,7 @@ import type { IconButtonTokenContract } from './icon-button-tokens'
 import type { IconButtonProps } from './types'
 
 import { computed, platform, signal, View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, stateLayerBackground } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -33,7 +34,6 @@ import {
   iconButtonFaceStyle,
 } from './icon-button-layout'
 import { ICON_BUTTON_SIZE_TOKENS, ICON_BUTTON_TOKENS } from './icon-button-tokens'
-import { renderIconSlot } from './icons'
 import { createInkLayer, createInteractionState } from './interaction'
 import { buttonFocusIndicator } from './layout'
 import { iconButtonToggleIcon } from './toggle'
@@ -162,7 +162,12 @@ export function IconButton(props: IconButtonProps) {
           style={contentStyle()}
         >
           {ripple.ink(ink.layer())}
-          {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
+          <RenderIconSlot
+            slot={iconState().icon}
+            size={geo().row.icon.size()}
+            color={colors().content}
+            strokeWidth={iconState().strokeWidth}
+          />
         </View>
       </View>
     )

@@ -75,16 +75,14 @@ function ValueRow(props: {
 }
 
 /**
- * The inset-icon observable: the library's name path renders an `<Icon>`
- * Canvas, which exposes no frame, so a caller ELEMENT inset icon replaces it
- * here — the slot returns the element as-is and the library's absolute host
- * positions it inside the track, so this View's `onLayout` reports the REAL
- * slot geometry (its own 24×24 box and, through `origin.y`, the size row's
- * track height centering it: 16 on the l row's 56dp track, 36 on the xl
- * row's 96dp track). The caption texts inside it prove the element is
- * composited in the rendered track. The element owns its size (24); the
- * library's 24/32dp NAME-icon size and the 6/8dp leading padding remain
- * data-pinned (no headless channel for the Canvas or the host origin).
+ * The inset-icon observable: a caller ELEMENT inset icon — the slot returns the
+ * element as-is and the library's absolute host positions it inside the track,
+ * so this View's `onLayout` reports the REAL slot geometry (its own 24×24 box
+ * and, through `origin.y`, the size row's track height centering it: 16 on the
+ * l row's 56dp track, 36 on the xl row's 96dp track). The caption texts inside
+ * it prove the element is composited in the rendered track. The element owns its
+ * size (24); the library's 24/32dp constructor icon size and the 6/8dp leading
+ * padding remain data-pinned (no headless channel for the host origin).
  */
 function InsetIconProbe(props: { id: string }) {
   const frame = signal('')
@@ -236,9 +234,9 @@ function SliderDemoApp() {
               thumbs are the walk's next stops. */}
           <RangeRow id="range" initial={[80, 80]} />
 
-          {/* The inset icon (standard sliders, sizes m+). The NAME path (the
-              library's own 24dp Icon) is what `playgrounds/sliders/` uses;
-              the element rows below expose its real slot geometry. */}
+          {/* The inset icon (standard sliders, sizes m+): caller element rows
+              expose the slot's real geometry (a constructor slot is mounted by
+              the library at its token size). */}
           <ValueRow id="icon-el-l" initial={50} size="l" insetIcon={<InsetIconProbe id="inset-l" />} />
           <ValueRow id="icon-el-xl" initial={50} size="xl" insetIcon={<InsetIconProbe id="inset-xl" />} />
           {/* Gating rows: xs/s have no inset-icon token rows, and a CENTERED

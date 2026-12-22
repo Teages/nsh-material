@@ -10,7 +10,7 @@
 import type { FullScreenDialogModel } from './model'
 
 import { Keyboard, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { Button, IconButton } from '../button'
 import { DialogActionTheme } from './action-theme'
 
@@ -22,6 +22,13 @@ const HEADER_INSET = 24
 export function FullScreenHeader(props: { model: FullScreenDialogModel }) {
   const { model } = props
   const { props: dialogProps, tokens } = model
+  const closeIcon = (
+    <InternalGlyph
+      name="close"
+      size={tokens.header.icon.size()}
+      color={tokens.header.icon.color()}
+    />
+  )
 
   return (
     <View
@@ -40,13 +47,7 @@ export function FullScreenHeader(props: { model: FullScreenDialogModel }) {
       <IconButton
         ref={node => (model.nodes.close = node)}
         variant="standard"
-        icon={(
-          <Icon
-            name="close"
-            size={tokens.header.icon.size()}
-            color={tokens.header.icon.color()}
-          />
-        )}
+        icon={closeIcon}
         accessibilityLabel="Close"
         onPress={model.dismiss}
         testID={model.id('close')}

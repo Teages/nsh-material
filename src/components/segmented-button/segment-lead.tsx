@@ -13,7 +13,7 @@
 import type { JSX } from 'nsh'
 
 import { createAnimatedValue, effect, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { exitOverlayFrom, springPresetFrom, springTo, timingTo } from '../../foundation/motion'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 
@@ -78,7 +78,7 @@ export function SegmentedButtonSegmentLead(props: {
               ],
             }}
           >
-            <Icon name="check" size={props.iconSize} color={props.checkColor} />
+            <InternalGlyph name="check" size={props.iconSize} color={props.checkColor} />
           </View>
         </View>
       )
@@ -91,7 +91,7 @@ export function SegmentedButtonSegmentLead(props: {
             ],
           }}
           >
-            <Icon name="check" size={props.iconSize} color={props.checkColor} />
+            <InternalGlyph name="check" size={props.iconSize} color={props.checkColor} />
           </View>
         </If>
       )

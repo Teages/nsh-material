@@ -8,8 +8,8 @@
  */
 
 import type { JSX, ViewRef } from 'nsh'
-import type { IconName } from 'nsh-material'
 
+import type { DemoIconName } from '../kit/icons'
 import { signal, View } from 'nsh'
 import {
   AutocompleteField,
@@ -24,6 +24,7 @@ import {
   MultiAutocompleteField,
 } from 'nsh-material'
 import { choice, definePlayground, number, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const COMPONENTS = [
@@ -71,7 +72,7 @@ interface RowSpec {
   at?: number
   label?: string
   supportingText?: string
-  icon?: IconName
+  icon?: DemoIconName
   trailingText?: string
   submenu?: readonly string[]
   disabled?: boolean
@@ -290,7 +291,9 @@ export const playground = definePlayground(entry, {
             <MenuItem
               label={row.label ?? ''}
               supportingText={row.supportingText}
-              icon={row.icon}
+              icon={row.icon === undefined
+                ? undefined
+                : demoIcon(row.icon)}
               trailingText={row.trailingText}
               selected={row.at === selectedAt()
                 ? true

@@ -7,12 +7,20 @@
  * - .agents/skills/material-implementation/source/androidx-material3/SearchBar.kt
  */
 
+import type { JSX } from 'nsh'
+import type { IconProps } from '../../foundation/icon-slot'
 import type { SearchBarModel } from './model'
 import type { SearchBarIcon } from './types'
 
 import { View } from 'nsh'
-import { isIconSource } from '../../foundation/icon'
+import { isIconConstructor } from '../../foundation/icon-slot'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { SearchBarTrailingAction } from './trailing-action'
+
+/** The auto-clear affordance: the house close glyph, as an icon constructor. */
+function CLEAR_ICON(p: IconProps): JSX.Element {
+  return <InternalGlyph name="close" size={p.size} color={p.color} />
+}
 
 export function SearchBarTrailing(props: { model: SearchBarModel }) {
   const m = props.model
@@ -21,7 +29,7 @@ export function SearchBarTrailing(props: { model: SearchBarModel }) {
     <>
       <If when={m.clearActive()}>
         <SearchBarTrailingAction
-          icon="close"
+          icon={CLEAR_ICON}
           iconSize={m.iconSize()}
           target={m.actionTarget()}
           color={() => m.trailingIconColor()}
@@ -57,7 +65,9 @@ export function SearchBarTrailing(props: { model: SearchBarModel }) {
           pressedOpacity={m.pressedOpacity()}
           accessibilityLabel={p.trailingIconLabel ?? 'Search action'}
           disabled={p.disabled}
-          onPress={isIconSource(p.trailingIcon)
+          // A constructor is the bar's own button content, so the bar reports its press; a
+          // caller element keeps its own.
+          onPress={isIconConstructor(p.trailingIcon)
             ? p.onTrailingIconPress
             : undefined}
           testID={p.testID != null

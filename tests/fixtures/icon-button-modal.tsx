@@ -13,6 +13,7 @@
 
 import { mount, signal, Text, View } from 'nsh'
 import { Button, IconButton, ModalSurface } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function IconButtonModalApp() {
@@ -32,7 +33,7 @@ function IconButtonModalApp() {
       >
         <IconButton
           variant="filled"
-          icon="settings"
+          icon={testIcon('settings')}
           accessibilityLabel="Panel settings"
           tooltip="Change the panel"
           testID="ibm-tip"

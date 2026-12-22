@@ -15,6 +15,8 @@
  * `children` own their content (including any empty state) on the same anchored panel.
  */
 
+import type { JSX } from 'nsh'
+import type { IconProps } from '../../foundation/icon-slot'
 import type { TextFieldAppearance, TextFieldVariant } from '../text-field'
 import type {
   AutocompleteFieldMenuScope,
@@ -23,10 +25,16 @@ import type {
 } from './types'
 
 import { View } from 'nsh'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { TextField } from '../text-field'
 import { FieldMenuBox, renderFieldSlot } from './field-menu-box'
 import { MenuItem } from './item'
 import { filterMenuOptions } from './options'
+
+/** The trailing dropdown glyph: the house expand-more, as an icon constructor. */
+function EXPAND_MORE_ICON(p: IconProps): JSX.Element {
+  return <InternalGlyph name="expand-more" size={p.size} color={p.color} />
+}
 
 /** The option-field knobs: the field variant and the baseline/Expressive appearance. */
 export interface AutocompleteFieldTokensProps {
@@ -88,7 +96,7 @@ export function AutocompleteField(props: AutocompleteFieldWithTokensProps) {
             value={props.value}
             variant={variant()}
             appearance={appearance()}
-            trailingIcon="expand-more"
+            trailingIcon={EXPAND_MORE_ICON}
             disabled={props.disabled}
             onChange={({ value: next }) => {
               props.onChange(next)

@@ -11,14 +11,13 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/MenuTokens.kt
  */
 
-import type { JSX } from 'nsh'
-import type { IconName } from '../../foundation/icon'
 import type { ListTokenContract } from '../list/tokens'
 import type { MenusTokenContract, MenuTokenContract } from './tokens'
-import type { MenuIcon, MenuItemProps } from './types'
+import type { MenuItemProps } from './types'
 
 import { cleanup, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { noTransitionWhenReduced } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { springTransition } from '../../foundation/style'
@@ -33,18 +32,6 @@ import { MenuItemContent } from './item-content'
 import { createMenuItemModel } from './item-model'
 import { MenuItemSubmenu } from './item-submenu'
 import { MENU_TOKEN_NAME, MENU_TOKENS, MENUS_TOKEN_NAME, MENUS_TOKENS } from './tokens'
-
-/** The submenu glyph: the house 24-grid directional arrow. */
-const SUBMENU_ICON: IconName = 'arrow-forward'
-
-/** Renders an icon slot: a name becomes a sized, coloured Icon; an element passes through. */
-function renderIconSlot(spec: MenuIcon | undefined, size: number, color: string): JSX.Element | null {
-  if (spec === undefined)
-    return null
-  return isIconSource(spec)
-    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
-    : spec
-}
 
 export function MenuItem(props: MenuItemProps) {
   const md = useMaterialTheme()
@@ -132,17 +119,13 @@ export function MenuItem(props: MenuItemProps) {
               {props.leading}
             </View>
           )
-        : renderIconSlot(
-            props.icon,
-            model.iconSize(),
-            model.colors().leadingIcon,
-          )}
+        : <RenderIconSlot slot={props.icon} size={model.iconSize()} color={model.colors().leadingIcon} />}
       <MenuItemContent model={model} />
       {/* The selected row's trailing check; an explicit `trailingIcon` renders
           after it. */}
       {props.selected
         ? (
-            <Icon
+            <InternalGlyph
               name="check"
               size={model.iconSize()}
               color={model.colors().trailingIcon}
@@ -159,17 +142,13 @@ export function MenuItem(props: MenuItemProps) {
               {props.trailing}
             </View>
           )
-        : renderIconSlot(
-            props.trailingIcon,
-            model.iconSize(),
-            model.colors().trailingIcon,
-          )}
+        : <RenderIconSlot slot={props.trailingIcon} size={model.iconSize()} color={model.colors().trailingIcon} />}
       {/* The submenu indicator: a trailing chevron on a row whose `submenu`
           slot is set; a disabled row draws it in the disabled content color. */}
       {props.submenu != null
         ? (
-            <Icon
-              name={SUBMENU_ICON}
+            <InternalGlyph
+              name="arrow-forward"
               size={model.iconSize()}
               color={props.disabled
                 ? model.colors().trailingIcon

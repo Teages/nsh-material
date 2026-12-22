@@ -20,6 +20,7 @@ import {
   useMaterialTheme,
 } from 'nsh-material'
 import { choice, definePlayground, number, optionalToggle, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const CONTENT = ['text', 'list', 'scrolling'] as const
@@ -100,15 +101,15 @@ export const playground = definePlayground(entry, {
           </If>
           <If when={props.children === 'list'}>
             <List>
-              <ListItem headline="Share" leading="share" />
-              <ListItem headline="Edit" leading="edit" />
-              <ListItem headline="Delete" leading="delete" />
+              <ListItem headline="Share" leading={demoIcon('share')} />
+              <ListItem headline="Edit" leading={demoIcon('edit')} />
+              <ListItem headline="Delete" leading={demoIcon('delete')} />
             </List>
           </If>
           <If when={props.children === 'scrolling'}>
             <Scroll class="h-56" contentClass="gap-0">
               <List>
-                {SCROLL_ROWS.map(row => <ListItem headline={row} leading="mail" />)}
+                {SCROLL_ROWS.map(row => <ListItem headline={row} leading={demoIcon('mail')} />)}
               </List>
             </Scroll>
           </If>

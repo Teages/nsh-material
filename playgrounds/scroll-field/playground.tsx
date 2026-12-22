@@ -11,6 +11,7 @@ import type { CornerToken, ScrollFieldDigits, ScrollFieldFlingBehavior, ScrollFi
 import { signal, View } from 'nsh'
 import { IconButton, ScrollField, springConfigOf } from 'nsh-material'
 import { choice, definePlayground, number, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const VALUES: Record<string, readonly string[]> = {
@@ -214,7 +215,7 @@ export const playground = definePlayground(entry, {
         {props.textInput
           ? (
               <IconButton
-                icon="edit"
+                icon={demoIcon('edit')}
                 accessibilityLabel={mode() === 'input'
                   ? 'Switch to the scroll field'
                   : 'Switch to text input'}

@@ -8,7 +8,7 @@
 
 import type { SwitchModel } from './model'
 import { View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { switchGlyphFrame } from './layout'
 
 /** The check (configurations 2 and 3) or the close (configuration 3 only), decorative. */
@@ -25,7 +25,7 @@ export function SwitchGlyph(props: { model: SwitchModel, layer: 'on' | 'off' }) 
         ? m.onIconOpacity
         : m.offIconOpacity)}
     >
-      <Icon
+      <InternalGlyph
         name={on()
           ? 'check'
           : 'close'}

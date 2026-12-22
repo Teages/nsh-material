@@ -8,13 +8,21 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/{SearchView,Scrim}Tokens.kt
  */
 
+import type { JSX } from 'nsh'
+import type { IconProps } from '../../foundation/icon-slot'
 import type { SearchViewModel } from './model'
 
 import { View } from 'nsh'
 import { Input } from 'nsh/base'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { SearchActionTarget } from './action-target'
 import { SearchBackAffordance } from './back-affordance'
 import { searchHeaderRowBox, searchTrailingSlotBox } from './layout'
+
+/** The clear affordance: the house close glyph, as an icon constructor. */
+function CLOSE_ICON(p: IconProps): JSX.Element {
+  return <InternalGlyph name="close" size={p.size} color={p.color} />
+}
 
 export function SearchDividedHeader(props: { model: SearchViewModel }) {
   const m = props.model
@@ -76,7 +84,7 @@ export function SearchDividedHeader(props: { model: SearchViewModel }) {
         else={(
           <If when={m.props.query !== ''}>
             <SearchActionTarget
-              icon="close"
+              icon={CLOSE_ICON}
               iconSize={barTokens.icon.size()}
               color={tokens.header.trailingIcon.color()}
               accessibilityLabel="Clear search"

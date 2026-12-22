@@ -14,17 +14,17 @@ import type { JSX } from 'nsh'
 import type { ListItemModel } from './model'
 
 import { Text, View } from 'nsh'
-import { renderSlot } from './slot'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 
 /** The leading slot plus the overline/headline/supporting column. */
 export function renderItemContent(m: ListItemModel): JSX.Element {
   return (
     <>
-      {renderSlot(
-        m.props.leading,
-        m.colors().leadingIcon,
-        m.tokens.listItem.leadingIcon.expressive.size(),
-      )}
+      <RenderIconSlot
+        slot={m.props.leading}
+        size={m.tokens.listItem.leadingIcon.expressive.size()}
+        color={m.colors().leadingIcon}
+      />
       <View style={{ flex: 1 }}>
         <If when={m.props.overline != null}>
           <Text style={[

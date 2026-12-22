@@ -7,31 +7,52 @@ import type { NavigationBarItem } from '../../src/index'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { FloatingNavigationBar, FloatingNavigationBarItem } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 /** The base destination set; `favorites` is disabled. */
 const ITEMS: NavigationBarItem[] = [
-  { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'search', label: 'Search', icon: 'search' },
+  {
+    id: 'home',
+    label: 'Home',
+    icon: testIcon('home'),
+  },
+  {
+    id: 'search',
+    label: 'Search',
+    icon: testIcon('search'),
+  },
   {
     id: 'favorites',
     label: 'Favorites',
-    icon: 'favorite',
+    icon: testIcon('favorite'),
     disabled: true,
   },
-  { id: 'profile', label: 'Profile', icon: 'person' },
+  {
+    id: 'profile',
+    label: 'Profile',
+    icon: testIcon('person'),
+  },
 ]
 
 /** The badge value form: the family draws and announces the count. */
 const BADGE_ITEMS: NavigationBarItem[] = [
-  { id: 'home', label: 'Home', icon: 'home' },
+  {
+    id: 'home',
+    label: 'Home',
+    icon: testIcon('home'),
+  },
   {
     id: 'updates',
     label: 'Updates',
-    icon: 'bell',
+    icon: testIcon('bell'),
     badgeValue: { count: 7, unread: true },
   },
-  { id: 'profile', label: 'Profile', icon: 'person' },
+  {
+    id: 'profile',
+    label: 'Profile',
+    icon: testIcon('person'),
+  },
 ]
 
 function DemoApp() {
@@ -76,7 +97,11 @@ function DemoApp() {
         <Text testID="fnb-b-value">{`badges: ${badgeValue()}`}</Text>
 
         <FloatingNavigationBarItem
-          item={{ id: 'home', label: 'Home', icon: 'home' }}
+          item={{
+            id: 'home',
+            label: 'Home',
+            icon: testIcon('home'),
+          }}
           selected={soloSelected()}
           onPress={() => {
             soloSelected.set(true)

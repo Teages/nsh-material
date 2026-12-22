@@ -12,7 +12,7 @@
 
 import type { ChipModel } from './model'
 import { View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { chipGlyphBox } from './layout'
 
 export function ChipDeleteGlyph(props: { model: ChipModel }) {
@@ -26,7 +26,7 @@ export function ChipDeleteGlyph(props: { model: ChipModel }) {
       importantForAccessibility="no-hide-descendants"
       style={chipGlyphBox(m.iconSize())}
     >
-      <Icon name="close" size={m.iconSize()} color={m.colors().trailingIcon} />
+      <InternalGlyph name="close" size={m.iconSize()} color={m.colors().trailingIcon} />
     </View>
   )
 }

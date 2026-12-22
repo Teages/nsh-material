@@ -18,7 +18,7 @@ import type { DateRangePickerTokenContract } from './tokens'
 
 import { Text, View } from 'nsh'
 import { MONTH_NAMES } from '../../foundation/calendar'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -145,7 +145,7 @@ export function RangeMenuTriggers(props: {
               ],
             }}
           >
-            <Icon
+            <InternalGlyph
               name="arrow-drop-down"
               size={picker.docked.menuButton.icon.size()}
               color={picker.docked.menuButton.icon.color() as string}
@@ -216,7 +216,7 @@ export function RangeMenuTriggers(props: {
               ],
             }}
           >
-            <Icon
+            <InternalGlyph
               name="arrow-drop-down"
               size={picker.docked.menuButton.icon.size()}
               color={picker.docked.menuButton.icon.color() as string}

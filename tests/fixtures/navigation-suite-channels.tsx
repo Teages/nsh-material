@@ -7,6 +7,7 @@
 import type { NavigationSuiteItem } from '../../src/index'
 import { mount, signal, View } from 'nsh'
 import { Badge, NavigationSuite } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function ChannelsScreen() {
@@ -15,20 +16,20 @@ function ChannelsScreen() {
     {
       id: 'home',
       label: 'Home',
-      icon: 'home',
+      icon: testIcon('home'),
       accessibilityLabel: 'Home screen',
     },
     {
       id: 'search',
       label: 'Search',
-      icon: 'search',
+      icon: testIcon('search'),
       badge: <Badge count={7} pin />,
       badgeLabel: '7',
     },
     {
       id: 'settings',
       label: 'Settings',
-      icon: 'settings',
+      icon: testIcon('settings'),
       disabled: true,
     },
   ]

@@ -15,6 +15,7 @@ import type { DatePickerTokenContract } from './tokens'
 import type { DatePickerDialogProps } from './types'
 
 import { View } from 'nsh'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { ModalSurface } from '../../foundation/modal-surface'
 import { createCentredModalTransition } from '../../foundation/modal-transition'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -45,6 +46,12 @@ export function CalendarSurface(props: DialogSurfaceProps) {
     onExited: () => props.onExited(),
   })
   const model = createCalendarDraftModel(props)
+  const switchIcon = (
+    <InternalGlyph name={model.mode() === 'input'
+      ? 'event'
+      : 'edit'}
+    />
+  )
 
   return (
     <ModalSurface open onDismissAttempt={model.dismiss}>
@@ -102,9 +109,7 @@ export function CalendarSurface(props: DialogSurfaceProps) {
           draftText={model.draftText()}
           testID={props.testID}
           switchMode={{
-            icon: model.mode() === 'input'
-              ? 'event'
-              : 'edit',
+            icon: switchIcon,
             label: model.mode() === 'input'
               ? 'Switch to calendar'
               : 'Switch to date input',

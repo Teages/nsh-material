@@ -20,14 +20,13 @@ import type {
 } from './types'
 
 import { Keyboard, platform, signal } from 'nsh'
-import { iconName } from '../../foundation/icon'
 import { createRipple } from '../../foundation/ripple'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { navigationDrawerItemColors } from './data'
 
 /**
- * NOTE: accessibility.md wants a non-outline selected icon, but the built-in set is
- * stroke-only, so a selected name without `activeIcon` takes one heavier stroke.
+ * NOTE: accessibility.md wants a non-outline selected icon; a selected constructor
+ * without `activeIcon` takes one heavier stroke hint (a caller element ignores it).
  */
 const SELECTED_ICON_STROKE_WIDTH = 2.5
 
@@ -99,11 +98,9 @@ export function createNavigationDrawerDestinationModel(
     : item().icon
   const iconSize = () => tokens.icon.size()
   const iconStrokeWidth = () => {
-    const spec = item().icon
     return selected()
       && item().activeIcon === undefined
-      && spec !== undefined
-      && iconName(spec) !== undefined
+      && item().icon !== undefined
       ? SELECTED_ICON_STROKE_WIDTH
       : undefined
   }

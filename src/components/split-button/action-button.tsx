@@ -11,24 +11,14 @@
  *   SplitButton{XSmall,Small,Medium,Large,XLarge}Tokens.kt
  */
 
-import type { JSX, ViewStyle } from 'nsh'
+import type { ViewStyle } from 'nsh'
 import type { SplitButtonModel } from './model'
-import type { SplitButtonIcon } from './types'
 
 import { signal, Text, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget } from '../../foundation/style'
 import { segmentClip, segmentRadii, splitButtonActionFace } from './layout'
-
-/** A leading-icon slot: name → sized + colored Icon, element → untouched. */
-function renderIconSlot(spec: SplitButtonIcon | undefined, size: number, color: string): JSX.Element | null {
-  if (spec === undefined)
-    return null
-  return isIconSource(spec)
-    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
-    : spec
-}
 
 /** Leading action — its own press host. */
 export function SplitButtonAction(props: { model: SplitButtonModel }) {
@@ -46,23 +36,6 @@ export function SplitButtonAction(props: { model: SplitButtonModel }) {
       : focused() || hovered()
         ? m.hoveredInner()
         : m.restInner()
-  const content = () => (
-    <>
-      {renderIconSlot(m.props.icon, m.iconSize(), m.contentColor())}
-      {m.props.label != null
-        ? (
-            <Text style={[
-              m.labelText(),
-              {
-                color: m.contentColor(),
-              },
-            ]}
-            >{m.props.label}
-            </Text>
-          )
-        : null}
-    </>
-  )
 
   return (
     <View
@@ -163,7 +136,21 @@ export function SplitButtonAction(props: { model: SplitButtonModel }) {
       >
         {ripple.ink(m.pressedLayer())}
       </View>
-      {content()}
+      <>
+        <RenderIconSlot slot={m.props.icon} size={m.iconSize()} color={m.contentColor()} />
+        {m.props.label != null
+          ? (
+              <Text style={[
+                m.labelText(),
+                {
+                  color: m.contentColor(),
+                },
+              ]}
+              >{m.props.label}
+              </Text>
+            )
+          : null}
+      </>
     </View>
   )
 }

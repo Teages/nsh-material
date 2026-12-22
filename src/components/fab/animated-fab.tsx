@@ -12,6 +12,7 @@ import type { FabSpecTokenContract } from './tokens-contracts'
 import type { AnimatedFabProps } from './types'
 
 import { createMotion, effect, View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { springTo } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -20,7 +21,6 @@ import { AnimatedFabCanvas } from './animated-fab-canvas'
 import { createAnimatedFabModel } from './animated-fab-model'
 import { fabSysFocusRing } from './colors'
 import { createFabCanvasGesture } from './gesture'
-import { renderIconSlot } from './icon-slot'
 import { fabCanvasFaceStyle } from './layout'
 import { fabMotion } from './motion'
 import { FAB_SPEC_TOKEN_NAME, FAB_SPEC_TOKENS } from './tokens'
@@ -97,7 +97,7 @@ export function AnimatedFab(props: AnimatedFabProps) {
       }}
     >
       <AnimatedFabCanvas model={model} />
-      {renderIconSlot(model.props.icon, model.size().iconSize, model.contentColor())}
+      <RenderIconSlot slot={model.props.icon} size={model.size().iconSize} color={model.contentColor()} />
     </View>
   )
 

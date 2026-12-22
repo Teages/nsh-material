@@ -13,7 +13,7 @@ import type { DateRangeMenuModel } from './menu-model'
 import type { DateRangePickerModel } from './model'
 
 import { Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { IconButton } from '../button'
 import { MODAL_NAV_ROW_HEIGHT } from '../date-picker'
 import { RangeMenuTriggers } from './nav-triggers'
@@ -29,13 +29,15 @@ export function RangeNav(props: {
   const menu = props.menu
 
   const chevron = (dir: 'back' | 'forward') => (
-    <Icon
+    <InternalGlyph
       name={dir === 'back'
         ? 'chevron-left'
         : 'chevron-right'}
       size={20}
     />
   )
+  const prevIcon = chevron('back')
+  const nextIcon = chevron('forward')
 
   return (
     <View
@@ -63,7 +65,7 @@ export function RangeNav(props: {
       <View tooltip={<Text>Previous month (Page Up)</Text>}>
         <IconButton
           variant="standard"
-          icon={chevron('back')}
+          icon={prevIcon}
           accessibilityLabel="Previous month"
           disabled={m.atStart() || menu.monthOpen() || menu.yearOpen()}
           onPress={() => m.stepMonth(-1)}
@@ -75,7 +77,7 @@ export function RangeNav(props: {
       <View tooltip={<Text>Next month (Page Down)</Text>}>
         <IconButton
           variant="standard"
-          icon={chevron('forward')}
+          icon={nextIcon}
           accessibilityLabel="Next month"
           disabled={m.atEnd() || menu.monthOpen() || menu.yearOpen()}
           onPress={() => m.stepMonth(1)}

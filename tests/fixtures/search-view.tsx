@@ -21,8 +21,11 @@
 import type { ViewRef } from 'nsh'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Button, Icon, SearchBar, SearchView } from '../../src/index'
+import { Button, SearchBar, SearchView } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
+
+const STAR_ICON = testIcon('star')
 
 /** A caption line (exact-match friendly: no trailing spaces). */
 function Caption(props: { id: string, text: string }) {
@@ -175,7 +178,7 @@ function TrailingSurface(props: { s: TrailingState }) {
             justifyContent: 'center',
           }}
         >
-          <Icon name="star" size={22} color="#49454f" />
+          <STAR_ICON size={22} color="#49454f" />
         </View>
       )}
     />

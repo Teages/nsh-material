@@ -14,7 +14,7 @@ import type { JSX } from 'nsh'
 import type { ListItemModel } from './model'
 
 import { View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 
 /** The selection mark drawn beside a `selectionMode` row (20dp, the row's icon size). */
 const SELECTION_MARK = 20
@@ -67,7 +67,7 @@ export function renderSelectionMark(m: ListItemModel): JSX.Element | null {
     }}
     >
       <If when={on}>
-        <Icon name="check" size={14} color={m.colors().container} />
+        <InternalGlyph name="check" size={14} color={m.colors().container} />
       </If>
     </View>
   )

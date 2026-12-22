@@ -11,7 +11,7 @@
 import type { CanvasRenderingContext2D } from 'nsh'
 import type { CheckboxModel } from './model'
 import { Canvas, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { CHECKBOX_ROUNDED_STROKES, checkmarkPath } from './geometry'
 import { checkboxMarkFrame } from './layout'
 
@@ -28,10 +28,9 @@ export function CheckboxMark(props: { model: CheckboxModel }) {
         ],
       }}
     >
-      {/* NOTE: the default mark is ./icon's procedural 1.5dp round check, not
-        androidx's 2dp square-cap stroke — icon.tsx is another family's. The
-        rounded-strokes branch owns its stroke. Distinct mark testIDs let the
-        headless tests pin which branch is mounted. */}
+      {/* NOTE: the default mark is the house check glyph, not androidx's 2dp
+        square-cap stroke. The rounded-strokes branch owns its stroke. Distinct
+        mark testIDs let the headless tests pin which branch is mounted. */}
       {m.props.roundedStrokes
         ? (
             <Canvas
@@ -59,7 +58,7 @@ export function CheckboxMark(props: { model: CheckboxModel }) {
             />
           )
         : (
-            <Icon
+            <InternalGlyph
               name="check"
               size={m.markSize()}
               color={m.markColor()}
