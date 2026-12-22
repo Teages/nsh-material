@@ -104,4 +104,5 @@ export const entry = {
       set: { component: 'exposed' },
     },
   ],
+  stage: { minHeight: 520 },
 } satisfies Entry
