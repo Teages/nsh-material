@@ -13,20 +13,21 @@
 
 import { expect, open, test } from 'nsh/test'
 
-test('keyboard: Tab walks hour -> minute -> the dial numbers and Enter activates', async () => {
-  // accessibility.md §Keyboard navigation: "Tab | Focus lands on
-  // (non-disabled) time slot", "Space or Enter | Activates the (non-disabled)
-  // time slot". The display fields are REAL text fields (the inline-entry
-  // rule): focusing one selects its phase (the hub's two-way typing rule),
-  // the next Tab reaches the other, and the Tab after that lands on the
-  // first minute number (00) — Enter activates it.
+test('keyboard: Tab walks the hour and minute toggles to the dial numbers, and Enter activates each', async () => {
+  // accessibility.md §Keyboard navigation: "Tab | Focus lands on (non-disabled) time slot";
+  // "Space or Enter | Activates the (non-disabled) time slot". §Labeling elements: "On dial
+  // time pickers, the fields are toggles, not directly editable text fields" — so the first
+  // Tab reaches the hour toggle and moves nothing, and the next one the minute toggle, whose
+  // FOCUS alone leaves the phase on the hour too.
   const app = await open('../../fixtures/time-picker.tsx', { clock: {}, platform: 'macos' })
   await app.keyboard.press('tab')
   expect(app.texts()).toContain('Value: 09:30 · Phase: hour')
-
   await app.keyboard.press('tab')
+  expect(app.texts()).toContain('Value: 09:30 · Phase: hour')
+  // §Dial navigation: "Enter on the hour or minute field will allow selection of specific
+  // numbers. Once focus moves to the dial, it begins on minute 0 or hour 12."
+  await app.keyboard.press('enter')
   await app.waitFor('text:Value: 09:30 · Phase: minute')
-
   await app.keyboard.press('tab')
   await app.keyboard.press('enter')
   await app.waitFor('text:Value: 09:00 · Phase: minute')

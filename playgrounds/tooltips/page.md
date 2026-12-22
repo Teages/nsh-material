@@ -12,10 +12,14 @@ wrapper is pointer/touch-only by design — use the `anchor` wrapper or
 Only one tooltip shows at a time: another taking the slot asks the first one to
 hide through `onDismiss`. A rich tooltip with an action or a link is persistent
 until it is dismissed; without one it auto-hides after 1500ms by default, and a hover reveal
-ends when the pointer leaves instead. On desktop a hover reveals after a short delay
+ends when the pointer leaves instead. A plain tooltip is transient the same
+way unless `persistent` is set: then, once a hover, a focus, a long press or
+the controlled `open` reveals it, it stays up until something dismisses it —
+Escape, a press outside its anchor, a press on the anchor itself, another
+tooltip taking the slot, or the `open` flag. On desktop a hover reveals after a short delay
 (`delay`, 400ms by default), skipped when the pointer moves on from another tooltip that just
 closed. A caret-less pill is an overlay: no container clips it, stays inside the window, and
-wraps an over-long plain label instead of running past the viewport.
+wraps an over-long plain label (at 320dp at most) instead of running past the viewport.
 Keyboard
 focus stays on the control the tooltip describes.
 

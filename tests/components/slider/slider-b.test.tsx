@@ -128,9 +128,9 @@ test('runtime orientation flip on ONE mounted instance: the thumb bar\'s laid-ou
 test('the five Expressive size sets + common geometry are token leaves', () => {
   const tokens = componentTokenTree(SLIDER_TOKENS, BASE, 'slider') as ComponentTokenTree<SliderTokenContract>
   const size = (s: SliderSize) => sliderSize(s, tokens)
-  // md.comp.slider.{xsmall,small,medium,large,xlarge}.* (hub = androidx
-  // track rows; the M set's 44dp handle wins over the Measurements table's
-  // 52dp, not merged).
+  // md.comp.slider.{xsmall,small,medium,large,xlarge}.* (the hub's rows:
+  // xsmall and small keep the common 44dp handle, medium rises to 52dp —
+  // its token row and the page's Measurements table agree — large 68, xlarge 108).
   expect(size('xs').track).toBe(16)
   expect(size('xs').trackCornerLeading).toBe(8)
   expect(size('xs').trackCornerTrailing).toBe(8)
@@ -138,9 +138,10 @@ test('the five Expressive size sets + common geometry are token leaves', () => {
   expect(size('xs').handleWidth).toBe(4)
   expect(size('s').track).toBe(24)
   expect(size('s').trackCornerLeading).toBe(8)
+  expect(size('s').handle).toBe(44)
   expect(size('m').track).toBe(40)
   expect(size('m').trackCornerLeading).toBe(12)
-  expect(size('m').handle).toBe(44)
+  expect(size('m').handle).toBe(52)
   expect(size('l').track).toBe(56)
   expect(size('l').trackCornerTrailing).toBe(16)
   expect(size('l').handle).toBe(68)

@@ -1,60 +1,118 @@
 /**
- * The scrollbar family's reactive read model: the bar's prop/token reads over the pure geometry,
- * and the scroll area's metrics, its visibility rule and the writes its layout and scroll events
- * make. Every member is a closure over the SAME props object — the component body runs once, so a
- * style expression is where a read becomes a dependency. Placement math stays out: the render
- * layers call `./layout` with these reads.
+ * The scrollbar family's reactive read model: the bar's token reads over the pure geometry, and
+ * the scroll area's metrics, its visibility rule and the writes its layout and scroll events
+ * make. Every member is a closure over live reads — the component body runs once, so a style
+ * expression is where a read becomes a dependency. Placement math stays out: the render layers
+ * call `./layout` with these reads.
+ *
+ * A bar takes its scroll metrics as ACCESSORS (`ScrollbarMetrics`): the visual-only `Scrollbar`
+ * reads its props through `propsMetrics`, and `ScrollArea` hands its own model's signals to the
+ * interactive bar, so the thumb follows a scroll without a re-render.
  *
  * References:
  * - .agents/skills/material-implementation/source/androidx-material3/Scrollbar.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/InteractiveScrollbar.kt
  * - .agents/skills/material-design/references/foundations/writing/text-resizing.md
  */
 
 import type { Bounds, ScrollEvent } from 'nsh'
-import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
+import type { AnimatedColor, ComponentTokenTree, StaticColor } from '../../foundation/token/component-tokens'
+import type { TokenNode } from '../../foundation/token/material-theme'
 import type { ScrollbarThumbGeometry } from './geometry'
 import type { ScrollbarTokenContract } from './tokens'
-import type { ScrollAreaMetrics, ScrollAreaProps, ScrollbarOrientation, ScrollbarProps } from './types'
+import type { ScrollAreaMetrics, ScrollAreaProps, ScrollbarMetricsProps, ScrollbarOrientation } from './types'
 
 import { createAnimatedValue, signal } from 'nsh'
 import { withAlpha } from '../../foundation/style'
 import { scrollbarThumbGeometry } from './geometry'
 
+/** Which bar a model draws: the visual-only one or the interactive one (thicker rows). */
+export type ScrollbarVariant = 'visual' | 'interactive'
+
+/** The scroll metrics a bar is drawn from, as live reads. */
+export interface ScrollbarMetrics {
+  offset: () => number
+  contentSize: () => number
+  viewportSize: () => number
+  crossAxisSize: () => number
+  orientation: () => ScrollbarOrientation
+}
+
+/** The geometry knobs a bar and the scroll area share (each falls back to a token row). */
+export type ScrollbarKnobs = Pick<
+  ScrollbarMetricsProps,
+  | 'direction'
+  | 'thickness'
+  | 'thumbMinLength'
+  | 'thumbMaxLengthFraction'
+  | 'mainAxisInset'
+  | 'crossAxisInset'
+>
+
+/** [[ScrollbarMetrics]] over a bar's props (nsh updates a props object in place). */
+export function propsMetrics(props: ScrollbarMetricsProps): ScrollbarMetrics {
+  return {
+    offset: () => props.offset,
+    contentSize: () => props.contentSize,
+    viewportSize: () => props.viewportSize,
+    crossAxisSize: () => props.crossAxisSize,
+    orientation: () => props.orientation ?? 'vertical',
+  }
+}
+
 export function createScrollbarModel(
-  props: ScrollbarProps,
+  knobs: ScrollbarKnobs,
   tokens: ComponentTokenTree<ScrollbarTokenContract>,
+  metrics: ScrollbarMetrics,
+  variant: ScrollbarVariant = 'visual',
 ) {
   // nsh looks a context up once: the caller binds `tokens` in the component body, so the model
   // takes it as an argument rather than looking anything up itself.
+  /** The thumb rows of the variant: geometry the knobs fall back to, and the colour rows. */
+  const thumb = variant === 'interactive'
+    ? tokens.interactive.thumb
+    : tokens.thumb
+
   const geometry = (): ScrollbarThumbGeometry | null =>
     scrollbarThumbGeometry({
-      offset: props.offset,
-      contentSize: props.contentSize,
-      viewportSize: props.viewportSize,
-      crossAxisSize: props.crossAxisSize,
-      orientation: props.orientation ?? 'vertical',
+      offset: metrics.offset(),
+      contentSize: metrics.contentSize(),
+      viewportSize: metrics.viewportSize(),
+      crossAxisSize: metrics.crossAxisSize(),
+      orientation: metrics.orientation(),
       // TODO(nsh): RTL needs an explicit direction — remove this requirement
       // when nsh exposes the resolved layout direction.
-      direction: props.direction,
-      thickness: props.thickness ?? tokens.thumb.thickness(),
-      thumbMinLength: props.thumbMinLength ?? tokens.thumb.minLength(),
-      thumbMaxLengthFraction:
-        props.thumbMaxLengthFraction ?? tokens.thumb.maxLengthFraction(),
-      mainAxisInset: props.mainAxisInset ?? tokens.thumb.mainAxisInset(),
-      crossAxisInset: props.crossAxisInset ?? tokens.thumb.crossAxisInset(),
+      direction: knobs.direction,
+      thickness: knobs.thickness ?? thumb.thickness(),
+      thumbMinLength: knobs.thumbMinLength ?? thumb.minLength(),
+      thumbMaxLengthFraction: knobs.thumbMaxLengthFraction ?? thumb.maxLengthFraction(),
+      mainAxisInset: knobs.mainAxisInset ?? thumb.mainAxisInset(),
+      crossAxisInset: knobs.crossAxisInset ?? thumb.crossAxisInset(),
     })
 
-  const thumbColor = () =>
-    props.thumbColor ?? withAlpha(tokens.thumb.color(), tokens.thumb.opacity())
-
   return {
-    props,
+    variant,
+    tokens,
+    thumb,
     geometry,
-    thumbColor,
   }
 }
 
 export type ScrollbarModel = ReturnType<typeof createScrollbarModel>
+
+/** One colour-and-opacity row of a thumb (the resting row or an interaction row). */
+export interface ScrollbarThumbColorRow {
+  readonly color: TokenNode<StaticColor>
+  readonly opacity: TokenNode<number>
+}
+
+/** A thumb row's colour at its opacity, unless the caller passed a colour of its own. */
+export function scrollbarThumbColor(
+  row: ScrollbarThumbColorRow,
+  override: AnimatedColor | undefined,
+): AnimatedColor {
+  return override ?? withAlpha(row.color(), row.opacity())
+}
 
 export function createScrollAreaModel(
   props: ScrollAreaProps,
@@ -85,6 +143,13 @@ export function createScrollAreaModel(
     barShown() && overflow() && (useFade()
       ? active()
       : true)
+  /**
+   * The interactive bar takes a press: it is drawn, the content overflows, the area scrolls
+   * (a bar over content the host cannot scroll would move the thumb nowhere), and it is shown
+   * (a faded-out bar lets the touch go on to the content, as androidx ignores a touch at alpha 0).
+   */
+  const pressable = () =>
+    barShown() && overflow() && props.scrollable !== false && (!useFade() || active())
   const metrics = (): ScrollAreaMetrics => ({
     offset: offset(),
     contentSize: contentSize(),
@@ -147,9 +212,12 @@ export function createScrollAreaModel(
     fadeDuration,
     overflow,
     visible,
+    pressable,
     metrics,
     measureViewport,
     measureContent,
     applyScroll,
   }
 }
+
+export type ScrollAreaModel = ReturnType<typeof createScrollAreaModel>

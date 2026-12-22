@@ -138,7 +138,7 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
       testID={m.props.testID
         ? `${m.props.testID}-ampm`
         : undefined}
-      role="group"
+      role="radiogroup"
       accessibilityLabel="AM or PM"
       style={{
         width: m.pm().periodW,

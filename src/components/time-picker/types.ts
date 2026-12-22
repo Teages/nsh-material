@@ -8,7 +8,7 @@
  *   {TimePicker,TimePickerDialog,ScrollField}.kt, tokens/{TimePicker,TimeInput}Tokens.kt
  */
 
-import type { InputRef } from 'nsh'
+import type { InputRef, ViewRef } from 'nsh'
 
 /** Clock face: 24-hour (default) or 12-hour with an AM/PM segment. */
 export type TimePickerVariant = 24 | 12
@@ -78,7 +78,7 @@ export interface TimePickerProps {
   /** The active phase, controlled. Omit to let the dial own it. */
   phase?: TimePickerPhase
   /**
-   * Called when the user switches phase (pressing a display field, or the
+   * Called when the user switches phase (activating a display field toggle, or the
    * automatic hour→minute advance).
    */
   onPhaseChange?: (next: TimePickerPhase) => void
@@ -88,10 +88,11 @@ export interface TimePickerProps {
    */
   autoSwitchToMinute?: boolean
   /**
-   * Blocks the face, the numbers, the display fields and the period
+   * Blocks the face, the numbers, the display field toggles and the period
    * column; dims the content.
    */
   disabled?: boolean
+
   /**
    * The Expressive (vibrant) style: androidx's vibrant colors + metrics.
    */
@@ -116,10 +117,11 @@ export interface TimePickerProps {
    */
   layout?: 'auto' | 'vertical' | 'horizontal'
   /**
-   * The active display field's native ref, reported on mount and on every phase
-   * change — the TimePickerDialog's initial-focus channel.
+   * The active display field TOGGLE's native ref, reported on mount and on every phase
+   * change — the TimePickerDialog's initial-focus channel. The fields take no text: keyboard
+   * entry is `TimeInput`'s.
    */
-  activeFieldRef?: (node: InputRef) => void
+  activeFieldRef?: (node: ViewRef) => void
   testID?: string
   /** Extra classes for the root, merged after the component's own. */
   class?: string

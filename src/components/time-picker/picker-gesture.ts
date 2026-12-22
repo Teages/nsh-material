@@ -1,7 +1,8 @@
 /**
  * TimePicker's dial input layer: the face responder's tap-vs-drag bookkeeping, the three
  * selection entrances (tap, drag, pressed number) and the dial numbers' roving arrow-key focus.
- * It writes the model's signals and the field buffers, and reports through the caller's props.
+ * It writes the model's signals and reports through the caller's props; the display toggles read
+ * the value off the model, so there is no buffer to keep in step.
  *
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/
@@ -12,7 +13,6 @@
 
 import type { GestureResponderEvent, ViewRef } from 'nsh'
 import type { DialLabel } from './dial-labels'
-import type { TimePickerFields } from './field-model'
 import type { TimePickerModel } from './picker-model'
 import type { TimePickerPhase } from './types'
 import { effect } from 'nsh'
@@ -20,7 +20,7 @@ import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 import { dialLabels } from './dial-labels'
 import { dialHourFromSector, dialRingFromPoint, dialValueFromPoint } from './dial-math'
 
-export function createTimePickerGesture(model: TimePickerModel, fields: TimePickerFields) {
+export function createTimePickerGesture(model: TimePickerModel) {
   // Dial numbers form ONE roving Tab stop per phase: the arrow keys move the
   // keyboard focus around the active face (wrapping like androidx's focus loop),
   // while Enter/Space still selects the focused number through `onPress`.
@@ -94,11 +94,9 @@ export function createTimePickerGesture(model: TimePickerModel, fields: TimePick
     if (model.phase() === 'hour') {
       model.setHour(hourFromPoint(dx, dy, 'tick'))
       model.afterHourPick()
-      fields.syncFieldText()
       return
     }
     model.setMinute(dialValueFromPoint(dx, dy, 'minute', 'tick'))
-    fields.syncFieldText()
   }
 
   const dragPoint = (dx: number, dy: number) => {
@@ -106,11 +104,9 @@ export function createTimePickerGesture(model: TimePickerModel, fields: TimePick
       return
     if (model.phase() === 'hour') {
       model.setHour(hourFromPoint(dx, dy, 'precise'))
-      fields.syncFieldText()
       return
     }
     model.setMinute(dialValueFromPoint(dx, dy, 'minute', 'precise'))
-    fields.syncFieldText()
   }
 
   const pressLabel = (label: DialLabel) => {
@@ -122,11 +118,9 @@ export function createTimePickerGesture(model: TimePickerModel, fields: TimePick
         : label.value % 12
       model.setHour(dialHourFromSector(sector, label.ring, model.variant(), model.period()))
       model.afterHourPick()
-      fields.syncFieldText()
       return
     }
     model.setMinute(label.value)
-    fields.syncFieldText()
   }
 
   const responders = {

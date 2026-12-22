@@ -4,10 +4,13 @@
  * The playground's knobs are the plain Tooltip's props and its examples sweep
  * one of them with the others held, so a combination is an address
  * (`view=caret&caret=start`) rather than a fixture row. What is asserted is the
- * component's: the `trigger` gate (`open` alone, no gestures, no timer) and the
- * `caret` field mounting the triangle per placement. The reveal timing, the
- * single open slot, the neutral wrapper around a real control, the keyboard
- * reveals and the caret's laid-out frame are `./tooltip.test.tsx`'s. The
+ * component's: the `trigger` gate (`open` alone, no gestures, no timer), the
+ * `caret` field mounting the triangle per placement, and the `persistent` mode
+ * (no timer, no hide on the pointer's leave; Escape, an outside press, the
+ * anchor's own press and the controlled `open` still dismiss). The reveal
+ * timing, the single open slot, the neutral wrapper around a real control, the
+ * keyboard reveals (a persistent pill's survival of the blur included) and the
+ * caret's laid-out frame are `./tooltip.test.tsx`'s. The
  * playground's own wiring is `playgrounds/tooltips/tooltips.test.tsx`'s.
  */
 
@@ -15,7 +18,7 @@ import type { App } from 'nsh/test'
 
 import { expect, test } from 'nsh/test'
 import { TOOLTIP_WINDOW_MARGIN } from '../../../src/components/tooltip'
-import { openPlayground } from '../../playground'
+import { events, openPlayground } from '../../playground'
 
 const CARETS = [
   'none',
@@ -103,4 +106,98 @@ test('keyboard: the default controlled/neutral anchor is a Tab stop that opens a
   await app.waitFor(pill)
   await app.keyboard.press('space')
   await app.waitFor(pill, { state: 'gone' })
+})
+
+/* ─── persistent (androidx `isPersistent`: up until something dismisses it) ─── */
+
+/* The strips are the page minus the anchor's measured frame; the bottom one carries the `-catch`
+ * id — the one view a step can name over the held page. */
+const CATCH = 'id:subject-anchor-catch'
+
+test('persistent: a hover reveal stays when the pointer leaves the anchor, and Escape still dismisses it (web)', async () => {
+  const app = await openTooltips(
+    { kind: 'plain', persistent: true, trigger: 'longpress' },
+    { platform: 'web' },
+  )
+  const pill = 'id:subject-anchor-tooltip'
+  await app.hover('id:subject')
+  await app.waitFor(pill)
+  // The pointer leaves the anchor for the strip below it. A transient hover pill goes at once
+  // (androidx `PointerEventType.Exit` → `state.dismiss()`); the persistent one stays — 600ms
+  // carries the exit fade a leave would have run.
+  await app.waitFor(CATCH)
+  await app.hover(CATCH)
+  await app.clock!.runFor(600)
+  expect(app.shows(pill)).toBe(true)
+  // Escape is an explicit dismissal, persistent or not.
+  await app.keyboard.press('escape')
+  await app.waitFor(pill, { state: 'gone', timeout: 3000 })
+  // The page is released with the pill: the strips leave with it.
+  expect(app.shows(CATCH)).toBe(false)
+})
+
+test('persistent: the anchor\'s own press is the trigger\'s toggle and hides the pill (web)', async () => {
+  const app = await openTooltips(
+    { kind: 'plain', persistent: true, trigger: 'longpress' },
+    { platform: 'web' },
+  )
+  const pill = 'id:subject-anchor-tooltip'
+  await app.hover('id:subject')
+  await app.waitFor(pill)
+  // The pointer RESTS on the anchor — no leave fired — so the pointer going down is not what
+  // hides the pill (a persistent one survives it, as the rich tooltip's does: the anchor is not
+  // "another UI element"). The wrapper's own press-to-dismiss is: the trigger toggles it off.
+  await app.press('id:subject')
+  await app.waitFor(pill, { state: 'gone', timeout: 3000 })
+})
+
+test('persistent: no transient timer runs, and a press outside the anchor dismisses through the strips (touch)', async () => {
+  const app = await openTooltips({ kind: 'plain', persistent: true, trigger: 'longpress' })
+  const pill = 'id:subject-anchor-tooltip'
+  await app.longPress('id:subject')
+  await app.waitFor(pill)
+  // The long press is the transient channel (1500ms, no pointer resting on the anchor): well
+  // past it the persistent pill is still up.
+  await app.clock!.runFor(3000)
+  expect(app.shows(pill)).toBe(true)
+  // The strips hold everything but the anchor; the bottom one is the one a step can name.
+  await app.waitFor(CATCH)
+  await app.press(CATCH)
+  await app.waitFor(pill, { state: 'gone', timeout: 3000 })
+  expect(app.shows(CATCH)).toBe(false)
+})
+
+test('persistent + controlled: an outside press asks through onDismiss; the open flag alone still closes it (web)', async () => {
+  const app = await openTooltips(
+    { kind: 'plain', persistent: true, trigger: 'controlled' },
+    { platform: 'web' },
+  )
+  const pill = 'id:subject-anchor-tooltip'
+  await app.press('id:subject')
+  await app.waitFor(pill)
+  await app.waitFor(CATCH)
+  // A controlled instance asks, as it does for Escape and the open slot: the caller closes it.
+  await app.press(CATCH)
+  await app.waitFor(pill, { state: 'gone' })
+  expect(events(app, 'onDismiss')).toHaveLength(1)
+  // The controlled path stays the caller's: its toggle on the anchor opens and closes it with no
+  // dismiss request.
+  await app.press('id:subject')
+  await app.waitFor(pill)
+  await app.press('id:subject')
+  await app.waitFor(pill, { state: 'gone' })
+  expect(events(app, 'onDismiss')).toHaveLength(1)
+})
+
+test('a transient tooltip holds no press: no strips mount, and a press elsewhere reaches what it lands on (touch)', async () => {
+  const app = await openTooltips({ kind: 'plain', trigger: 'longpress' })
+  const pill = 'id:subject-anchor-tooltip'
+  await app.longPress('id:subject')
+  await app.waitFor(pill)
+  expect(app.shows(pill)).toBe(true)
+  // The strips are the persistent mode's alone: nothing is laid over the page for a transient
+  // pill — so the bar's own button takes its press (its panel unfolds) instead of a dismissal.
+  expect(app.shows(CATCH)).toBe(false)
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
 })

@@ -61,14 +61,18 @@ export function typeStyleFrom(
 }
 
 /**
- * A corner token as a radius in pt (`md.sys.shape.corner.<corner>`). `"full"`
- * is half the container's smaller side (pass the known height for
- * fixed-height containers): an exact number keeps CSS transitions
- * interpolating through visible steps, where 9999 would jump.
+ * A corner token as a radius in pt (`md.sys.shape.corner.<corner>`).
+ *
+ * `"full"` reads the theme's `md.sys.shape.corner.full`: the baseline
+ * publishes no number (`null`), which means the container-relative corner —
+ * half the container's smaller side (pass the known height for fixed-height
+ * containers: an exact number keeps CSS transitions interpolating through
+ * visible steps, where 9999 would jump). A theme that pins `full` to a
+ * number gets that number for every `full` corner.
  */
 export function cornerRadiusFrom(md: BaseTheme, corner: CornerToken | 'full', containerMinSide: number): number {
   if (corner === 'full')
-    return containerMinSide / 2
+    return md.sys.shape.corner.full() ?? containerMinSide / 2
   return md.sys.shape.corner[corner]()
 }
 
@@ -175,4 +179,13 @@ export function stateLayerOpacityFrom(
   state: 'hover' | 'focus' | 'pressed' | 'dragged',
 ): number {
   return md.sys.state[state].stateLayerOpacity()
+}
+
+/**
+ * The shared disabled opacity (`md.sys.state.disabled.opacity`): the one
+ * value a disabled container, label or icon layer composes at (0.38 in the
+ * baseline; androidx `StateLayerTokens.DisabledOpacity`).
+ */
+export function disabledOpacityFrom(md: BaseTheme): number {
+  return md.sys.state.disabled.opacity()
 }

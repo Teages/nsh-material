@@ -47,8 +47,13 @@ interface ElevationRow {
 }
 
 /**
- * Corner radii (`md.sys.shape.corner.*`). `full` is not a number: it is half
- * the container's smaller side, resolved by `cornerRadius()` in ../static.
+ * The nine NUMERIC corner radii (`md.sys.shape.corner.<corner>`). Two more
+ * corners exist outside this table because they are not fixed numbers:
+ * `full` is container-relative (half the container's smaller side) and
+ * `none` is the square 0dp corner. Both are still theme rows a theme can
+ * replace (`Shapes.kt` takes `full` and `none` as constructor arguments):
+ * `none` lives here as `0`, and `full` is laid out as `null` in ../baseline
+ * (null = container-relative) for `cornerRadiusFrom` to resolve.
  */
 export const SYS_CORNER = {
   none: 0,
@@ -73,7 +78,7 @@ export const SYS_TYPESCALE = {
       size: 57,
       lineHeight: 64,
       weight: 400,
-      tracking: -0.2,
+      tracking: -0.25,
       fontRole: 'brand',
     },
     displayMedium: {
@@ -122,7 +127,7 @@ export const SYS_TYPESCALE = {
       size: 16,
       lineHeight: 24,
       weight: 500,
-      tracking: 0.2,
+      tracking: 0.15,
       fontRole: 'plain',
     },
     titleSmall: {
@@ -143,7 +148,7 @@ export const SYS_TYPESCALE = {
       size: 14,
       lineHeight: 20,
       weight: 400,
-      tracking: 0.2,
+      tracking: 0.25,
       fontRole: 'plain',
     },
     bodySmall: {
@@ -180,7 +185,7 @@ export const SYS_TYPESCALE = {
       size: 57,
       lineHeight: 64,
       weight: 500,
-      tracking: 0,
+      tracking: -0.25,
       fontRole: 'brand',
     },
     displayMedium: {
@@ -243,7 +248,7 @@ export const SYS_TYPESCALE = {
       size: 16,
       lineHeight: 24,
       weight: 500,
-      tracking: 0.15,
+      tracking: 0.5,
       fontRole: 'plain',
     },
     bodyMedium: {
@@ -419,7 +424,8 @@ export const SYS_DURATION = {
 } as const satisfies Record<DurationToken, number>
 
 /**
- * State layers (`md.sys.state.*`). The keyboard focus indicator
+ * State layers (`md.sys.state.*`): the four interaction opacities, the one
+ * shared disabled opacity and the keyboard focus indicator
  * (`md.sys.state.focus-indicator.*`), the values every hub set that names them
  * prints: 3dp thick, 2dp outside the bounds (`outerOffset`), or 3dp inset
  * (`innerOffset`) where a set's row names `focus-indicator.inner-offset`.
@@ -431,6 +437,13 @@ export const SYS_STATE = {
     pressed: 0.1,
     dragged: 0.16,
   },
+  /**
+   * `StateLayerTokens.kt`'s `DisabledOpacity`: the ONE value every disabled
+   * component layer composes (container, label, icon at 38%). It is not under
+   * `stateLayerOpacity` because a disabled layer is not a state layer over
+   * content — it is the content itself, dimmed.
+   */
+  disabledOpacity: 0.38,
   focusIndicator: {
     thickness: 3,
     outerOffset: 2,
@@ -438,6 +451,7 @@ export const SYS_STATE = {
   },
 } as const satisfies {
   readonly stateLayerOpacity: Record<'hover' | 'focus' | 'pressed' | 'dragged', number>
+  readonly disabledOpacity: number
   readonly focusIndicator: {
     readonly thickness: number | null
     readonly outerOffset: number | null

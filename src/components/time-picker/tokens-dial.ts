@@ -113,6 +113,9 @@ const TIME_PICKER_TOKENS_DEF = {
     horizontal: {
       container: { width: 216, height: 38 },
     },
+    // androidx `PeriodSelectorOutlineColor/Width` are still generated, but no renderer reads them:
+    // the AM/PM toggle "no longer renders a border" (TimePicker.kt `periodSelectorBorderColor`).
+    // The row stays for a caller that opts into `PeriodSelector`'s `outlineWidth`.
     outline: {
       color: colorRef('outline'),
       width: 1,

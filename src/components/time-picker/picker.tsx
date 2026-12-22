@@ -22,7 +22,6 @@ import { HORIZONTAL_PERIOD_GAP, PERIOD_GAP, SUPPORTING_TEXT_TOP_GAP } from './co
 import { TimePickerDial } from './dial-face'
 import { dialFaceHour } from './dial-math'
 import { TimePickerDisplayFields } from './display-fields'
-import { createTimePickerFields } from './field-model'
 import { PeriodSelector } from './period-selector'
 import { createTimePickerGesture } from './picker-gesture'
 import { createTimePickerModel } from './picker-model'
@@ -38,14 +37,15 @@ export function TimePicker(props: TimePickerProps) {
   const inputTokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS)
   const md = useMaterialTheme()
   const model = createTimePickerModel(props, tokens, inputTokens)
-  const fields = createTimePickerFields(model)
-  const gesture = createTimePickerGesture(model, fields)
+  const gesture = createTimePickerGesture(model)
 
-  /** The period toggle keeps the 12h face's own half-day when it flips. */
+  /**
+   * The period toggle keeps the 12h face's own half-day when it flips (the display toggles read
+   * the hour off the model, so nothing else is kept in step).
+   */
   const selectPeriod = (next: AmPm) => {
     model.period.set(next)
     model.setHour(from12h(dialFaceHour(model.hour()), next) ?? model.hour())
-    fields.syncFieldText()
   }
 
   return (
@@ -95,12 +95,14 @@ export function TimePicker(props: TimePickerProps) {
               style={{ flexDirection: 'row', alignItems: 'center' }}
             >
               <View style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-                <TimePickerDisplayFields model={model} fields={fields} />
+                <TimePickerDisplayFields model={model} />
                 <If when={!model.is24()}>
                   <View
                     testID={model.idOf('ampm-horizontal')}
                     style={{ paddingTop: HORIZONTAL_PERIOD_GAP }}
                   >
+                    {/* No outline: the AM/PM toggle no longer renders a border (androidx
+                        TimePicker.kt `periodSelectorBorderColor`: "no longer used"). */}
                     <PeriodSelector
                       value={model.period}
                       onSelect={selectPeriod}
@@ -110,7 +112,6 @@ export function TimePicker(props: TimePickerProps) {
                       shape={model.m().periodShape}
                       colors={model.periodColors()}
                       labelType={() => tokens.periodSelector.labelText.type()}
-                      outlineWidth={tokens.periodSelector.outline.width()}
                       horizontal
                       testID={model.idOf('ampm')}
                     />
@@ -127,8 +128,9 @@ export function TimePicker(props: TimePickerProps) {
               style={{ alignItems: 'center' }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <TimePickerDisplayFields model={model} fields={fields} />
+                <TimePickerDisplayFields model={model} />
                 <If when={!model.is24()}>
+                  {/* No outline, as the horizontal form above. */}
                   <PeriodSelector
                     value={model.period}
                     onSelect={selectPeriod}
@@ -138,7 +140,6 @@ export function TimePicker(props: TimePickerProps) {
                     shape={model.m().periodShape}
                     colors={model.periodColors()}
                     labelType={() => tokens.periodSelector.labelText.type()}
-                    outlineWidth={tokens.periodSelector.outline.width()}
                     startGap={props.vibrant
                       ? tokens.vibrant.periodToggleLargePadding()
                       : PERIOD_GAP}

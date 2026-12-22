@@ -17,6 +17,7 @@ export const entry = {
     'horizontal',
     'showScrollbar',
     'fade',
+    'interactive',
     'fadeDelay',
     'fadeDuration',
     'direction',
@@ -47,6 +48,15 @@ export const entry = {
       source: 'catalog',
       knob: 'showScrollbar',
       set: { fade: false },
+    },
+    {
+      id: 'interactive',
+      title: 'Interactive',
+      description: 'The bar that takes presses at its own 8dp, 2dp in from the edge: drag its thumb, press its track to jump, hover it to keep it visible.',
+      source: 'catalog',
+      knob: 'interactive',
+      // The knob view's thickness and inset are the visual bar's 4dp at the edge.
+      set: { fade: false, thickness: 8, crossAxisInset: 2 },
     },
     {
       id: 'thickness',

@@ -1,6 +1,7 @@
 /**
- * The plain tooltip's surface: the label pill in its container color, its optional caret, and the
- * fade that mounts it fresh per show and reports its own exit.
+ * The plain tooltip's surface: the label pill in its container color, sized by its `md.comp
+ * .plain-tooltip.*` layout rows, its optional caret, and the fade that mounts it fresh per show and
+ * reports its own exit.
  *
  * References:
  * - .agents/skills/material-design/references/components/tooltips/{specs,guidelines,accessibility}.md
@@ -16,7 +17,7 @@ import { createSpringFade } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { TooltipCaret } from './caret'
-import { TOOLTIP_MIN_HEIGHT, tooltipPillFrame } from './data'
+import { tooltipPillFrame } from './data'
 import { tooltipPillPlacement } from './layout'
 import { TOOLTIP_TOKENS } from './tokens'
 
@@ -26,11 +27,13 @@ export function TooltipPill(props: TooltipPillProps) {
   const pill = createSpringFade('fastEffects', md, { spatial: true })
   /** The plain Tooltip's own `md.comp.plain-tooltip.*` rows, bound to the nearest theme. */
   const tokens = useCompTokens<TooltipTokenContract>('plainTooltip', TOOLTIP_TOKENS)
-  // Portaled, the surrounding Overlay owns the frame: no anchor-relative class, no gap.
+  // Portaled, the surrounding Overlay owns the frame: no anchor-relative class, no gap. The caret
+  // frame's gap and half height are the token rows (`gap.trigger-tooltip`, `min-height`).
   const placement = () => tooltipPillPlacement(props.caret, {
     portaled: props.portaled,
     align: 'center',
-    halfHeight: TOOLTIP_MIN_HEIGHT / 2,
+    halfHeight: tokens.minHeight() / 2,
+    gap: tokens.gap.triggerTooltip(),
   })
   const seq = { n: 0 }
   effect(() => {
@@ -62,8 +65,10 @@ export function TooltipPill(props: TooltipPillProps) {
         ? `${props.testID}-tooltip`
         : undefined}
       // A portaled pill takes its width from the Overlay's room: a long label wraps inside the
-      // margin instead of running past the window. The in-anchor caret pill keeps
-      // `whitespace-nowrap` so its width resolves to the label instead of the anchor's width.
+      // margin instead of running past the window — and inside the published `max-width` row when
+      // the window is wider still (the frame in ./data applies the caps). The in-anchor caret pill
+      // keeps `whitespace-nowrap` so its width resolves to the label instead of the anchor's width;
+      // its label is one short line.
       class={`${placement().class}${props.portaled
         ? ''
         : ' whitespace-nowrap'}`}

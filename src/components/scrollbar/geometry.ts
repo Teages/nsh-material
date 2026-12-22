@@ -38,6 +38,8 @@ export interface ScrollbarGeometryInput {
 
 export interface ScrollbarThumbGeometry {
   orientation: ScrollbarOrientation
+  /** The layout direction the thumb travels in (mirrors a horizontal RTL track). */
+  direction: ScrollbarDirection
   thickness: number
   trackStart: number
   trackLength: number
@@ -82,8 +84,12 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
   if (trackLength <= 0 || trackLength < minLength)
     return null
 
-  const maxLength = trackLength * maxFraction
-  const thumbLength = Math.min(maxLength, Math.max(minLength, (trackLength * viewport) / content))
+  // The maximum never undercuts the minimum: on a track shorter than
+  // `minLength / maxFraction` the two bounds would cross (a 25pt track at
+  // the 24pt minimum and 0.9 → 22.5 < 24), and `coerceIn(lo, hi)` with lo > hi
+  // throws in androidx (`Scrollbar.kt` lifts the max to the min first).
+  const clampedMax = Math.max(minLength, trackLength * maxFraction)
+  const thumbLength = Math.min(clampedMax, Math.max(minLength, (trackLength * viewport) / content))
   const maxOffset = content - viewport
   const rawFraction = maxOffset > 0
     ? finite(input.offset, 0) / maxOffset
@@ -99,6 +105,7 @@ export function scrollbarThumbGeometry(input: ScrollbarGeometryInput): Scrollbar
 
   return {
     orientation,
+    direction,
     thickness,
     trackStart: mainInset,
     trackLength,

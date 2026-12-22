@@ -113,8 +113,10 @@ export type TypeRole
 export type TypeSet = 'baseline' | 'emphasized'
 
 /**
- * The system spacing tokens (`md.sys.measurement.<name>`): the 0x base and the
- * 1x..9x multiples of 8dp, with the nested 0.25x/0.5x/0.75x/1.25x units.
+ * The system spacing tokens (`md.sys.measurement.<name>`): the 0x base, the
+ * 1x..9x multiples of 8dp, and the nested quarter steps between them
+ * (0.25x/0.5x/0.75x/1.25x/1.5x/1.75x/2.5x/4.5x) — `MeasurementTokens.kt`'s
+ * 18 rows.
  */
 export type SpacingToken
   = | 'space0'
@@ -123,9 +125,13 @@ export type SpacingToken
     | 'space75'
     | 'space100'
     | 'space125'
+    | 'space150'
+    | 'space175'
     | 'space200'
+    | 'space250'
     | 'space300'
     | 'space400'
+    | 'space450'
     | 'space500'
     | 'space600'
     | 'space700'

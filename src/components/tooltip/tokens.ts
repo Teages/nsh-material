@@ -1,15 +1,18 @@
 /**
  * The plain Tooltip's component tokens (`md.comp.plain-tooltip.*` → `comp.plainTooltip.*`): the
- * container's color and shape and the supporting text's color plus its five type columns and the
- * composed `type` aggregate.
+ * container's color and shape, the hub "Layout" group (the pill's frame floor and caps, its gap
+ * from the anchor and its padding) and the supporting text's color plus its five type columns and
+ * the composed `type` aggregate.
  *
  * References:
- * - .agents/skills/material-design/references/components/tooltips/specs.md
- * - .agents/skills/material-implementation/source/androidx-material3/Tooltip.kt
+ * - .agents/skills/material-design/references/components/tooltips/specs.md (§Tokens & specs)
+ * - .agents/skills/material-design/tokens/data/tooltips.json (`md.comp.plain-tooltip.*`, "Layout")
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/PlainTooltipTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/Tooltip.kt
  *
- * NOTE: no source publishes the measurements as rows (24dp height, 8/4 padding, 40dp min width), so
- * they are renderer constants in ./data.ts.
+ * The seven layout rows ARE published (the hub's "Layout" group; androidx `PlainTooltipTokens`):
+ * the three aliased ones (`gap.trigger-tooltip`, `padding.vertical`, `padding.horizontal`) keep
+ * their `md.sys.measurement.*` reference, the four sizes are literals in both sources.
  */
 
 import type { TextStyle } from 'nsh'
@@ -40,6 +43,24 @@ export interface TooltipTokenContract {
     color: AnimatedColor
     shape: CornerToken
   }
+  /** `md.comp.plain-tooltip.min-height` (androidx `TooltipMinHeight`, 24dp): the pill's floor. */
+  minHeight: number
+  /** `md.comp.plain-tooltip.max-height` (56dp): the pill's cap — three body-small lines. */
+  maxHeight: number
+  /** `md.comp.plain-tooltip.min-width` (androidx `TooltipMinWidth`, 40dp). */
+  minWidth: number
+  /** `md.comp.plain-tooltip.max-width` (320dp): a longer label wraps inside it. */
+  maxWidth: number
+  gap: {
+    /** `md.comp.plain-tooltip.gap.trigger-tooltip` (androidx `GapTrigger`): the pill's gap from its anchor. */
+    triggerTooltip: number
+  }
+  padding: {
+    /** `md.comp.plain-tooltip.padding.vertical` (androidx `PaddingVertical`). */
+    vertical: number
+    /** `md.comp.plain-tooltip.padding.horizontal` (androidx `PaddingHorizontal`). */
+    horizontal: number
+  }
   supportingText: TooltipSupportingTextTokenContract
 }
 
@@ -58,6 +79,17 @@ export const TOOLTIP_TOKENS: ComponentDefaults<TooltipTokenContract> = {
   container: {
     color: md => md.sys.color.inverseSurface,
     shape: 'extraSmall',
+  },
+  minHeight: 24,
+  maxHeight: 56,
+  minWidth: 40,
+  maxWidth: 320,
+  gap: {
+    triggerTooltip: md => md.sys.measurement.space50,
+  },
+  padding: {
+    vertical: md => md.sys.measurement.space50,
+    horizontal: md => md.sys.measurement.space100,
   },
   supportingText: {
     color: md => md.sys.color.inverseOnSurface,

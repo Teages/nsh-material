@@ -137,6 +137,8 @@ export function TimeScroll(props: TimeScrollProps) {
             : 'minute'}
         />
         <If when={!model.is24()}>
+          {/* No outline: the AM/PM toggle no longer renders a border (androidx TimePicker.kt
+              `periodSelectorBorderColor`: "no longer used"). */}
           <PeriodSelector
             value={model.period}
             onSelect={(next) => {
@@ -155,7 +157,6 @@ export function TimeScroll(props: TimeScrollProps) {
               outline: model.c().periodOutline,
             }}
             labelType={() => tokens.periodSelector.labelText.type()}
-            outlineWidth={tokens.periodSelector.outline.width()}
             startGap={tokens.vibrant.periodTogglePadding()}
             testID={props.testID
               ? `${props.testID}-ampm`

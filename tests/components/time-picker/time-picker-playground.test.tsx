@@ -7,7 +7,8 @@
  * (`component=input&variant=12&vibrant=true&value=07:15`) rather than a
  * fixture row. What is asserted is the components': the role/name each surface
  * leaves, which surface a `component`/`mode`/`layout` value renders, the
- * typed-field, dial-drag and wheel reports (their payloads), the
+ * display toggles' roles and states with their phase reports, the dial-drag
+ * and wheel reports (their payloads), the
  * disabled/confirm/cancel gates and the constrained-viewport fallback. The
  * playground's own wiring is `playgrounds/time-pickers/time-pickers.test.tsx`'s.
  *
@@ -62,17 +63,16 @@ test('the dial face: a named live-selection group per phase, its numbered button
   expect(app.shows('id:subject-dial-hour-7')).toBe(false)
   await app.press('id:subject-dial-minute-45')
   expect(lastReport(app, 'onChange')).toBe('07:45')
-  // The inner 24h ring reaches the PM hours. Selecting the hour phase is a
-  // focus gesture on the display field (a real text input), which `clear()`
-  // performs.
-  await app.clear('id:subject-hour-field')
+  // The inner 24h ring reaches the PM hours. Selecting the hour phase is a press on the
+  // hour toggle (the display fields are toggles, not text inputs).
+  await app.press('id:subject-hour-field')
   await app.press('id:subject-dial-hour-19-inner')
   expect(lastReport(app, 'onChange')).toBe('19:45')
   // The 12 o'clock outer slot is midnight, the inner one noon.
-  await app.clear('id:subject-hour-field')
+  await app.press('id:subject-hour-field')
   await app.press('id:subject-dial-hour-12')
   expect(lastReport(app, 'onChange')).toBe('00:45')
-  await app.clear('id:subject-hour-field')
+  await app.press('id:subject-hour-field')
   await app.press('id:subject-dial-hour-12-inner')
   expect(lastReport(app, 'onChange')).toBe('12:45')
 })
@@ -80,7 +80,7 @@ test('the dial face: a named live-selection group per phase, its numbered button
 test('every 12h surface names its AM/PM pair; the dial keeps its period and the column moves it', async () => {
   const dial = await openTimePickers({ component: 'dial', variant: '12', value: '21:05' })
   expect(dial.count('role:group[Time — hour 9 of 12]')).toBe(1)
-  expect(dial.count('role:group[AM or PM]')).toBe(1)
+  expect(dial.count('role:radiogroup[AM or PM]')).toBe(1)
   expect(dial.count('role:radio[AM]')).toBe(1)
   expect(dial.count('role:radio[PM]')).toBe(1)
   // The 12h face has no inner ring.
@@ -89,10 +89,13 @@ test('every 12h surface names its AM/PM pair; the dial keeps its period and the 
   expect(lastReport(dial, 'onChange')).toBe('19:05')
   await dial.press('id:subject-ampm-AM')
   expect(lastReport(dial, 'onChange')).toBe('07:05')
+  // Still a radio group: the pressed half is the checked one and the other is not.
+  expect(dial.accessibility('id:subject-ampm-AM')?.checked).toBe('true')
+  expect(dial.accessibility('id:subject-ampm-PM')?.checked).toBe('false')
   // The input and the scroll field carry the same named pair.
   for (const component of ['input', 'scroll'] as const) {
     const app = await openTimePickers({ component, variant: '12', value: '07:15' })
-    expect(app.count('role:group[AM or PM]')).toBe(1)
+    expect(app.count('role:radiogroup[AM or PM]')).toBe(1)
     expect(app.count('role:radio[AM]')).toBe(1)
     expect(app.count('role:radio[PM]')).toBe(1)
   }
@@ -109,7 +112,7 @@ test('every component × clock renders its surface, and the face number keeps th
           : 'id:subject-dial-hour-7'
       expect(app.shows(surface)).toBe(true)
       // The 12h face adds its half-day pair to every surface.
-      expect(app.count('role:group[AM or PM]')).toBe(variant === '12'
+      expect(app.count('role:radiogroup[AM or PM]')).toBe(variant === '12'
         ? 1
         : 0)
     }
@@ -282,33 +285,49 @@ test('layout: the window picks the form, an explicit layout wins, and the 12h pe
   }
 })
 
-test('the dial display fields: typed digits move the value and the face, commit normalizes, an off-range buffer reverts', async () => {
+test('the dial display fields are toggles, not text inputs: a press switches the phase and never edits the time', async () => {
   const app = await openTimePickers({ component: 'dial', value: '09:30' })
-  // A legal hour follows live, with no mask while typing (the raw "7")…
-  await app.clear('id:subject-hour-field')
-  await app.type('id:subject-hour-field', '7')
-  expect(app.value('id:subject-hour-field')).toBe('7')
+  const hour = 'id:subject-hour-field'
+  const minute = 'id:subject-minute-field'
+  // accessibility.md §Labeling elements: "On dial time pickers, the fields are toggles, not
+  // directly editable text fields" (hub role: Toggle). Each is one button whose selected
+  // state is the dial's phase, named as before.
+  const hourNode = app.accessibility(hour)
+  expect(hourNode?.role).toBe('button')
+  expect(hourNode?.selected).toBe(true)
+  expect(hourNode?.name).toBe('Time — hour 09')
+  const minuteNode = app.accessibility(minute)
+  expect(minuteNode?.role).toBe('button')
+  expect(minuteNode?.selected).toBe(false)
+  expect(minuteNode?.name).toBe('Time — minute 30')
+  // No text field: nothing reads back as an input's value, and nothing can be typed into one.
+  expect(app.value(hour)).toBeNull()
+  await expect(() => app.clear(minute)).rejects.toThrow()
+  // A press on the minute toggle moves the phase to it — reported once — and the face follows.
+  await app.press(minute)
+  expect(reported(app, 'onPhaseChange')).toEqual(['minute'])
+  expect(app.accessibility(minute)?.selected).toBe(true)
+  expect(app.accessibility(hour)?.selected).toBe(false)
+  expect(app.count('id:subject >> role:group[Time — minute 30 of 60]')).toBe(1)
+  // Pressing the already-active field is no phase change: nothing more is reported.
+  await app.press(minute)
+  expect(reported(app, 'onPhaseChange')).toEqual(['minute'])
+  // The hour toggle brings the hour phase back. A toggle moves the selection only: the time
+  // itself never changed.
+  await app.press(hour)
+  expect(lastReport(app, 'onPhaseChange')).toBe('hour')
+  expect(app.accessibility(hour)?.selected).toBe(true)
+  expect(events(app, 'onChange')).toEqual([])
+})
+
+test('the input picker keeps its text fields: the same hour slot is an editable input there', async () => {
+  // The counterpart of the dial's toggles — accessibility.md: "On input time pickers, the
+  // fields are text inputs": the value reads back, and typing edits it.
+  const app = await openTimePickers({ component: 'input', value: '09:30' })
+  expect(app.value('id:subject-hour')).toBe('09')
+  await app.clear('id:subject-hour')
+  await app.type('id:subject-hour', '7')
   expect(lastReport(app, 'onChange')).toBe('07:30')
-  // …and the dial's live-selection label follows the typed value.
-  expect(app.count('id:subject >> role:group[Time — hour 7 of 24]')).toBe(1)
-  // Return commits and normalizes (zero-padded display form); it also walks
-  // the focus hour → minute.
-  await app.keyboard.press('enter')
-  expect(app.value('id:subject-hour-field')).toBe('07')
-  // The minute field: typing selects its phase and moves the dial too.
-  await app.clear('id:subject-minute-field')
-  await app.type('id:subject-minute-field', '5')
-  expect(lastReport(app, 'onChange')).toBe('07:05')
-  expect(app.count('id:subject >> role:group[Time — minute 5 of 60]')).toBe(1)
-  // An out-of-range buffer never reaches the value: "6" is legal and moves
-  // the minute, "60" is not and is reverted on commit to the last legal value
-  // (androidx's TimeInputTransformation revert-all rule).
-  await app.clear('id:subject-minute-field')
-  await app.type('id:subject-minute-field', '60')
-  expect(app.value('id:subject-minute-field')).toBe('60')
-  expect(lastReport(app, 'onChange')).toBe('07:06')
-  await app.keyboard.press('enter')
-  expect(app.value('id:subject-minute-field')).toBe('06')
 })
 
 test('the hour face: a drag that starts on a number moves the selection and advances', async () => {
@@ -355,6 +374,7 @@ test('disabled gates every surface and keeps its content', async () => {
   expect(dial.shows('label:Hour 7 of 24')).toBe(true)
   expect(dial.enabled('id:subject-dial-hour-7')).toBe(false)
   expect(dial.enabled('id:subject-hour-field')).toBe(false)
+  expect(dial.accessibility('id:subject-hour-field')?.disabled).toBe(true)
   await expect(() => dial.press('id:subject-dial-hour-7')).rejects.toThrow()
   expect(events(dial, 'onChange')).toEqual([])
   // The 12h pair follows the same gate (and is live when the control is).

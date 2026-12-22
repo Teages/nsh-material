@@ -1,6 +1,9 @@
 /**
- * The shared 12h period selector: a 1dp-outlined column (or landscape row) of two `role="radio"`
- * halves, reused by the dial display row and the scroll field with their own geometry and rows.
+ * The shared 12h period selector: a column (or landscape row) of two `role="radio"` halves,
+ * reused by the dial display row and the scroll field with their own geometry and rows. It draws
+ * NO outline: androidx TimePicker.kt (`periodSelectorBorderColor`) — "the AM/PM toggle no longer
+ * renders a border", and the hub's `md.comp.time-pickers` set publishes no outline row. A caller
+ * with a published outline row opts in through `outlineWidth`.
  *
  * References:
  * - .agents/skills/material-design/references/components/time-pickers/
@@ -29,7 +32,7 @@ export interface PeriodSelectorColors {
   outline: StaticColor
 }
 
-/** md.comp.time-(input|picker).period-selector: a 1dp-outlined column of two `role="radio"` halves. */
+/** md.comp.time-(input|picker).period-selector: a column of two `role="radio"` halves. */
 export function PeriodSelector(props: {
   value: () => AmPm
   onSelect: (next: AmPm) => void
@@ -39,6 +42,10 @@ export function PeriodSelector(props: {
   shape: CornerToken | 'full'
   colors: PeriodSelectorColors
   labelType: () => TextStyle
+  /**
+   * An opt-in outline around the selector and between its halves (a published `outline.width` row,
+   * as the input picker's 1dp). Omitted or `0`: no border, no divider — the default.
+   */
   outlineWidth?: number
   testID?: string
   accessibilityLabel?: string
@@ -53,6 +60,7 @@ export function PeriodSelector(props: {
   }
   const radius = () => cornerRadiusFrom(md, props.shape, props.height)
   const halfWidth = () => props.width / 2
+  const outlineWidth = () => props.outlineWidth ?? 0
   const outline = () =>
     props.disabled
       ? withAlpha(props.colors.outline, DISABLED_OUTLINE_OPACITY)
@@ -161,13 +169,13 @@ export function PeriodSelector(props: {
   return (
     <View
       testID={props.testID}
-      role="group"
+      role="radiogroup"
       accessibilityLabel={props.accessibilityLabel ?? 'AM or PM'}
       style={{
         width: props.width,
         height: props.height,
         borderRadius: radius(),
-        borderWidth: props.outlineWidth ?? 1,
+        borderWidth: outlineWidth(),
         borderColor: outline(),
         // The vertical form sits beside the fields; the horizontal form is stacked below.
         marginLeft: props.horizontal
@@ -180,19 +188,24 @@ export function PeriodSelector(props: {
       }}
     >
       {renderHalf('AM')}
-      <View style={{
-        width: props.horizontal
-          ? props.outlineWidth ?? 1
-          : undefined,
-        height: props.horizontal
-          ? undefined
-          : props.outlineWidth ?? 1,
-        alignSelf: props.horizontal
-          ? 'stretch'
-          : undefined,
-        backgroundColor: outline(),
-      }}
-      />
+      {/* The divider between the halves is the outline's own; none without an outline. */}
+      {outlineWidth() > 0
+        ? (
+            <View style={{
+              width: props.horizontal
+                ? outlineWidth()
+                : undefined,
+              height: props.horizontal
+                ? undefined
+                : outlineWidth(),
+              alignSelf: props.horizontal
+                ? 'stretch'
+                : undefined,
+              backgroundColor: outline(),
+            }}
+            />
+          )
+        : null}
       {renderHalf('PM')}
     </View>
   )

@@ -26,8 +26,9 @@ function findNode(nodes: LayoutTreeNode[], testID: string): LayoutTreeNode | nul
 test('keyboard: arrows move focus around the minute face and Enter selects the focused number', async () => {
   for (const platform of ['macos', 'web'] as const) {
     const app = await open(FIXTURE, { clock: {}, platform })
-    await app.keyboard.press('tab') // hour field
-    await app.keyboard.press('tab') // minute field
+    await app.keyboard.press('tab') // the hour toggle
+    await app.keyboard.press('tab') // the minute toggle
+    await app.keyboard.press('enter') // activates it: the minute face is up
     await app.keyboard.press('tab') // first minute number (00)
     await app.keyboard.press('right')
     await app.keyboard.press('enter')
@@ -42,9 +43,9 @@ test('keyboard: arrows move focus around the minute face and Enter selects the f
 
 test('keyboard: the active face is ONE Tab stop and Tab leaves it for the next control', async () => {
   const app = await open(FIXTURE, { clock: {}, platform: 'macos' })
-  await app.keyboard.press('tab') // hour field
-  await app.keyboard.press('tab') // minute field
-  await app.keyboard.press('tab') // the face's one stop
+  await app.keyboard.press('tab') // the hour toggle
+  await app.keyboard.press('tab') // the minute toggle
+  await app.keyboard.press('tab') // the hour face's one stop (the phase never moved)
   await app.keyboard.press('tab') // leaves the face: the fixture's Open button
   await app.keyboard.press('enter')
   await app.waitFor('id:tpdialog')
@@ -54,9 +55,10 @@ test('focus: a keyboard-focused number paints its focus layer', async () => {
   const app = await open(FIXTURE, { clock: {}, platform: 'web' })
   await app.hover('id:tp-caption')
   expect(app.viewStyle('id:tp-dial-minute-0')?.backgroundColor).toBeUndefined()
-  await app.keyboard.press('tab') // hour field
-  await app.keyboard.press('tab') // minute field
-  await app.keyboard.press('tab') // first minute number
+  await app.keyboard.press('tab') // the hour toggle
+  await app.keyboard.press('tab') // the minute toggle
+  await app.keyboard.press('enter') // activates it: the minute face is up
+  await app.keyboard.press('tab') // the first minute number (00)
   expect(app.viewStyle('id:tp-dial-minute-0')?.backgroundColor).toBeDefined()
 })
 
@@ -72,7 +74,8 @@ test('hover: a dial number paints its hover layer and clears it on leave', async
 
 test('press: holding a dial number mounts its pressed ink layer', async () => {
   const app = await open(FIXTURE, { clock: {}, platform: 'web' })
-  await app.clear('id:tp-minute-field')
+  // The minute toggle's press puts the minute face up (the display fields are toggles, not inputs).
+  await app.press('id:tp-minute-field')
   const before = findNode(app.layoutTree(), 'tp-dial-minute-55')!
   expect(before.children.map(child => child.type)).toEqual(['text'])
   await app.dragAndHold('id:tp-dial-minute-55', { x: 0, y: 0 }, { hold: 140 })
