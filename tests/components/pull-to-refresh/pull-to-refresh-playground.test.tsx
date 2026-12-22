@@ -3,7 +3,7 @@
  * playground.
  *
  * The playground's knobs are the wrapper's props, so a combination is an
- * address (`indicator=loading&disabled=true`) rather than a fixture row. What
+ * address (`indicator=baseline&disabled=true`) rather than a fixture row. What
  * is asserted is the component's: the refresh a pull past the threshold
  * reports, the in-flight announcement it mounts, the `refreshing` gate, the
  * `disabled` gate across every indicator, and the default chrome the slot
@@ -18,7 +18,7 @@ import type { App } from 'nsh/test'
 import { expect, test } from 'nsh/test'
 import { events, openPlayground } from '../../playground'
 
-const INDICATORS = ['default', 'loading', 'custom'] as const
+const INDICATORS = ['expressive', 'baseline', 'custom'] as const
 
 function openPull(
   params: Record<string, unknown> = {},
@@ -82,36 +82,51 @@ test('disabled: the area refuses the refresh in every indicator', async () => {
 })
 
 test('default indicator: the Material chrome is mounted, and a caller indicator keeps precedence', async () => {
-  // The wrapper draws the androidx PullToRefreshDefaults chrome (the 80dp
-  // strip, the 40dp box and its content) — the slot is empty.
-  const standard = await openPull({ indicator: 'default' })
-  expect(standard.shows('id:subject-default-indicator')).toBe(true)
-  expect(standard.shows('id:subject-default-indicator-box')).toBe(true)
-  expect(standard.shows('id:subject-default-indicator-content')).toBe(true)
-  expect(standard.shows('id:subject-indicator')).toBe(false)
+  // The default is the M3 Expressive contained LoadingIndicator: the 48dp
+  // box inside the clipping strip — the caller slot is empty.
+  const expressive = await openPull({ indicator: 'expressive' })
+  expect(expressive.shows('id:subject-default-indicator')).toBe(true)
+  expect(expressive.shows('id:subject-default-indicator-box')).toBe(true)
+  expect(expressive.shows('id:subject-default-indicator-content')).toBe(true)
+  expect(expressive.shows('id:subject-indicator')).toBe(false)
+  const expressiveBox = expressive.layout('id:subject-default-indicator-box')!
+  expect(expressiveBox.width).toBe(48)
+  expect(expressiveBox.height).toBe(48)
   // The refresh path keeps the chrome mounted (the content swaps to the
-  // pinned circular indicator while refreshing).
-  await pull(standard)
-  expect(standard.shows('id:subject-default-indicator-content')).toBe(true)
-  expect(standard.shows('role:progressbar[Refreshing]')).toBe(true)
+  // indeterminate loop while refreshing).
+  await pull(expressive)
+  expect(expressive.shows('id:subject-default-indicator-content')).toBe(true)
+  expect(expressive.shows('role:progressbar[Refreshing]')).toBe(true)
+
+  // `indicatorVariant: 'baseline'` opts into the 40dp baseline box while
+  // keeping the same chrome, refresh trigger and announcement.
+  const baseline = await openPull({ indicator: 'baseline' })
+  expect(baseline.shows('id:subject-default-indicator')).toBe(true)
+  expect(baseline.shows('id:subject-default-indicator-box')).toBe(true)
+  expect(baseline.shows('id:subject-default-indicator-content')).toBe(true)
+  expect(baseline.shows('id:subject-indicator')).toBe(false)
+  const baselineBox = baseline.layout('id:subject-default-indicator-box')!
+  expect(baselineBox.width).toBe(40)
+  expect(baselineBox.height).toBe(40)
+  await pull(baseline)
+  expect(refreshes(baseline)).toBe(1)
+  expect(baseline.shows('id:subject-default-indicator-content')).toBe(true)
+  expect(baseline.shows('role:progressbar[Refreshing]')).toBe(true)
 
   // A caller `indicator` replaces the default entirely: the slot mounts and
   // no default chrome does.
-  for (const indicator of ['loading', 'custom'] as const) {
-    const app = await openPull({ indicator })
-    expect(app.shows('id:subject-indicator')).toBe(true)
-    expect(app.shows('id:subject-default-indicator')).toBe(false)
-    expect(app.shows('id:subject-default-indicator-box')).toBe(false)
-  }
+  const custom = await openPull({ indicator: 'custom' })
+  expect(custom.shows('id:subject-indicator')).toBe(true)
+  expect(custom.shows('id:subject-default-indicator')).toBe(false)
+  expect(custom.shows('id:subject-default-indicator-box')).toBe(false)
 })
 
-test('custom slot: the loading indicator sits inside the clipped threshold band', async () => {
-  const app = await openPull({ indicator: 'loading', threshold: 40 })
+test('custom slot: the caller band sits inside the clipped threshold strip', async () => {
+  const app = await openPull({ indicator: 'custom', threshold: 40 })
   const strip = app.layout('id:subject-indicator')!
   const box = app.layout('id:subject-indicator-box')!
   // The slot carries the IndicatorBox geometry for any caller content: a
-  // threshold-tall band inside the strip with the shadow bleed below it.
+  // threshold-tall band inside the strip with the baseline shadow bleed below it.
   expect(strip.height).toBe(40 + 16)
   expect(box.height).toBe(40)
-  expect(app.shows('role:progressbar[Loading]')).toBe(true)
 })

@@ -185,6 +185,8 @@ test('geometry: the indicator travels to the threshold boundary, so threshold â‰
   expect(pullIndicatorStripHeight(40)).toBe(56)
   expect(pullIndicatorStripHeight(80)).toBe(96)
   expect(pullIndicatorStripHeight(160)).toBe(176)
+  // Without a shadow (the expressive default's Level0), the strip is the bare travel.
+  expect(pullIndicatorStripHeight(80, null)).toBe(80)
 })
 
 test('focus ring: the scroll host uses the sys 3dp secondary ring 2dp outside', () => {
@@ -232,11 +234,13 @@ test('threshold geometry: the default strip and travel follow threshold at 40 an
     const root = app.layout(`id:pull-threshold-${threshold}`)!
     const strip = app.layout(`id:pull-threshold-${threshold}-default-indicator`)!
     const box = app.layout(`id:pull-threshold-${threshold}-default-indicator-box`)!
-    // The clipping strip is the threshold's travel plus the shadow bleed; it
-    // used to stay 96 (80 + bleed) while the host reserved `threshold`.
-    expect(strip.height).toBe(threshold + 16)
+    // The default is the M3 Expressive contained LoadingIndicator: a 48dp
+    // box with a Level0 elevation (no shadow), so the clipping strip is the
+    // bare threshold travel with no bleed.
+    expect(strip.height).toBe(threshold)
+    expect(box.width).toBe(48)
+    expect(box.height).toBe(48)
     expect(box.x).toBe(root.x + (root.width - box.width) / 2)
-    expect(box.height).toBe(40)
   }
 })
 
@@ -250,6 +254,9 @@ test('token definitions: the threshold is an addressable comp.pullToRefresh row'
   expect(
     (PULL_TO_REFRESH_TOKENS as { threshold: number }).threshold,
   ).toBe(80)
+  expect(
+    (PULL_TO_REFRESH_TOKENS as { loadingIndicator: { size: number } }).loadingIndicator.size,
+  ).toBe(48)
 })
 
 test('Enter refreshes the focused scroll area once while it is idle', async () => {

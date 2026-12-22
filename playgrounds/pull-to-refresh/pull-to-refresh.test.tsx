@@ -22,10 +22,12 @@ test('the refreshing knob opens in the in-flight state', async () => {
   expect(app.shows('id:subject-default-indicator-content')).toBe(true)
 })
 
-test('the indicator knob swaps the Material chrome for the caller-drawn slot', async () => {
-  const app = await openPlayground('./App.tsx', { indicator: 'custom' })
-  expect(app.shows('id:subject-default-indicator')).toBe(false)
-  expect(app.shows('id:subject-indicator')).toBe(true)
+test('the indicator knob swaps the Material chrome for the baseline opt-in or the caller-drawn slot', async () => {
+  const baseline = await openPlayground('./App.tsx', { indicator: 'baseline' })
+  expect(baseline.shows('id:subject-default-indicator-content')).toBe(true)
+  const custom = await openPlayground('./App.tsx', { indicator: 'custom' })
+  expect(custom.shows('id:subject-default-indicator')).toBe(false)
+  expect(custom.shows('id:subject-indicator')).toBe(true)
 })
 
 test('a disabled area reports no refresh', async () => {

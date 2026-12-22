@@ -17,9 +17,9 @@ import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { CarouselColors } from './colors'
 import type { CarouselGeometry } from './geometry-model'
 import type { CarouselTokenContract } from './tokens'
-import type { CarouselProps } from './types'
+import type { CarouselOrientation, CarouselProps } from './types'
 
-import { computed, createAnimatedValue, effect, reduceMotion, signal } from 'nsh'
+import { announce, computed, createAnimatedValue, effect, reduceMotion, signal } from 'nsh'
 import { shadowBleed, shadowBleedGrid } from '../../foundation/style'
 import { carouselColors } from './colors'
 import { carouselItemAlpha, carouselParallaxNode } from './effects'
@@ -30,6 +30,7 @@ import {
   carouselViewportWidth,
 } from './frame'
 import { carouselItemAspectRatio, resolveCarouselGeometry } from './geometry'
+import { resolveCarouselOrientation } from './geometry-model'
 import { CAROUSEL_DEFAULTS } from './keyline-arrangement'
 import { bindCarouselKeys } from './keys'
 
@@ -42,6 +43,8 @@ export function createCarouselModel<T = unknown>(
   // them as arguments rather than looking anything up itself.
   /** The measured container width (0 before the first layout). */
   const measuredWidth = signal(0)
+  /** The measured container height (vertical main axis; 0 before the first layout). */
+  const measuredHeight = signal(0)
   /** The item at the focal keyline. */
   const selectedIndex = signal(0)
   /** The native scroll offset, bound to the Scroll and read by the scroll-linked effects. */
@@ -50,7 +53,8 @@ export function createCarouselModel<T = unknown>(
   const scrollPosition = signal(0)
   /** The Scroll's host: written by the render layer's `ref` and read by every scroll call below. */
   const scrollHost: { node: ScrollRef | undefined } = { node: undefined }
-  // The family owns Left/Right inside the item row (Tab also walks the items); Up/Down leave the carousel.
+  // The family owns the scroll-axis arrows inside the item row (Tab also walks the items); the
+  // perpendicular arrows leave the carousel.
   const focusInside = signal(false)
   /**
    * NOTE: on the web, mandatory snap pulls a mostly-visible neighbour back to offset 0 after a focus
@@ -63,14 +67,45 @@ export function createCarouselModel<T = unknown>(
 
   const itemHeight = () => props.itemHeight ?? CAROUSEL_DEFAULTS.itemHeight
   const layout = () => props.layout
+  const orientation = (): CarouselOrientation =>
+    resolveCarouselOrientation(layout(), props.orientation)
+  const vertical = () => orientation() === 'vertical'
   const fading = () => props.fading === true || props.layout === 'fading'
   const reduced = () => reduceMotion()
+
+  /**
+   * The viewport's cross-axis room for the item shadow's penumbra: the largest bleed across the item's
+   * rest and interaction elevations, rounded up to the 4dp grid. Reactive to token overrides.
+   */
+  const verticalPadding = () => {
+    const bleed = [
+      tokens.container.elevation(),
+      tokens.hover.container.elevation(),
+      tokens.focus.container.elevation(),
+      tokens.pressed.container.elevation(),
+    ].reduce((max, row) => {
+      const reach = shadowBleed(row.boxShadow)
+      return Math.max(max, reach.top, reach.bottom)
+    }, 0)
+    return shadowBleedGrid(bleed)
+  }
+  /** The item row's cross-axis padding: shadow room horizontally, 0 for an edge-to-edge vertical full-screen. */
+  const crossPadding = () => {
+    if (!vertical())
+      return verticalPadding()
+    return layout() === 'full-screen'
+      ? 0
+      : verticalPadding()
+  }
 
   const geometry = computed<CarouselGeometry>(() =>
     resolveCarouselGeometry({
       layout: layout(),
+      orientation: orientation(),
       alignment: props.alignment,
       containerWidth: measuredWidth(),
+      containerHeight: measuredHeight(),
+      crossPadding: crossPadding(),
       itemCount: props.items.length,
       itemHeight: itemHeight(),
       itemSpacing: props.itemSpacing,
@@ -109,7 +144,7 @@ export function createCarouselModel<T = unknown>(
     props.items.map((_, index) => parallaxNode(geometry(), index)),
   )
 
-  /** The item's visible width now: the interpolated keyline size when morphing, its fixed width otherwise. */
+  /** The item's visible main-axis size now: the interpolated keyline size when morphing, its fixed size otherwise. */
   const frameWidth = (current: CarouselGeometry, index: number): number => {
     if (!current.morphing)
       return current.itemWidths[index] ?? 0
@@ -124,6 +159,15 @@ export function createCarouselModel<T = unknown>(
     if (!fading() || reduced())
       return undefined
     return carouselItemAlpha(current, index, scrollPosition())
+  }
+
+  /** One item's accessible name, shared by its label and the vertical pager announcement. */
+  const itemLabel = (index: number): string => {
+    const item = props.items[index]
+    const name = item === undefined
+      ? `Item ${index + 1}`
+      : (props.itemLabel?.(item, index) ?? `Item ${index + 1}`)
+    return `${name}, ${index + 1} of ${props.items.length}`
   }
 
   // Follow the selection for callers that display it (e.g. a caption). Writing through
@@ -144,13 +188,33 @@ export function createCarouselModel<T = unknown>(
     reportIndex(selectedIndex())
   })
 
+  // Vertical carousels (the full-screen feed) announce the item a scroll or an Up/Down key moves
+  // to; the item buttons themselves carry the position label once focused.
+  let lastAnnouncedIndex = selectedIndex()
+  effect(() => {
+    const index = selectedIndex()
+    if (index === lastAnnouncedIndex)
+      return
+    lastAnnouncedIndex = index
+    if (!vertical() || props.items[index] === undefined)
+      return
+    announce(itemLabel(index))
+  })
+
+  const scrollToOffset = (offset: number, animated: boolean) => {
+    if (vertical())
+      scrollHost.node?.scrollTo({ y: offset, animated })
+    else
+      scrollHost.node?.scrollTo({ x: offset, animated })
+  }
+
   const moveTo = (index: number, animated: boolean) => {
     const next = geometry()
     // `itemSnapOffsets` exists for every layout (free-scrolling rows use their centre crossing).
     const target = next.itemSnapOffsets[index]
     if (target === undefined)
       return
-    scrollHost.node?.scrollTo({ x: target, animated })
+    scrollToOffset(target, animated)
   }
 
   const armKeyboardPin = (index: number) => {
@@ -166,6 +230,41 @@ export function createCarouselModel<T = unknown>(
 
   const itemDisabled = (index: number) =>
     props.disabledItems?.(props.items[index]!, index) === true
+
+  /** The Scroll's snap points without the disabled items: native arrow stepping skips them. */
+  const scrollSnapOffsets = () => {
+    const current = geometry()
+    if (!current.snapping)
+      return []
+    const offsets = current.itemSnapOffsets
+      .filter((_, index) => !itemDisabled(index))
+      .slice()
+      .sort((a, b) => a - b)
+    const unique: number[] = []
+    for (const offset of offsets) {
+      if (unique[unique.length - 1] !== offset)
+        unique.push(offset)
+    }
+    return unique
+  }
+
+  /** Keeps a disabled item from becoming the selection (a native snap or resize may cross it). */
+  const selectableIndex = (candidate: number): number => {
+    if (!itemDisabled(candidate))
+      return candidate
+    const current = selectedIndex()
+    if (!itemDisabled(current))
+      return current
+    for (let distance = 1; distance < props.items.length; distance++) {
+      const after = candidate + distance
+      if (after < props.items.length && !itemDisabled(after))
+        return after
+      const before = candidate - distance
+      if (before >= 0 && !itemDisabled(before))
+        return before
+    }
+    return candidate
+  }
 
   const moveFocus = (delta: -1 | 1) => {
     const base = focusedIndex() ?? selectedIndex()
@@ -186,32 +285,37 @@ export function createCarouselModel<T = unknown>(
     }, 0)
   }
 
-  bindCarouselKeys({ focusInside, moveFocus })
+  bindCarouselKeys({ focusInside, moveFocus, orientation })
 
   // A layout/geometry change starts the new arrangement on its focal item (a centred hero lands its
   // large item in the middle, not on whatever was selected before).
   let lastConfig = ''
   effect(() => {
-    const config = `${layout()}:${props.alignment ?? 'start'}:${itemHeight()}:${
+    const config = `${layout()}:${orientation()}:${props.alignment ?? 'start'}:${itemHeight()}:${
       props.itemWidth ?? ''
     }:${props.preferredItemWidth ?? ''}`
     if (config === lastConfig)
       return
     lastConfig = config
-    if (measuredWidth() === 0)
+    if ((vertical()
+      ? measuredHeight()
+      : measuredWidth()) === 0) {
       return
+    }
     const next = geometry()
     setSelectedIndex(next.focalIndex)
     scrollPosition.set(next.initialOffset)
-    scrollHost.node?.scrollTo({ x: next.initialOffset, animated: false })
+    scrollToOffset(next.initialOffset, false)
   })
 
   const measure = ({ bounds }: { bounds: Bounds }) => {
     const width = Math.round(bounds.size.width)
-    if (width === measuredWidth())
+    const height = Math.round(bounds.size.height)
+    if (width === measuredWidth() && height === measuredHeight())
       return
-    const firstMeasurement = measuredWidth() === 0
+    const firstMeasurement = measuredWidth() === 0 && measuredHeight() === 0
     measuredWidth.set(width)
+    measuredHeight.set(height)
     const next = geometry()
     if (firstMeasurement) {
       // Only the FIRST measurement picks the initial focal item (a centred hero starts on its large item).
@@ -224,28 +328,31 @@ export function createCarouselModel<T = unknown>(
       return
     const target = next.itemSnapOffsets[selectedIndex()] ?? next.initialOffset
     scrollPosition.set(target)
-    scrollHost.node?.scrollTo({ x: target, animated: false })
+    scrollToOffset(target, false)
   }
 
   const settle = (event: { offset: Point }) => {
     const current = geometry()
     if (!current.snapping)
       return
+    const offset = vertical()
+      ? event.offset.y
+      : event.offset.x
     const pin = keyboardPin
     if (pin !== undefined) {
       const target = current.itemSnapOffsets[pin.index]
-      if (target !== undefined && Math.abs(target - event.offset.x) > 0.5) {
-        scrollHost.node?.scrollTo({ x: target, animated: false })
+      if (target !== undefined && Math.abs(target - offset) > 0.5) {
+        scrollToOffset(target, false)
         return
       }
     }
-    const next = carouselSelectedIndex(current, event.offset.x)
+    const next = selectableIndex(carouselSelectedIndex(current, offset))
     if (next !== selectedIndex())
       setSelectedIndex(next)
     // TODO(nsh-web): no native `snapToOffsets` there, so a release between slots snaps here instead.
     const target = current.itemSnapOffsets[next]
-    if (target !== undefined && Math.abs(target - event.offset.x) > 0.5)
-      scrollHost.node?.scrollTo({ x: target, animated: true })
+    if (target !== undefined && Math.abs(target - offset) > 0.5)
+      scrollToOffset(target, true)
   }
 
   const trackScroll = (offset: number) => {
@@ -262,7 +369,7 @@ export function createCarouselModel<T = unknown>(
       scrollPosition.set(offset)
     if (pin !== undefined)
       return
-    const next = carouselSelectedIndex(current, offset)
+    const next = selectableIndex(carouselSelectedIndex(current, offset))
     if (next !== selectedIndex())
       setSelectedIndex(next)
   }
@@ -285,25 +392,9 @@ export function createCarouselModel<T = unknown>(
 
   const colors = (): CarouselColors => carouselColors(md, tokens)
 
-  /**
-   * The viewport's vertical room for the item shadow's penumbra: the largest top/bottom bleed across the
-   * item's rest and interaction elevations, rounded up to the 4dp grid. Reactive to token overrides.
-   */
-  const verticalPadding = () => {
-    const bleed = [
-      tokens.container.elevation(),
-      tokens.hover.container.elevation(),
-      tokens.focus.container.elevation(),
-      tokens.pressed.container.elevation(),
-    ].reduce((max, row) => {
-      const reach = shadowBleed(row.boxShadow)
-      return Math.max(max, reach.top, reach.bottom)
-    }, 0)
-    return shadowBleedGrid(bleed)
-  }
-
   return {
     measuredWidth,
+    measuredHeight,
     selectedIndex,
     scrollOffset,
     scrollHost,
@@ -311,6 +402,9 @@ export function createCarouselModel<T = unknown>(
     focusedIndex,
     itemNodes,
     itemHeight,
+    orientation,
+    vertical,
+    crossPadding,
     reduced,
     geometry,
     clippedAtPadding,
@@ -318,8 +412,11 @@ export function createCarouselModel<T = unknown>(
     parallaxes,
     frameWidth,
     alphaAt,
+    itemLabel,
     colors,
     verticalPadding,
+    scrollSnapOffsets,
+    scrollToOffset,
     measure,
     settle,
     trackScroll,

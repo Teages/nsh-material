@@ -37,13 +37,13 @@ export function ContainedLoadingIndicator(props: ContainedLoadingIndicatorProps)
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? 'Loading'}
       accessibilityValue={
-        props.progress === undefined
-          ? undefined
-          : {
+        typeof props.progress === 'number'
+          ? {
               min: 0,
               max: 100,
               now: Math.round(clamp01(props.progress) * 100),
             }
+          : undefined
       }
       accessibilityState={props.progress === undefined
         ? { busy: true }

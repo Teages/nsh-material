@@ -375,6 +375,13 @@ function CarouselFixture() {
           count={6}
           itemHeight={160}
         />
+        <Block
+          id="full"
+          title="Full-screen"
+          layout="full-screen"
+          count={4}
+          itemHeight={180}
+        />
         <DynamicBlock />
       </View>
     </Scroll>

@@ -24,12 +24,31 @@ export function pullRefreshIndicatorRadius(
   return cornerRadiusFrom(md, tokens.indicator.shape(), size)
 }
 
-/** The Level2 row's box shadow, re-tinted through `indicator.container.shadowColor`. */
+/** The baseline indicator's box shadow, re-tinted through `indicator.container.shadowColor`. */
 export function pullRefreshIndicatorShadow(
   tokens: ComponentTokenTree<PullToRefreshTokenContract>,
 ): string | null {
   return shadowWithColor(
     tokens.indicator.container.elevation().boxShadow,
     tokens.indicator.container.shadowColor(),
+  )
+}
+
+/** `loadingIndicator.shape` resolved to a numeric radius at the indicator's own size. */
+export function pullRefreshLoadingIndicatorRadius(
+  tokens: ComponentTokenTree<PullToRefreshTokenContract>,
+  md: BaseTheme,
+  size: number,
+): number {
+  return cornerRadiusFrom(md, tokens.loadingIndicator.shape(), size)
+}
+
+/** The expressive indicator's box shadow (Level0 by default, so none). */
+export function pullRefreshLoadingIndicatorShadow(
+  tokens: ComponentTokenTree<PullToRefreshTokenContract>,
+): string | null {
+  return shadowWithColor(
+    tokens.loadingIndicator.container.elevation().boxShadow,
+    tokens.loadingIndicator.container.shadowColor(),
   )
 }

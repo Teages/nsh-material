@@ -51,6 +51,18 @@ function pressed(app: App): number[] {
   return events(app, 'onItemPress').map(event => Number(event.detail))
 }
 
+/** One item's frame relative to the carousel viewport (stage-independent). */
+function relativeFrame(app: App, id: string) {
+  const viewport = app.layout('id:subject-viewport')!
+  const frame = app.layout(id)!
+  return {
+    x: frame.x - viewport.x,
+    y: frame.y - viewport.y,
+    width: frame.width,
+    height: frame.height,
+  }
+}
+
 test('every layout × alignment: a press selects that item on its own row', async () => {
   for (const layout of LAYOUTS) {
     for (const alignment of ALIGNMENTS) {
@@ -194,6 +206,48 @@ test('Show all: the header form replaces the text button, and each form reports 
   expect(none.shows('id:subject-show-all-arrow')).toBe(false)
   expect(none.shows('id:subject-show-all')).toBe(false)
   expect(none.count('role:button[Show all]')).toBe(0)
+})
+
+test('full-screen defaults to a vertical feed at the viewport width with the 16dp gap', async () => {
+  const app = await openCarousel({ layout: 'full-screen' })
+  const viewport = app.layout('id:subject-viewport')!
+  const first = app.layout('id:subject-item-0')!
+  const second = app.layout('id:subject-item-1')!
+  expect(first.width).toBe(viewport.width)
+  expect(second.width).toBe(viewport.width)
+  expect(second.x).toBe(first.x)
+  expect(second.y - (first.y + first.height)).toBe(16)
+})
+
+test('orientation horizontal on full-screen lays the row out horizontally with the 16dp gap', async () => {
+  const app = await openCarousel({ layout: 'full-screen', orientation: 'horizontal' })
+  const first = app.layout('id:subject-item-0')!
+  const second = app.layout('id:subject-item-1')!
+  expect(first.height > 0).toBe(true)
+  expect(second.y).toBe(first.y)
+  expect(second.x - (first.x + first.width)).toBe(16)
+})
+
+test('orientation vertical on a horizontal layout scrolls on y and moves the selection', async () => {
+  const app = await openCarousel({ layout: 'multi-browse', orientation: 'vertical' })
+  expect(selection(app)).toBe(0)
+  await app.scroll('id:subject-scroll', 240)
+  expect(selection(app) > 0).toBe(true)
+  expect(pressed(app)).toEqual([])
+})
+
+test('switching orientation live re-lays the items on the new axis', async () => {
+  const live = await openCarousel({ layout: 'multi-browse' })
+  await live.press('id:expand')
+  await live.press('id:knob-orientation-vertical')
+  await live.waitUntil(() => {
+    const first = relativeFrame(live, 'id:subject-item-0')
+    const second = relativeFrame(live, 'id:subject-item-1')
+    return first.x === second.x && second.y > first.y
+  })
+  const fresh = await openCarousel({ layout: 'multi-browse', orientation: 'vertical' })
+  expect(relativeFrame(live, 'id:subject-item-0')).toEqual(relativeFrame(fresh, 'id:subject-item-0'))
+  expect(relativeFrame(live, 'id:subject-item-1')).toEqual(relativeFrame(fresh, 'id:subject-item-1'))
 })
 
 test('outlined items paint the border overlay inside the item frame; plain items have none', async () => {

@@ -57,10 +57,10 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                       icon="arrow-forward"
                       accessibilityLabel={props.showAll.label}
                       onPress={() => {
-                        model.scrollHost.node?.scrollTo({
-                          x: model.geometry().maxScrollOffset,
-                          animated: !model.reduced(),
-                        })
+                        model.scrollToOffset(
+                          model.geometry().maxScrollOffset,
+                          !model.reduced(),
+                        )
                         props.showAll?.onPress()
                       }}
                       testID={props.testID != null
@@ -77,7 +77,11 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
           ? `${props.testID}-viewport`
           : undefined}
         onLayout={model.measure}
-        style={carouselViewportStyle(model.itemHeight(), model.verticalPadding())}
+        style={carouselViewportStyle(
+          model.itemHeight(),
+          model.crossPadding(),
+          model.orientation(),
+        )}
       >
         <If when={model.measuredWidth() > 0 && model.geometry().itemWidths.length > 0}>
           <View style={carouselClipStyle(model.geometry(), model.clippedAtPadding())}>
@@ -93,20 +97,24 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                 props.accessibilityLabel
                 ?? `Carousel, ${props.items.length} items`
               }
-              horizontal
+              horizontal={model.orientation() === 'horizontal'}
               scrollbar={false}
               bounces={false}
               disableIntervalMomentum={
                 props.layout === 'hero' || props.layout === 'full-screen'
               }
               snapToOffsets={
-                model.geometry().snapping && model.geometry().snapOffsets.length > 1
-                  ? model.geometry().snapOffsets
+                model.scrollSnapOffsets().length > 1
+                  ? model.scrollSnapOffsets()
                   : undefined
               }
               scrollValue={model.scrollOffset}
-              contentOffset={{ x: model.geometry().initialOffset }}
-              onScroll={event => model.trackScroll(event.offset.x)}
+              contentOffset={model.vertical()
+                ? { y: model.geometry().initialOffset }
+                : { x: model.geometry().initialOffset }}
+              onScroll={event => model.trackScroll(model.vertical()
+                ? event.offset.y
+                : event.offset.x)}
               onScrollEnd={model.settle}
               ref={(node: ScrollRef) => {
                 model.scrollHost.node = node
@@ -117,7 +125,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                 style={carouselRowStyle({
                   geometry: model.geometry(),
                   clipped: model.clippedAtPadding(),
-                  verticalPadding: model.verticalPadding(),
+                  verticalPadding: model.crossPadding(),
                 })}
               >
                 {/* Keep the focus hosts mounted while their frames morph with the scroll position. */}
@@ -127,13 +135,19 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                       index={index()}
                       count={props.items.length}
                       item={item()}
-                      label={`${props.itemLabel?.(item(), index()) ?? `Item ${index() + 1}`}, ${index() + 1} of ${props.items.length}`}
-                      width={model.frameWidth(model.geometry(), index())}
-                      slotWidth={model.geometry().morphing
+                      label={model.itemLabel(index())}
+                      width={model.vertical()
+                        ? model.geometry().crossItemSize
+                        : model.frameWidth(model.geometry(), index())}
+                      height={model.vertical()
+                        ? model.frameWidth(model.geometry(), index())
+                        : model.geometry().crossItemSize}
+                      mainSize={model.frameWidth(model.geometry(), index())}
+                      slotMainSize={model.geometry().morphing
                         ? model.geometry().slotWidth
                         : model.frameWidth(model.geometry(), index())}
+                      orientation={model.orientation()}
                       translate={model.translates()[index()]}
-                      height={model.itemHeight()}
                       selected={() => model.selectedIndex()}
                       colors={model.colors()}
                       outlined={props.outlinedItems === true

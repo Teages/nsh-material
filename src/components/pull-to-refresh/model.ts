@@ -12,10 +12,15 @@
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { PullToRefreshTokenContract } from './tokens'
-import type { PullToRefreshProps } from './types'
+import type { PullToRefreshIndicatorVariant, PullToRefreshProps } from './types'
 
 import { announce, createAnimatedValue } from 'nsh'
-import { pullRefreshIndicatorRadius, pullRefreshIndicatorShadow } from './data'
+import {
+  pullRefreshIndicatorRadius,
+  pullRefreshIndicatorShadow,
+  pullRefreshLoadingIndicatorRadius,
+  pullRefreshLoadingIndicatorShadow,
+} from './data'
 import { createPullArrowAlpha } from './motion'
 
 export function createPullToRefreshModel(
@@ -34,11 +39,22 @@ export function createPullToRefreshModel(
       : fallback
   }
 
+  const indicatorVariant = (): PullToRefreshIndicatorVariant =>
+    props.indicatorVariant ?? 'expressive'
+
   const indicatorSize = () => tokens.indicator.size()
   const indicatorRadius = () => pullRefreshIndicatorRadius(tokens, md, indicatorSize())
   const indicatorColor = () => tokens.indicator.color()
   const indicatorContainerColor = () => tokens.indicator.container.color()
   const indicatorShadow = () => pullRefreshIndicatorShadow(tokens)
+
+  const loadingIndicatorSize = () => tokens.loadingIndicator.size()
+  const loadingIndicatorRadius = () =>
+    pullRefreshLoadingIndicatorRadius(tokens, md, loadingIndicatorSize())
+  const loadingIndicatorColor = () => tokens.loadingIndicator.color()
+  const loadingIndicatorContainerColor = () =>
+    tokens.loadingIndicator.container.color()
+  const loadingIndicatorShadow = () => pullRefreshLoadingIndicatorShadow(tokens)
 
   /** The arrow's alpha, owned here because the arrow unmounts between refreshes. */
   const alpha = createPullArrowAlpha({ pull, threshold, md })
@@ -62,11 +78,17 @@ export function createPullToRefreshModel(
     pull,
     alpha,
     threshold,
+    indicatorVariant,
     indicatorSize,
     indicatorRadius,
     indicatorColor,
     indicatorContainerColor,
     indicatorShadow,
+    loadingIndicatorSize,
+    loadingIndicatorRadius,
+    loadingIndicatorColor,
+    loadingIndicatorContainerColor,
+    loadingIndicatorShadow,
     custom,
     refreshLabel,
     refreshActionLabel,

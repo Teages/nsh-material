@@ -19,6 +19,7 @@ export type CarouselLayout
     | 'fading'
     | 'full-screen'
 export type CarouselAlignment = 'start' | 'center'
+export type CarouselOrientation = 'horizontal' | 'vertical'
 
 export const SNAP_LAYOUTS: ReadonlySet<CarouselLayout> = new Set<CarouselLayout>([
   'multi-browse',
@@ -48,7 +49,7 @@ export interface CarouselItemContext {
   selected: boolean
   /** The keyline size the item occupies (its visible width). */
   keylineSize: number
-  /** The per-item parallax translation (translateX, points), for media allowed to move inside the item. */
+  /** The per-item parallax translation along the scroll axis (points), for media allowed to move inside the item. */
   parallax?: AnimatedNode
   /** Scroll-linked opacity for the `fading` layout (1 → 0 as it leaves). */
   alpha?: AnimatedNode | number
@@ -65,6 +66,8 @@ export interface CarouselProps<T = unknown> {
   items: readonly T[]
   /** One of the hub's layouts (plus the library's `fading` extension). */
   layout: CarouselLayout
+  /** Scroll axis; defaults to `"vertical"` for the `full-screen` layout and `"horizontal"` otherwise. */
+  orientation?: CarouselOrientation
   /** Start-aligned (the default) or centered (center-aligned hero). */
   alignment?: CarouselAlignment
   /** Renders one item's content inside the pressable, clipped item frame. */

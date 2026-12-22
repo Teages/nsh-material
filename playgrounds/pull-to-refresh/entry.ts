@@ -30,7 +30,7 @@ export const entry = {
     {
       id: 'indicator',
       title: 'Indicator',
-      description: 'The Material default chrome, a loading indicator in the slot, and caller-drawn content.',
+      description: 'The M3 Expressive LoadingIndicator default, the baseline circular indicator, and caller-drawn content.',
       source: 'catalog',
       knob: 'indicator',
     },

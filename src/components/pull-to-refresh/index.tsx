@@ -16,10 +16,11 @@
  * carries a custom "refresh" action and a busy state while refreshing, and an invisible 1×1
  * progress status node exposes the in-flight refresh.
  *
- * The DEFAULT indicator is the androidx Material chrome: the native spinner is hidden and
- * this wrapper always drives the app-drawn mode, drawing the PullToRefreshDefaults box
- * (40dp, full corner, surfaceContainerHigh, Level2 elevation only while pulling or
- * refreshing) with a 16dp CircularProgress while refreshing and the pinned Canvas arc.
+ * The DEFAULT indicator is the M3 Expressive contained LoadingIndicator
+ * (PullToRefreshDefaults.LoadingIndicator: 48dp primaryContainer box, onPrimaryContainer
+ * indicator, Level0 elevation), driven by the pull progress and morphing continuously while
+ * refreshing. `indicatorVariant: 'baseline'` opts into the androidx baseline circular chrome
+ * (40dp surfaceContainerHigh box, Level2 elevation, pinned arc + spinner).
  */
 
 import type { PullToRefreshTokenContract } from './tokens'
@@ -46,7 +47,7 @@ export {
   pullRefreshScale,
 } from './geometry'
 export * from './tokens'
-export type { PullToRefreshProps } from './types'
+export type { PullToRefreshIndicatorVariant, PullToRefreshProps } from './types'
 
 /** Pull-to-refresh over the native nsh scroll host. */
 export function PullToRefresh(props: PullToRefreshProps) {

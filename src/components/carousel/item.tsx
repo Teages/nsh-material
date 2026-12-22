@@ -11,7 +11,7 @@
 
 import type { AnimatedNode, JSX, ViewRef, ViewStyle } from 'nsh'
 import type { CarouselColors } from './colors'
-import type { CarouselItemContext } from './types'
+import type { CarouselItemContext, CarouselOrientation } from './types'
 
 import { View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
@@ -24,12 +24,18 @@ export function CarouselItemFrame(props: {
   count: number
   item: unknown
   label: string
+  /** The rendered frame's width in points. */
   width: number
-  /** The layout slot the frame is centred in (morphing layouts only). */
-  slotWidth: number
-  /** The native translateX that pins the frame's center to the lattice. */
-  translate?: AnimatedNode
+  /** The rendered frame's height in points. */
   height: number
+  /** The frame's size along the scroll axis (width horizontal, height vertical). */
+  mainSize: number
+  /** The layout slot along the scroll axis the frame is centred in (morphing layouts only). */
+  slotMainSize: number
+  /** The native translate that pins the frame's center to the lattice. */
+  translate?: AnimatedNode
+  /** The scroll axis. */
+  orientation: CarouselOrientation
   selected: () => number
   colors: CarouselColors
   /** The with-outline variant is on for this item. */
@@ -59,6 +65,8 @@ export function CarouselItemFrame(props: {
     borderColor: color,
     borderRadius: props.colors.corner,
   })
+  const vertical = () => props.orientation === 'vertical'
+  const slotMargin = () => carouselSlotMargin(props.slotMainSize, props.mainSize)
   return (
     <View
       ref={node => props.nodeRef?.(node)}
@@ -88,10 +96,17 @@ export function CarouselItemFrame(props: {
         height: props.height,
         // A morphing layout centres the frame in its focal-size slot and translates it onto the lattice,
         // so the content geometry never changes under the scroll (the centre is bound, the width re-lays).
-        marginHorizontal: carouselSlotMargin(props.slotWidth, props.width),
+        marginHorizontal: vertical()
+          ? undefined
+          : slotMargin(),
+        marginVertical: vertical()
+          ? slotMargin()
+          : undefined,
         transform: props.translate
           ? [
-              { translateX: props.translate },
+              vertical()
+                ? { translateY: props.translate }
+                : { translateX: props.translate },
             ]
           : undefined,
         borderRadius: props.colors.corner,
@@ -147,7 +162,7 @@ export function CarouselItemFrame(props: {
             width: props.width,
             height: props.height,
             selected: isSelected(),
-            keylineSize: props.width,
+            keylineSize: props.mainSize,
             parallax: props.parallax,
             alpha: props.alpha,
           })}

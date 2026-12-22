@@ -155,7 +155,10 @@ export function carouselParallaxNode(input: {
   if (width === undefined || start === undefined)
     return undefined
   const viewport = input.viewportWidth
-  const distance = width * carouselMaskIntensity(width, input.itemHeight)
+  const vertical = input.geometry.orientation === 'vertical'
+  const visualWidth = vertical ? input.geometry.crossItemSize : width
+  const visualHeight = vertical ? width : input.itemHeight
+  const distance = width * carouselMaskIntensity(visualWidth, visualHeight)
   if (distance <= 0 || width >= viewport)
     return undefined
   const enter = start - (viewport - width)
