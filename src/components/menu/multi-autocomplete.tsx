@@ -10,27 +10,32 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/MenuTokens.kt
  */
 
-import type { ViewRef } from 'nsh'
-import type { MultiAutocompleteFieldProps } from './types'
+import type {
+  FieldMenuBoxScope,
+  MultiAutocompleteFieldMenuScope,
+  MultiAutocompleteFieldProps,
+} from './types'
 
 import { signal, View } from 'nsh'
 import { Chip } from '../chip'
 import { TextField } from '../text-field'
-import { fieldMenuWidth } from './geometry'
+import { FieldMenuBox, renderFieldSlot } from './field-menu-box'
 import { MenuItem } from './item'
-import { Menu } from './menu'
 import { filterMenuOptions } from './options'
 
 /** The multi-select autocomplete: chips for the selection, a filter field, and a menu. */
 export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
-  const open = signal(false)
-  const query = signal('')
-  const anchorWidth = signal(0)
-  /** The wrapper view: the options menu's overlay anchor. */
-  let host: ViewRef | undefined
-  const filtered = () => filterMenuOptions(props.options, query())
-  // Zero matches close the panel instead of leaving an empty shell.
-  const shown = () => open() && filtered().length > 0
+  const internalQuery = signal('')
+  const query = () => (props.query !== undefined
+    ? props.query
+    : internalQuery())
+  const setQuery = (next: string) => {
+    if (props.query === undefined)
+      internalQuery.set(next)
+    props.onQueryChange?.(next)
+  }
+  const filtered = () => filterMenuOptions(props.options ?? [], query())
+  const hasChildren = () => 'children' in props
   const toggle = (option: string) => {
     const current = props.values
     props.onChange(
@@ -40,101 +45,124 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
     )
   }
   return (
-    <View
-      ref={node => (host = node)}
-      onLayout={({ bounds }) => anchorWidth.set(bounds.size.width)}
-      class={`relative self-stretch ${props.class ?? ''}`}
+    <FieldMenuBox
+      tokenScope="none"
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      disabled={props.disabled}
+      // Zero matches close the built-in panel instead of leaving an empty shell.
+      panelOpen={hasChildren()
+        ? true
+        : filtered().length > 0}
+      focusOnOpen={false}
+      menu={props.menu}
+      menuTestID={props.menuTestID ?? (props.testID
+        ? `${props.testID}-menu`
+        : undefined)}
+      class={props.class}
       style={props.style}
-    >
-      {props.values.length > 0
-        ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                columnGap: 8,
-                rowGap: 8,
-                marginBottom: 8,
-              }}
-            >
-              <Each of={props.values} key={value => value}>
-                {(value, index) => (
-                  <Chip
-                    variant="input"
-                    selected
-                    label={value()}
-                    onDelete={() => toggle(value())}
-                    disabled={props.disabled}
-                    testID={props.testID != null
-                      ? `${props.testID}-chip-${index()}`
-                      : undefined}
-                  />
-                )}
-              </Each>
-            </View>
-          )
-        : null}
-      <View
-        role="combobox"
-        accessibilityLabel={props.label}
-        accessibilityState={{
-          expanded: shown(),
-        }}
-        testID={props.testID}
-        onPress={() => {
-          if (!props.disabled)
-            open.set(true)
-        }}
-      >
-        <TextField
-          label={props.label}
-          value={query()}
-          trailingIcon="expand-more"
-          disabled={props.disabled}
-          onChange={({ value: next }) => {
-            query.set(next)
-            if (!props.disabled)
-              open.set(true)
-          }}
-          onFocusChange={(focused) => {
-            if (focused && !props.disabled)
-              open.set(true)
-          }}
-          testID={props.testID != null
-            ? `${props.testID}-field`
-            : undefined}
-        />
-      </View>
-      <Menu
-        anchor={host}
-        open={shown()}
-        onDismiss={() => open.set(false)}
-        // The editable field keeps the focus while it filters (`focusOnOpen`).
-        focusOnOpen={false}
-        style={fieldMenuWidth(anchorWidth()) == null
-          ? undefined
-          : {
-              width: fieldMenuWidth(anchorWidth()),
+      trigger={(box: FieldMenuBoxScope) => (
+        <>
+          {props.values.length > 0
+            ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    columnGap: 8,
+                    rowGap: 8,
+                    marginBottom: 8,
+                  }}
+                >
+                  <Each of={props.values} key={value => value}>
+                    {(value, index) => (
+                      <Chip
+                        variant="input"
+                        selected
+                        label={value()}
+                        onDelete={() => toggle(value())}
+                        disabled={props.disabled}
+                        testID={props.testID != null
+                          ? `${props.testID}-chip-${index()}`
+                          : undefined}
+                      />
+                    )}
+                  </Each>
+                </View>
+              )
+            : null}
+          <View
+            role="combobox"
+            accessibilityLabel={props.label}
+            accessibilityState={{
+              expanded: box.expanded(),
             }}
-        testID={props.menuTestID ?? (props.testID
-          ? `${props.testID}-menu`
-          : undefined)}
-      >
-        <Each of={filtered()} key={option => option}>
-          {(option, index) => (
-            <MenuItem
-              label={option()}
-              selected={props.values.includes(option())}
-              // A multi-select menu: each row is a checkbox, not a radio.
-              selectMode="multiple"
+            testID={props.testID}
+            onPress={() => box.openMenu()}
+          >
+            <TextField
+              label={props.label}
+              placeholder={props.placeholder}
+              leadingIcon={props.leadingIcon}
+              supportingText={props.supportingText}
+              error={props.error}
+              density={props.density}
+              inputRef={props.inputRef}
+              value={query()}
+              variant={props.variant}
+              appearance={props.appearance}
+              trailingIcon="expand-more"
+              disabled={props.disabled}
+              onChange={({ value: next }) => {
+                setQuery(next)
+                if (!props.disabled)
+                  box.openMenu()
+              }}
+              onFocusChange={(focused) => {
+                if (focused)
+                  box.openMenu()
+              }}
               testID={props.testID != null
-                ? `${props.testID}-opt-${index()}`
+                ? `${props.testID}-field`
                 : undefined}
-              onPress={() => toggle(option())}
             />
-          )}
-        </Each>
-      </Menu>
-    </View>
+          </View>
+        </>
+      )}
+    >
+      {(box: FieldMenuBoxScope) => {
+        const custom = 'children' in props
+          ? props.children
+          : undefined
+        if (custom !== undefined) {
+          const scope: MultiAutocompleteFieldMenuScope = {
+            open: box.open,
+            close: box.close,
+            query,
+            setQuery,
+            clearQuery: () => setQuery(''),
+            values: () => props.values,
+            toggle,
+          }
+          return renderFieldSlot(custom, scope)
+        }
+        return (
+          <Each of={filtered()} key={option => option}>
+            {(option, index) => (
+              <MenuItem
+                label={option()}
+                selected={props.values.includes(option())}
+                // A multi-select menu: each row is a checkbox, not a radio.
+                selectMode="multiple"
+                testID={props.testID != null
+                  ? `${props.testID}-opt-${index()}`
+                  : undefined}
+                onPress={() => toggle(option())}
+              />
+            )}
+          </Each>
+        )
+      }}
+    </FieldMenuBox>
   )
 }

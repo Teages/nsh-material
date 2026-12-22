@@ -19,3 +19,11 @@ The three field forms build on the same menu: an exposed dropdown shows the
 committed value in a read-only field; an editable exposed dropdown accepts
 typing and filters the list by it; a multi-autocomplete collects several
 choices as input chips in the field.
+
+A field's menu rows can be composed by the caller: passing `children` to
+`ExposedDropdown`, `AutocompleteField` or `MultiAutocompleteField` replaces the
+built-in option rows with static JSX or a render callback that receives a
+reactive scope (`query`, `select`, `toggle`, `close`, …). Their `open`,
+`onOpenChange` and `menu` props control the panel and forward menu behavior.
+For custom anchors, `FieldMenuBox` wraps any trigger and menu content with the
+same open-state scope, measured field width and optional option-field tokens.
