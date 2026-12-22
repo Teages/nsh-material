@@ -6,7 +6,6 @@
 
 import type { CatalogGroup } from './model'
 
-import { entry as appBarWithSearchEntry } from '../app-bar-with-search/entry'
 import { entry as appBarsEntry } from '../app-bars/entry'
 import { entry as navigationBarEntry } from '../navigation-bar/entry'
 import { entry as navigationDrawerEntry } from '../navigation-drawer/entry'
@@ -20,7 +19,6 @@ export const GROUP: CatalogGroup = {
   title: 'Navigation',
   entries: [
     appBarsEntry,
-    appBarWithSearchEntry,
     navigationBarEntry,
     navigationDrawerEntry,
     navigationRailEntry,

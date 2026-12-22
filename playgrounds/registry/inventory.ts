@@ -12,7 +12,7 @@
 
 /** group id → the entry ids it must hold, in display order. */
 export const EXPECTED_ENTRY_IDS: Record<string, string[]> = {
-  // Components — 40
+  // Components — 39
   'actions': [
     'buttons',
     'button-groups',
@@ -43,7 +43,6 @@ export const EXPECTED_ENTRY_IDS: Record<string, string[]> = {
   ],
   'navigation': [
     'app-bars',
-    'app-bar-with-search',
     'navigation-bar',
     'navigation-drawer',
     'navigation-rail',
@@ -84,6 +83,6 @@ export const EXPECTED_ENTRY_IDS: Record<string, string[]> = {
 export const EXPECTED_TOTALS = {
   foundations: 4,
   styles: 15,
-  components: 40,
-  total: 59,
+  components: 39,
+  total: 58,
 }

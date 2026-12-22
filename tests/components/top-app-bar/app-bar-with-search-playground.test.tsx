@@ -1,11 +1,11 @@
 /**
- * AppBarWithSearch — the prop combinations, driven through the app bar with
- * search playground.
+ * AppBarWithSearch — the prop combinations, driven through the app-bars
+ * playground's search component.
  *
  * What is asserted is the component's: the controlled query through typing,
  * clear and submit, the navigation and action presses, the alignment and width
  * policies, the scroll behaviors' height rules and the disabled gate. The
- * playground's own wiring is `playgrounds/app-bar-with-search/app-bar-with-search.test.tsx`'s.
+ * playground's own wiring is `playgrounds/app-bars/app-bars.test.tsx`'s.
  */
 
 import type { App, ViewLayout } from 'nsh/test'
@@ -17,7 +17,7 @@ function openAppBar(
   params: Record<string, unknown> = {},
   options: { width?: number } = {},
 ): Promise<App> {
-  return openPlayground('app-bar-with-search', params, options)
+  return openPlayground('app-bars', { ...params, component: 'search' }, options)
 }
 
 /** A view's frame; a missing one fails the test naming the id. */
