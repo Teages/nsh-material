@@ -44,7 +44,6 @@ export type {
 export { floatingToolbarColors } from './data'
 export { floatingToolbarOverflowCapacity, floatingToolbarScrollEndInset } from './geometry'
 export { floatingToolbarEffectiveExpanded } from './model'
-export * from './tokens'
 export { ToolbarFab } from './toolbar-fab'
 export type { ToolbarFabProps } from './toolbar-fab'
 export type { FloatingToolbarProps, FloatingToolbarVariant } from './types'

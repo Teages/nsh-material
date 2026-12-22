@@ -2,6 +2,9 @@
  * The Carousel's scroll-linked effects: the ported parallax mask (`getMaskIntensity` /
  * `calculateItemInfo`) and the library's `fading` extension.
  *
+ * Ported from AndroidX Material3 `CarouselParallaxScrollEffect.kt` (Apache-2.0;
+ * Copyright The Android Open Source Project). See `THIRD_PARTY_NOTICES.md`.
+ *
  * References:
  * - .agents/skills/material-design/references/components/carousel/
  *   {specs,guidelines,accessibility}.md

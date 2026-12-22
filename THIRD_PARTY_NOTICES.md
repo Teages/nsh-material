@@ -31,3 +31,28 @@ AndroidX [`androidx.graphics.shapes`](https://github.com/androidx/androidx)
 - **Copyright:** Copyright The Android Open Source Project
 - **Provenance:** See the header comments in `src/foundation/shape.ts` and
   `src/foundation/shape-data.ts`.
+
+## AndroidX Material3 Carousel (`src/components/carousel/`)
+
+The Carousel's keyline lists, arrangement search and scroll-linked parallax
+effects in `src/components/carousel/keyline-aligned.ts`,
+`keyline-arrangement.ts`, `keyline-list.ts`, `keyline-hero.ts`,
+`keyline-multi-browse.ts`, `keyline-uncontained.ts` and `effects.ts` are ported
+from AndroidX [`androidx.compose.material3.carousel`](https://github.com/androidx/androidx)
+(`Keylines.kt`, `KeylineList.kt`, `Arrangement.kt`,
+`CarouselParallaxScrollEffect.kt`, and related sources).
+
+- **License:** Apache License 2.0 (full text in [`src/color/LICENSE`](src/color/LICENSE))
+- **Copyright:** Copyright The Android Open Source Project
+- **Provenance:** See the header comments in the ported carousel source files.
+
+## Android Open Source Project Patterned Ripple (`src/foundation/ripple.tsx`)
+
+The patterned ripple WGSL shader and animation session in
+`src/foundation/ripple.tsx` are ported from the Android Open Source Project's
+[`frameworks/base`](https://android.googlesource.com/platform/frameworks/base/)
+`RippleShader.java` and `RippleAnimationSession.java`.
+
+- **License:** Apache License 2.0 (full text in [`src/color/LICENSE`](src/color/LICENSE))
+- **Copyright:** Copyright The Android Open Source Project
+- **Provenance:** See the header comment in `src/foundation/ripple.tsx`.

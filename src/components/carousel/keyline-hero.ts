@@ -2,6 +2,9 @@
  * The Carousel's hero layout: `Keylines.kt`'s `heroKeylineList` (one large item plus, usually, a small
  * preview; a centred arrangement adds the second small and centres the focal range).
  *
+ * Ported from AndroidX Material3 `Keylines.kt` (Apache-2.0; Copyright The
+ * Android Open Source Project). See `THIRD_PARTY_NOTICES.md`.
+ *
  * References:
  * - .agents/skills/material-design/references/components/carousel/
  *   {specs,guidelines,accessibility}.md
