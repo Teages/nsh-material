@@ -18,3 +18,8 @@ The hub sets no minimum width, so androidx's `ButtonDefaults.MinWidth` supplies
 single line, the accessibility page allows two at 200% text. Loading keeps the
 leading slot's width, the icon mounted and hidden under the spinner, so the
 button does not resize mid-action.
+
+Wrapped in a neutral `Tooltip`, the button describes itself with the pill through
+`accessibilityDescribedBy`; an empty tooltip, or one whose text matches the
+button's own accessible name (`accessibilityLabel`, else `label`) after trimming,
+is skipped.

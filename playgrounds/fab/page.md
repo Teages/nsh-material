@@ -1,4 +1,4 @@
-Four icon-only sizes — small (40dp), regular (56dp, the default), medium (80dp)
+Icon-only sizes — small (40dp), regular (56dp, the default), medium (80dp)
 and large (96dp) — share one set of color styles: the tonal containers
 (`primary`, `secondary`, `tertiary`), the plain tone sets (`primaryTone`,
 `secondaryTone`, `tertiaryTone`) and the baseline `surface` style.

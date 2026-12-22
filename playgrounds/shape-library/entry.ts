@@ -11,22 +11,22 @@ export const entry = {
   group: 'Shape',
   title: 'Shape library',
   description:
-'The Material shape library adds 35 shapes to the corner radius scale for emphasis and decoration.',
+'The Material shape library adds a set of shapes to the corner radius scale for emphasis and decoration.',
   spec: 'styles/shape/overview-principles',
-  note: 'All 35 androidx MaterialShapes constructions render through the official RoundedPolygon.kt corner-cubic expansion: 28 smoothing-0 shapes come out as circular arcs, and the 7 smoothed shapes add two flanking curves per corner.',
+  note: 'All androidx MaterialShapes constructions render through the official RoundedPolygon.kt corner-cubic expansion: smoothing-0 shapes come out as circular arcs, and smoothed shapes add two flanking curves per corner.',
   knobs: ['shape'],
   examples: [
     {
       id: 'shapes',
       title: 'Material shape library',
-      description: 'All 35 shapes, the seven loading-indicator shapes first.',
+      description: 'All shapes, the loading-indicator cycle first.',
       source: 'catalog',
       knob: 'shape',
     },
     {
       id: 'loading-indicator-cycle',
       title: 'Loading indicator cycle',
-      description: 'The seven shapes the indeterminate loading indicator morphs through, in cycle order.',
+      description: 'The shapes the indeterminate loading indicator morphs through, in cycle order.',
       source: 'catalog',
       knob: 'shape',
       values: [
@@ -42,7 +42,7 @@ export const entry = {
     {
       id: 'smoothed',
       title: 'Smoothed corners',
-      description: 'The seven constructions whose corners use a non-zero smoothing value.',
+      description: 'The constructions whose corners use a non-zero smoothing value.',
       source: 'catalog',
       knob: 'shape',
       values: [

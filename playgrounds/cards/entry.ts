@@ -23,7 +23,7 @@ export const entry = {
     {
       id: 'variants',
       title: 'Variants',
-      description: 'The three container treatments, filled, elevated and outlined.',
+      description: 'The container treatments: filled, elevated and outlined.',
       source: 'spec',
       knob: 'variant',
     },

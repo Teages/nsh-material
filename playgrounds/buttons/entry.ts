@@ -28,7 +28,7 @@ export const entry = {
     {
       id: 'variant',
       title: 'Variants',
-      description: 'The five emphasis variants, side by side.',
+      description: 'The emphasis variants, side by side.',
       source: 'spec',
       knob: 'variant',
     },

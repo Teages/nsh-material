@@ -7,5 +7,5 @@ that source produces.
 The preview is a real provider scope: the buttons and the role swatches render
 from the generated scheme, and the stage outside it keeps the app's baseline
 roles. A brand never edits the shared baseline color data — a page that wants
-one scopes it. The **Variant** knob picks one of the nine official variant
+one scopes it. The **Variant** knob picks one of the official variant
 algorithms, and **Contrast** the official contrast level from -1 to 1.

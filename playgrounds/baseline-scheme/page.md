@@ -1,5 +1,5 @@
 The baseline scheme is the library's own design data, not a generated
-scheme: 35 color roles per appearance, each published at the default, medium
+scheme: color roles per appearance, each published at the default, medium
 and high contrast level. Nothing here follows a seed color, and nothing here
 is editable — a product that supplies no colors of its own gets exactly these
 values.

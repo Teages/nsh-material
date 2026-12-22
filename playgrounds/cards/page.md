@@ -1,7 +1,7 @@
 # Cards
 
-A card groups the content and actions about one subject, in one of three
-containers: **filled**, **elevated** and **outlined**.
+A card groups the content and actions about one subject, in one of the
+container treatments: **filled**, **elevated** and **outlined**.
 
 ## Static and pressable
 

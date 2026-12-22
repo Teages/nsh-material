@@ -18,7 +18,7 @@ export const entry = {
     {
       id: 'pattern',
       title: 'Patterns',
-      description: 'The transition patterns, each with the trigger that plays it, plus the NavigationTransitions shared-axis preset.',
+      description: 'The transition patterns, each with the trigger that plays it, plus the navigationSharedAxis shared-axis preset.',
       source: 'spec',
       knob: 'pattern',
     },

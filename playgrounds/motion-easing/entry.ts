@@ -26,7 +26,7 @@ export const entry = {
     {
       id: 'duration',
       title: 'Duration tokens',
-      description: 'The four-step duration scale and its effect variants, each on the emphasized curve.',
+      description: 'The duration scale and its effect variants, each on the emphasized curve.',
       source: 'spec',
       knob: 'duration',
       set: { easing: 'emphasized' },

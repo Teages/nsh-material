@@ -27,7 +27,7 @@ export const entry = {
     {
       id: 'source',
       title: 'User-generated',
-      description: 'Four sources a person may choose, each generating its own scheme.',
+      description: 'Sources a person may choose, each generating its own scheme.',
       source: 'spec',
       knob: 'source',
       values: [
@@ -40,7 +40,7 @@ export const entry = {
     {
       id: 'variant',
       title: 'Variants',
-      description: 'The nine official variants from one source.',
+      description: 'The official variants from one source.',
       source: 'catalog',
       knob: 'variant',
     },

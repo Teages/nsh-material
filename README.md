@@ -5,9 +5,9 @@ Material Design 3 **Expressive** component library and reactive token system for
 [Live Docs & Playgrounds](https://nsh-material.teages.dev) · [MIT License](./LICENSE)
 
 - **Pure TSX `nshm`** — no build step, zero runtime dependencies, no bundled fonts or assets, and no `capabilities` required.
-- **Tree-shakeable** — nothing executes at import time (~69 KB web bundle for a themed Button app vs ~208 KB full library).
-- **Reactive `md.*` tokens & dynamic color** — full `md.ref` / `md.sys` / `md.comp` tree, 9 official HCT/CAM16 schemes (`createColorScheme` + pixel extraction), contrast levels, 30 typescale roles (baseline + emphasized), and 35 morphable shapes.
-- **44 M3 Expressive families** — 80 exported components backed by 59 interactive browser playgrounds.
+- **Tree-shakeable** — side-effect-free modules, so apps bundle only the components and tokens they import.
+- **Reactive `md.*` tokens & dynamic color** — full `md.ref` / `md.sys` / `md.comp` tree, HCT/CAM16 dynamic schemes (`createColorScheme` + pixel extraction), contrast levels, baseline and emphasized typescale roles, and morphable shapes.
+- **Full M3 Expressive catalog** — controlled components backed by interactive browser playgrounds.
 
 ## Install
 
@@ -39,6 +39,7 @@ import {
   MaterialThemeProvider,
   Switch,
   TextField,
+  typeStyleFrom,
   useMaterialTheme,
 } from 'nsh-material'
 
@@ -58,14 +59,14 @@ function Content() {
         <TextField
           label="Name"
           value={name()}
-          onChange={next => name.set(next)}
+          onChange={e => name.set(e.value)}
           supportingText={name() === ''
             ? 'Your display name'
             : `Hello, ${name()}!`}
         />
         <View class="flex-row items-center justify-between">
           <Text style={{
-            ...md.sys.type.bodyLarge(),
+            ...typeStyleFrom(md, 'bodyLarge'),
             color: md.sys.color.onSurface()
           }}
           >
@@ -120,7 +121,8 @@ const app = defineMaterialTheme({
   comp: { button: BUTTON_TOKENS }
 })
 
-// <app.Provider {...theme} components={{ button: { filled: { container: '#B00020' } } }} />
+// <app.Provider reference={theme.reference} system={theme.system}
+//   components={{ button: { filled: { container: { color: '#B00020' } } } }} />
 ```
 
 See the [Styles](https://nsh-material.teages.dev/styles/) and [Foundations](https://nsh-material.teages.dev/foundations/) sections in the live docs for color roles, contrast layers, typography, shapes, elevation, motion springs, and spacing.
@@ -132,10 +134,10 @@ Explore every component interactively at **[nsh-material.teages.dev](https://nsh
 | Category | Highlights | Docs |
 | --- | --- | --- |
 | **Actions** | `Button`, `IconButton`, `Fab`, `AnimatedFab`, `FabMenu`, `SplitButton`, `ConnectedButtonGroup`, `SegmentedButton` | [Components](https://nsh-material.teages.dev/components/) |
-| **Selection & inputs** | `Checkbox`, `Radio`, `Switch`, `Slider`, `TextField`, `SearchBar`, `SearchView`, `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeScroll`, `ScrollField`, `AutocompleteField` | [Components](https://nsh-material.teages.dev/components/) |
-| **Containment & overlays** | `Card`, `Carousel`, `Chip`, `List`, `Divider`, `Dialog`, `BottomSheet`, `SideSheet`, `Menu`, `Tooltip`, `RichTooltip`, `Scrollbar`, `PullToRefresh` | [Components](https://nsh-material.teages.dev/components/) |
-| **Navigation & communication** | `TopAppBar`, `NavigationBar`, `NavigationRail`, `NavigationDrawer`, `NavigationSuite`, `FloatingToolbar`, `DockedToolbar`, `Tabs`, `Badge`, `Snackbar`, `SnackbarHost`, `LoadingIndicator`, `WavyLinearProgress`, `CircularWavyProgress` | [Components](https://nsh-material.teages.dev/components/) |
-| **Styles** | 35 color roles, 9 HCT dynamic schemes, 30 typescale roles, 35 morphable shapes, 6 expressive springs, 14 spacing tokens, procedural `Icon` (+ SVG/Iconify) | [Styles](https://nsh-material.teages.dev/styles/) |
+| **Selection & inputs** | `Checkbox`, `Radio`, `Switch`, `Slider`, `TextField`, `SearchBar`, `SearchView`, `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeScroll`, `ScrollField`, `AutocompleteField`, `ExposedDropdown`, `MultiAutocompleteField` | [Components](https://nsh-material.teages.dev/components/) |
+| **Containment & overlays** | `Card`, `Carousel`, `Chip`, `List`, `Divider`, `Dialog`, `BottomSheet`, `SideSheet`, `Menu`, `FieldMenuBox`, `Tooltip`, `RichTooltip`, `Scrollbar`, `PullToRefresh` | [Components](https://nsh-material.teages.dev/components/) |
+| **Navigation & communication** | `TopAppBar`, `AppBarWithSearch`, `NavigationBar`, `FloatingNavigationBar`, `NavigationRail`, `NavigationDrawer`, `NavigationSuite`, `FloatingToolbar`, `DockedToolbar`, `ToolbarFab`, `Tabs`, `Badge`, `Snackbar`, `SnackbarHost`, `LoadingIndicator`, `WavyLinearProgress`, `CircularWavyProgress` | [Components](https://nsh-material.teages.dev/components/) |
+| **Styles** | Color roles, HCT dynamic schemes, baseline & emphasized typescale roles, morphable shapes, expressive springs, spacing tokens, procedural `Icon` (+ SVG/Iconify) | [Styles](https://nsh-material.teages.dev/styles/) |
 | **Foundations** | `ModalSurface`, `rovingFocus`, `FocusTrapSentinel`, `createRipple`, `useWindowSizeClass`, reduced-motion helpers, transitions | [Foundations](https://nsh-material.teages.dev/foundations/) |
 
 ## Development

@@ -34,7 +34,7 @@ export const entry = {
     {
       id: 'variant',
       title: 'Variants',
-      description: 'The four token sets: assist, filter, input and suggestion.',
+      description: 'The token sets: assist, filter, input and suggestion.',
       source: 'spec',
       knob: 'variant',
     },
