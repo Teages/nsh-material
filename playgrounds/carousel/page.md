@@ -34,10 +34,11 @@ small item (40–56dp) paints no sentence that would collapse to an ellipsis.
 
 ## Show all
 
-Accessibility guidance asks for a way to reach every item off the row: a
-`showAll` label opens a dedicated, vertically scrolling page of all of them. It
-renders as the trailing arrow of the header when there is one, and as a text
-button under the row when there is not.
+Accessibility guidance asks for a way to reach every item off the row: `showAll`
+renders a trigger — the header's trailing arrow button (which also scrolls the
+row to the end) when there is one, or a trailing text button under the row when
+there is not — and calls `showAll.onPress()` so the caller opens a dedicated,
+vertically scrolling page of all items.
 
 The container is a named `group` — nsh has no carousel role, and a labelled
 non-container role would swallow the items on iOS — while each item is one

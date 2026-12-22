@@ -6,8 +6,9 @@ both variants, an inset 3dp focus indicator, label-small floating labels and
 supporting text) or the M3 baseline (`md.comp.filledTextField.*` /
 `md.comp.outlinedTextField.*`: 4dp corners, the filled underline, the label on
 the outlined border). `variant` picks the outlined border or the filled
-container with its bottom indicator; both share the floating label, the leading
-and trailing icon slots, the prefix and suffix, and the supporting row —
+container; its bottom indicator only appears on `appearance="baseline"`, since the
+default `appearance="expressive"` omits it. Both share the floating label, the
+leading and trailing icon slots, the prefix and suffix, and the supporting row —
 `supportingText` plus the `maxChars` counter. Supporting text is read as the
 input's description by screen readers, and `autoComplete`/`ios` are forwarded to
 the input for autofill.

@@ -7,12 +7,17 @@ The round silhouette is the default; `shape="square"` uses the per-size square c
 (12 / 12 / 16 / 28 / 28dp) and shares the pressed corner with round.
 
 The width configuration is the container's horizontal padding around the icon:
-narrow, uniform (the default) and wide.
+`narrow`, `default` (the default) and `wide`.
 
 A toggle is a button that passes `selected`: it uses the variant's toggle rows,
 inverts its resting shape and morphs it on a press, and reports its pressed
 state. `selectedIcon` replaces the glyph while selected.
 
-`tooltip` adds a hover and long-press label; the wrapper is neutral — out of the
+`tooltip` adds a label that reveals on hover, long press or keyboard focus
+(`expanded` suppresses the focus reveal); the wrapper is neutral — out of the
 accessibility tree and the Tab order — so the button stays the one element and
-the one stop.
+the one stop. Omitted, the tooltip falls back to `accessibilityLabel`;
+`tooltip={false}` turns the pill off while `accessibilityLabel` still names the
+button. While mounted, the pill describes the button through
+`accessibilityDescribedBy` unless its text matches the button's accessible label
+after trimming.

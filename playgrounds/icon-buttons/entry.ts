@@ -49,7 +49,7 @@ export const entry = {
     {
       id: 'width',
       title: 'Widths',
-      description: 'The narrow, uniform and wide containers.',
+      description: 'The narrow, default and wide containers.',
       source: 'spec',
       knob: 'width',
     },

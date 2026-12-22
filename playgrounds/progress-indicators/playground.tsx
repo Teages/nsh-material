@@ -8,8 +8,9 @@
  * follow live. Each form reads only the knobs that are its own: the rings keep
  * no stop dot or bar height, and the bars take no ring size.
  *
- * `track` drives the flat bar's `trackColor`, the one public form whose type
- * takes `null` for no track; the wavy forms and the rings keep the token's.
+ * `track` drives the flat bar's `trackColor`; both linear forms accept `null`
+ * to drop the track, but this knob is wired to the flat bar only, and the
+ * circular rings keep the token track.
  */
 
 import {

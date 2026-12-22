@@ -17,8 +17,8 @@ way unless `persistent` is set: then, once a hover, a focus, a long press or
 the controlled `open` reveals it, it stays up until something dismisses it —
 Escape, a press outside its anchor, a press on the anchor itself, another
 tooltip taking the slot, or the `open` flag. On desktop a hover reveals after a short delay
-(`delay`, 400ms by default), skipped when the pointer moves on from another tooltip that just
-closed. A caret-less pill is an overlay: no container clips it, stays inside the window, and
+(`delay`: 400ms on `Tooltip`, 0ms on `RichTooltip`), skipped when the pointer moves on from
+another tooltip that just closed. A caret-less pill is an overlay: no container clips it, stays inside the window, and
 wraps an over-long plain label (at 320dp at most) instead of running past the viewport.
 Keyboard
 focus stays on the control the tooltip describes.
@@ -27,4 +27,10 @@ The caret that points at the anchor is opt-in — androidx's mechanic rather tha
 published token row — and takes one of four placements. The wrapper's mode matters
 for assistive technology: `"anchor"` makes the wrapper one element that offers the
 tooltip as a labeled action, while `"neutral"` keeps it out of the tree and the Tab
-order so a control inside keeps its own role and focus.
+order so a control inside keeps its own role and focus. While a pill is mounted,
+its view is named by the trigger's `accessibilityDescribedBy`, so screen readers
+read the tooltip after the trigger's name: in `"anchor"` mode the wrapper carries
+it, and in `"neutral"` mode the control inside describes itself through a shared
+scope (`Button`, `IconButton` and `Fab` read it). An empty tooltip, or one whose
+text matches the trigger's accessible name after trimming, is skipped to avoid
+redundant speech.
