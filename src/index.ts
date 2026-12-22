@@ -73,7 +73,7 @@ export * from './components/time-picker' // TimePicker (dial), TimeInput, Switch
 export * from './components/tooltip' // Tooltip, TOOLTIP_TOKENS
 
 // Navigation & lists
-export * from './components/top-app-bar' // TopAppBar, TOP_APP_BAR_TOKENS
+export * from './components/top-app-bar' // TopAppBar, AppBarWithSearch + props/scroll types, TOP_APP_BAR_TOKENS
 
 // Foundation — the shared primitives, by module: the interaction layer (the focus-trap stop, the
 // silent programmatic focus, the modal layer, the ink ripple, roving focus), style, motion, shape, icon and transitions

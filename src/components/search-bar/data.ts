@@ -19,13 +19,16 @@ export function searchBarDisabledColor(
   return withAlpha(pair.color(), pair.opacity())
 }
 
-/** The pill's surface under the pointer: the container under the hover state layer. */
-export function searchBarHoverColor(tokens: {
-  container: { color: () => StaticColor }
-  hover: { stateLayer: { color: () => StaticColor, opacity: () => number } }
-}): StaticColor {
+/** The pill's surface under the pointer: its container under the hover state layer. */
+export function searchBarHoverColor(
+  tokens: {
+    container: { color: () => StaticColor }
+    hover: { stateLayer: { color: () => StaticColor, opacity: () => number } }
+  },
+  containerColor?: StaticColor,
+): StaticColor {
   return blend(
-    tokens.container.color(),
+    containerColor ?? tokens.container.color(),
     tokens.hover.stateLayer.color(),
     tokens.hover.stateLayer.opacity(),
   )

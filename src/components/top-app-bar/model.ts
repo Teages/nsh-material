@@ -30,9 +30,12 @@ import {
 } from './data'
 import {
   appBarBarHeight,
+  appBarBottomTitleAlpha,
   appBarCenterTitleOffset,
+  appBarCollapsedHeight,
   appBarTitleBottomPadding,
   appBarTitleReserve,
+  appBarTopTitleAlpha,
   appBarVisibleActionCount,
 } from './geometry'
 import {
@@ -51,8 +54,9 @@ export function createTopAppBarModel(
   // nsh looks a context up once: the caller binds `tokens` and the theme in the component body, so
   // the model takes both as arguments rather than looking anything up itself.
   const elevated = signal(false)
-  // Only set when a medium/large bar gets both `collapseOnScroll` and a scroll input.
-  const collapsed = signal(false)
+  // 0 expanded … 1 fully collapsed; driven by collapseOnScroll / exitUntilCollapsed.
+  const collapsedFraction = signal(0)
+  const collapsed = () => collapsedFraction() >= 1
 
   // ── Adaptive actions (androidx AppBarRow measure policy) ────────────
   // The bar's own width, the leading slot's and each action's real width,
@@ -126,13 +130,22 @@ export function createTopAppBarModel(
       ? 'small'
       : (props.size ?? 'small')
 
-  const baseHeight = () => {
-    if (collapsed())
-      return chromeHeight()
+  /** The fully expanded height: the size row, grown when a wrapped title stack needs more. */
+  const expandedBaseHeight = () => {
     const token = expandedHeightOf(chromeSize())
     if (chromeSize() === 'small' || titleStackHeight() <= 0)
       return token
     return Math.max(token, chromeHeight() + titleStackHeight())
+  }
+
+  const baseHeight = () => {
+    if (chromeSize() === 'small')
+      return expandedBaseHeight()
+    return appBarCollapsedHeight(
+      expandedBaseHeight(),
+      chromeHeight(),
+      collapsedFraction(),
+    )
   }
 
   const secondRowExtra = () =>
@@ -272,9 +285,16 @@ export function createTopAppBarModel(
   const actionSpokenName = (action: TopAppBarActionItem, index: number) =>
     appBarActionSpokenName(action, index, props.actionLabels)
 
+  const topTitleAlpha = () => appBarTopTitleAlpha(collapsedFraction())
+  const bottomTitleAlpha = () => appBarBottomTitleAlpha(collapsedFraction())
+  // androidx hides the top row's semantics below 0.5 and the bottom row's from 0.5 up.
+  const topTitleHidden = () => collapsedFraction() < 0.5
+  const bottomTitleHidden = () => collapsedFraction() >= 0.5
+
   return {
     props,
     elevated,
+    collapsedFraction,
     collapsed,
     barWidth,
     leadingWidth,
@@ -296,11 +316,16 @@ export function createTopAppBarModel(
     titleType,
     subtitleType,
     titleBottomPaddingOf,
+    expandedBaseHeight,
     baseHeight,
     secondRowExtra,
     keepsChromeRow,
     barHeight,
     singleRowPhase,
+    topTitleAlpha,
+    bottomTitleAlpha,
+    topTitleHidden,
+    bottomTitleHidden,
     containerFill,
     containerShadow,
     scrollTransition,

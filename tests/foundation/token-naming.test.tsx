@@ -477,7 +477,7 @@ const SPEC_PREFIX: Record<string, RegExp> = {
   'carousel': /^comp\.carouselItem\./,
   'navigation-bar': /^comp\.navBar\.(container|item)\.|^comp\.navigationBar\.(container|focus|hover|pressed|labelText|active|inactive|activeIndicator|icon|betweenSpace|disabled)(?:\.|$)/,
   'list': /^comp\.list\./,
-  'top-app-bar': /^comp\.appBar\.(container|onScroll|title|subtitle|leadingIcon|trailingIcon|icon|small|mediumFlexible|largeFlexible)\.|^comp\.appBar\.(leadingSpace|trailingSpace|iconButtonSpace)$/,
+  'top-app-bar': /^comp\.appBar\.(container|onScroll|search|title|subtitle|leadingIcon|trailingIcon|icon|small|mediumFlexible|largeFlexible)\.|^comp\.appBar\.(leadingSpace|trailingSpace|iconButtonSpace)$/,
   'navigation-drawer': /^comp\.navigationDrawer\.(container|standard|modal|icon|activeIndicator|labelText|active|inactive|hover|focus|pressed|focusIndicator|headline|scrim)\./,
   'menu': /^comp\.menu\.(container|trailingText|focus)\.|^comp\.menus\.(standard|vibrant|containerShape|activeContainerShape|inactiveContainerShape|groupShape|groupPadding|itemShape|selectedItemShape|itemFirstChildShape|itemFirstChildInnerCorner|itemLastChildShape|itemLastChildInnerCorner|itemHeight|gap|leadingSpace|trailingSpace|betweenSpace|iconSize|hoverOpacity|focusOpacity|pressedOpacity|disabledOpacity|labelText|supportingText|sectionLabelText)(?:\.|$)/,
   'split-button': /^comp\.splitButton\.(xsmall|small|medium|large|xlarge)\./,
@@ -1611,6 +1611,11 @@ test('migrated families expose the dimension rows a theme can override', () => {
   expect(appBar).toContain('comp.appBar.container.elevation')
   expect(appBar).toContain('comp.appBar.container.shape')
   expect(appBar).toContain('comp.appBar.onScroll.container.elevation')
+  expect(appBar).toContain('comp.appBar.search.container.color')
+  expect(appBar).toContain('comp.appBar.search.label.color')
+  expect(appBar).toContain('comp.appBar.search.onScroll.container.color')
+  expect(appBar).toContain('comp.appBar.search.leadingSpace')
+  expect(appBar).toContain('comp.appBar.search.trailingSpace')
   expect(appBar).toContain('comp.appBar.icon.size')
   expect(appBar).toContain('comp.appBar.small.container.height')
   expect(appBar).toContain('comp.appBar.mediumFlexible.container.height')

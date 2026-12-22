@@ -10,15 +10,20 @@
  *   AppBar{,Small,Medium,Large,MediumFlexible,LargeFlexible}Tokens.kt
  */
 
-import type { Bounds, JSX } from 'nsh'
+import type { AnimatedValue, Bounds, JSX } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
+import type { SearchBarAlignment, SearchBarProps, SearchBarWidthMode } from '../search-bar'
 
 import { isIconSource } from '../../foundation/icon'
 
 export type TopAppBarSize = 'small' | 'medium' | 'large'
 
-/** `none` (default), `pinned`, or `enterAlways` (height follows the offset; needs `scrollOffset`). */
-export type TopAppBarScrollBehavior = 'none' | 'pinned' | 'enterAlways'
+/**
+ * `none` (default), `pinned`, `enterAlways` (height follows the offset; needs `scrollOffset`), or
+ * `exitUntilCollapsed` (flexible medium/large bars collapse continuously to the small chrome
+ * height and stay pinned; needs `scrollOffset` or `scrollValue`).
+ */
+export type TopAppBarScrollBehavior = 'none' | 'pinned' | 'enterAlways' | 'exitUntilCollapsed'
 
 /** An icon slot: a name from ./icon (sized and colored by the slot) or a caller element. */
 export type TopAppBarIcon = IconSource | JSX.Element
@@ -88,8 +93,50 @@ export interface TopAppBarProps {
   size?: TopAppBarSize
   centerAligned?: boolean
   scrollValue?: import('nsh').AnimatedValue
-  /** Collapse past expandedHeight − 64 once scrolled (medium/large with a scroll input only). */
+  /**
+   * Collapse continuously to the chrome height once scrolled (medium/large with a scroll input
+   * only). `scrollBehavior="exitUntilCollapsed"` enables the same collapse.
+   */
   collapseOnScroll?: boolean
+  class?: string
+  style?: any
+  testID?: string
+}
+
+/** Which safe-area insets `AppBarWithSearch` pads: top + horizontal system bars, or none. */
+export type AppBarWithSearchInsets = 'systemBars' | 'none'
+
+/**
+ * An integrated search app bar: top app bar chrome (navigation, actions, insets, scroll behavior
+ * and overflow) around a contained `SearchBar` with alignment and bounded/adaptive width.
+ */
+export interface AppBarWithSearchProps
+  extends Omit<SearchBarProps, 'variant' | 'density' | 'leadingIcon' | 'constrainWidth' | 'class' | 'style' | 'testID'> {
+  /** Navigation icon before the search bar. */
+  leading?: TopAppBarIcon
+  onLeadingPress?: () => void
+  leadingAccessibilityLabel?: string
+  leadingTestID?: string
+  /** Trailing actions after the search bar. */
+  actions?: TopAppBarActionItem[]
+  actionLabels?: string[]
+  onActionPress?: (index: number) => void
+  adaptiveActions?: boolean
+  maxVisibleActions?: number
+  scrollBehavior?: TopAppBarScrollBehavior
+  scrollOffset?: number
+  scrollValue?: AnimatedValue
+  /** Horizontal alignment of the search bar between the navigation icon and actions (default `center`). */
+  searchBarAlignment?: SearchBarAlignment
+  /** `bounded` (default, 360–720dp span) or `adaptive` (androidx SearchBarWidth.adaptive). */
+  searchBarWidth?: SearchBarWidthMode
+  /** Upper cap for `searchBarWidth="adaptive"`; must be greater than 0 when set. */
+  searchBarMaxWidth?: number
+  /** Safe-area insets the bar pads (default `systemBars`: top and horizontal). */
+  insets?: AppBarWithSearchInsets
+  /** The inner SearchBar's testID; defaults to `${testID}-search`. */
+  searchTestID?: string
+  onLayout?: (e: { bounds: Bounds }) => void
   class?: string
   style?: any
   testID?: string

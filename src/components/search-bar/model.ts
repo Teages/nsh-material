@@ -116,11 +116,17 @@ export function createSearchBarModel(
           : tokens.contained.leadingMargin()
         : 0
 
-  const containerColor = () => tokens.container.color()
+  const containerColor = () =>
+    props.containerColor ?? tokens.container.color()
   const containerElevation = () => compact()
     ? tokens.compact.container.elevation()
     : tokens.container.elevation()
-  const hoverColor = () => searchBarHoverColor(tokens)
+  const hoverColor = () => {
+    const base = props.containerColor
+    if (base !== undefined && typeof base !== 'string')
+      return base
+    return searchBarHoverColor(tokens, base)
+  }
   const focusRing = () => searchBarFocusIndicator(tokens)
   const inputType = () => tokens.inputText.type()
   const inputTextColor = () =>
@@ -130,7 +136,7 @@ export function createSearchBarModel(
   const placeholderColor = () =>
     props.disabled
       ? searchBarDisabledColor(tokens.disabled.supportingText)
-      : searchBarPlaceholderColor(tokens, hovered())
+      : props.labelColor ?? searchBarPlaceholderColor(tokens, hovered())
   const leadingIconColor = () =>
     props.disabled
       ? searchBarDisabledColor(tokens.disabled.leadingIcon)

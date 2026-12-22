@@ -15,6 +15,7 @@
 import type { App } from 'nsh/test'
 
 import { expect, test } from 'nsh/test'
+import { appBarTopTitleAlpha } from '../../../src/components/top-app-bar/geometry'
 import { events, openPlayground } from '../../playground'
 
 const SIZES = ['small', 'medium', 'large'] as const
@@ -183,6 +184,85 @@ test('scroll behavior: pinned and none keep the height, enterAlways gives up exa
   await app.drag('id:knob-scrollOffset', { x: -400 })
   await app.waitUntil(() => app.layout('id:subject')?.height === expanded)
   expect(app.layout('id:subject')?.height).toBe(expanded)
+})
+
+test('exitUntilCollapsed: flexible medium/large bars collapse continuously to the chrome height and stay pinned', async () => {
+  for (const size of ['medium', 'large'] as const) {
+    const base = {
+      size,
+      title: 'Trip',
+      leading: 'arrow-back',
+      actions: 'two',
+      scrollBehavior: 'exitUntilCollapsed',
+    }
+    const expanded = await barHeight(await openAppBars({ ...base, scrollOffset: 0 }))
+    expect(expanded).toBeGreaterThan(CHROME)
+    const half = await barHeight(await openAppBars({ ...base, scrollOffset: 24 }))
+    expect(half).toBeGreaterThan(CHROME)
+    expect(half).toBeLessThan(expanded)
+    const collapsed = await openAppBars({ ...base, scrollOffset: 200 })
+    expect(await barHeight(collapsed)).toBe(CHROME)
+    // The chrome row keeps the navigation slot and the actions when collapsed.
+    expect(collapsed.shows('role:button[Back]')).toBe(true)
+    expect(collapsed.shows('role:button[search]')).toBe(true)
+    // No offset leaves the bar expanded.
+    const atRest = await barHeight(await openAppBars(base))
+    expect(atRest).toBe(expanded)
+  }
+  // A small bar has no flexible row to collapse: its chrome height is all there is.
+  const small = await openAppBars({
+    size: 'small',
+    title: 'Trip',
+    scrollBehavior: 'exitUntilCollapsed',
+    scrollOffset: 200,
+  })
+  expect(await barHeight(small)).toBe(CHROME)
+})
+
+test('exitUntilCollapsed: scrolling back up re-expands the bar in one mount', async () => {
+  const app = await openAppBars({
+    size: 'large',
+    title: 'Trip',
+    scrollBehavior: 'exitUntilCollapsed',
+    scrollOffset: 0,
+  })
+  const expanded = await barHeight(app)
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  await app.drag('id:knob-scrollOffset', { x: 400 })
+  await app.waitUntil(() => app.layout('id:subject')?.height === CHROME)
+  expect(app.layout('id:subject')?.height).toBe(CHROME)
+  await app.drag('id:knob-scrollOffset', { x: -400 })
+  await app.waitUntil(() => app.layout('id:subject')?.height === expanded)
+  expect(app.layout('id:subject')?.height).toBe(expanded)
+})
+
+test('exitUntilCollapsed: the title and subtitle layers interpolate with the collapse fraction', async () => {
+  // Medium with subtitle expands to 136, chrome 64: offset 18 is a quarter collapsed
+  // (the expanded row still has room for its title and subtitle at that travel).
+  const app = await openAppBars({
+    size: 'medium',
+    title: 'Trip',
+    subtitle: 'Pack light',
+    scrollBehavior: 'exitUntilCollapsed',
+    scrollOffset: 18,
+  })
+  await app.waitUntil(() => app.shows('id:subject-subtitle-top'))
+  for (const id of [
+    'subject-title-top',
+    'subject-title-bottom',
+    'subject-subtitle-top',
+    'subject-subtitle-bottom',
+  ])
+    expect(app.shows(`id:${id}`)).toBe(true)
+  const fraction = 0.25
+  const top = appBarTopTitleAlpha(fraction)
+  const bottom = 1 - fraction
+  const opacity = (id: string) => app.viewStyle(`id:${id}`)?.effectiveOpacity ?? -1
+  expect(Math.abs(opacity('subject-title-top') - top)).toBeLessThan(0.02)
+  expect(Math.abs(opacity('subject-subtitle-top') - top)).toBeLessThan(0.02)
+  expect(Math.abs(opacity('subject-title-bottom') - bottom)).toBeLessThan(0.02)
+  expect(Math.abs(opacity('subject-subtitle-bottom') - bottom)).toBeLessThan(0.02)
 })
 
 test('second row: the caller\'s chip row joins the bar below the chrome row', async () => {

@@ -28,7 +28,13 @@
  */
 
 import { expect, open, test } from 'nsh/test'
-import { appBarCenterTitleOffset } from '../../../src/components/top-app-bar/geometry'
+import {
+  appBarBottomTitleAlpha,
+  appBarCenterTitleOffset,
+  appBarCollapsedFraction,
+  appBarCollapsedHeight,
+  appBarTopTitleAlpha,
+} from '../../../src/components/top-app-bar/geometry'
 import { flexibleTitlePadding } from '../../../src/components/top-app-bar/layout'
 import { appBarTakesOnScroll } from '../../../src/components/top-app-bar/scroll'
 
@@ -95,6 +101,45 @@ test('scroll fill: only a behavior that reacts to scrolling takes the on-scroll 
   expect(appBarTakesOnScroll({ offset: 7, behavior: 'pinned' })).toBe(false)
   expect(appBarTakesOnScroll({ offset: 8, behavior: 'pinned' })).toBe(true)
   expect(appBarTakesOnScroll({ offset: 120, behavior: 'enterAlways' })).toBe(true)
+})
+
+test('exitUntilCollapsed geometry: collapse fraction, clamped height and title alphas', () => {
+  // Fraction: expanded 112, chrome 64, travel 48. Negative and zero stay at
+  // rest; the travel midpoint is half collapsed; the range end and beyond pin at 1.
+  expect(appBarCollapsedFraction(-10, 112, 64)).toBe(0)
+  expect(appBarCollapsedFraction(0, 112, 64)).toBe(0)
+  expect(appBarCollapsedFraction(24, 112, 64)).toBe(0.5)
+  expect(appBarCollapsedFraction(48, 112, 64)).toBe(1)
+  expect(appBarCollapsedFraction(200, 112, 64)).toBe(1)
+  // Subtitle expanded height 136 leaves a 72 range: 36 is halfway.
+  expect(appBarCollapsedFraction(36, 136, 64)).toBe(0.5)
+  // No travel (64/64) never collapses, whatever the offset.
+  expect(appBarCollapsedFraction(24, 64, 64)).toBe(0)
+
+  // Height clamps between chrome and expanded at both ends.
+  expect(appBarCollapsedHeight(112, 64, 0)).toBe(112)
+  expect(appBarCollapsedHeight(112, 64, 0.5)).toBe(88)
+  expect(appBarCollapsedHeight(112, 64, 1)).toBe(64)
+  expect(appBarCollapsedHeight(112, 64, 2)).toBe(64)
+  expect(appBarCollapsedHeight(112, 64, -1)).toBe(112)
+  expect(appBarCollapsedHeight(64, 64, 0.5)).toBe(64)
+
+  // The chrome row's small title/subtitle fade IN with the cubic-bezier easing,
+  // clamped at both ends; the expanded row's title/subtitle fade linearly OUT.
+  expect(appBarTopTitleAlpha(0)).toBe(0)
+  expect(appBarTopTitleAlpha(1)).toBe(1)
+  expect(appBarTopTitleAlpha(-1)).toBe(0)
+  expect(appBarTopTitleAlpha(2)).toBe(1)
+  expect(appBarBottomTitleAlpha(0)).toBe(1)
+  expect(appBarBottomTitleAlpha(0.25)).toBe(0.75)
+  expect(appBarBottomTitleAlpha(0.5)).toBe(0.5)
+  expect(appBarBottomTitleAlpha(1)).toBe(0)
+  expect(appBarBottomTitleAlpha(-1)).toBe(1)
+  expect(appBarBottomTitleAlpha(2)).toBe(0)
+  expect(appBarTopTitleAlpha(0.5)).toBeGreaterThan(0)
+  expect(appBarTopTitleAlpha(0.5)).toBeLessThan(appBarTopTitleAlpha(0.8))
+  expect(appBarTopTitleAlpha(0.8)).toBeLessThanOrEqual(1)
+  expect(appBarTopTitleAlpha(1)).toBe(1)
 })
 
 test('a11y: the adaptive overflow trigger is named', async () => {

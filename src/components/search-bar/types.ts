@@ -9,8 +9,13 @@
 
 import type { InputRef, JSX, KeyEvent } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
+import type { AnimatedColor, StaticColor } from '../../foundation/token/component-tokens'
 
 export type SearchBarVariant = 'contained' | 'divided'
+/** Horizontal alignment of the search bar inside an AppBarWithSearch's free span. */
+export type SearchBarAlignment = 'start' | 'center' | 'end'
+/** Width policy of the search bar inside an AppBarWithSearch. */
+export type SearchBarWidthMode = 'bounded' | 'adaptive'
 /**
  * `standard` (default): the 56dp bar. `compact`: the embedded pill — 40dp, level, flush in its host,
  * 20dp icons — for a top app bar's title slot or a toolbar.
@@ -89,6 +94,10 @@ export interface SearchBarProps {
   accessibilityLabel?: string
   /** Clamp the pill to 360–720dp (default). Pass false to let the host size it. */
   constrainWidth?: boolean
+  /** Overrides the pill's rest container colour (defaults to `container.color`). */
+  containerColor?: AnimatedColor
+  /** Overrides the query label/placeholder colour (defaults to the supporting-text row). */
+  labelColor?: StaticColor
   /** Layout classes applied to the measuring slot when width clamping is on. */
   class?: string
   /** Extra style, merged over the component's own (wins). */
