@@ -11,6 +11,8 @@ export const entry = {
   group: 'Selection',
   title: 'Scroll field',
   description: 'Scroll fields let people pick a value from a scrolling list of options.',
+  // NOTE: the published M3 page (components/scroll-fields) is not in the docs' spec mirror yet;
+  // `spec` names it once it is.
   spec: '',
   catalogOnly: true,
   knobs: [
@@ -26,6 +28,11 @@ export const entry = {
     'selectedTypeRole',
     'selectedTypeSet',
     'disabled',
+    'looping',
+    'digits',
+    'animation',
+    'fling',
+    'textInput',
   ],
   examples: [
     {
@@ -34,7 +41,7 @@ export const entry = {
       description: 'Counting numbers, named planets, or a unit wheel.',
       source: 'catalog',
       knob: 'values',
-      set: { value: 0, width: 240 },
+      set: { value: 0, width: 'wide' },
     },
     {
       id: 'count',
@@ -63,6 +70,14 @@ export const entry = {
       set: { count: 10 },
     },
     {
+      id: 'looping',
+      title: 'Looping or finite',
+      description: 'A looping list wraps past both ends; a finite one stops at its last option, with no wrapped rows beyond it.',
+      source: 'catalog',
+      knob: 'looping',
+      set: { count: 5, value: 0 },
+    },
+    {
       id: 'item-height',
       title: 'Item height',
       description: 'The distance between rows.',
@@ -74,10 +89,26 @@ export const entry = {
     {
       id: 'height',
       title: 'Field height',
-      description: 'How much of the wheel is visible.',
+      description: 'How much of the wheel is visible. 120dp is the minimum; the default is 200dp.',
       source: 'catalog',
       knob: 'fieldHeight',
-      values: [80, 120, 200],
+      values: [120, 160, 200],
+    },
+    {
+      id: 'digits',
+      title: 'Size',
+      description: 'A field hugs to the minimum width of its digits: 100dp for two, 120dp for three, 186dp for four.',
+      source: 'catalog',
+      knob: 'digits',
+      set: { count: 1000, value: 250 },
+    },
+    {
+      id: 'width',
+      title: 'Width',
+      description: 'A field hugs to its size by default; it can fill its parent or take a fixed width.',
+      source: 'catalog',
+      knob: 'width',
+      set: { digits: '4' },
     },
     {
       id: 'shape',
@@ -101,6 +132,27 @@ export const entry = {
       source: 'catalog',
       knob: 'selectedTypeRole',
       values: ['headlineMedium', 'displayLarge'],
+    },
+    {
+      id: 'animation',
+      title: 'Selection spring',
+      description: 'The spring that carries the wheel to its option: the spec\'s transition, or one the caller supplies.',
+      source: 'catalog',
+      knob: 'animation',
+    },
+    {
+      id: 'fling',
+      title: 'Fling',
+      description: 'A release settles on the row it is over, or a fast one walks on: one option, or up to three.',
+      source: 'catalog',
+      knob: 'fling',
+    },
+    {
+      id: 'text-input',
+      title: 'Text input',
+      description: 'With a keyboard toggle beside it: the field swaps to a text entry and back, and commits what it parses.',
+      source: 'catalog',
+      knob: 'textInput',
     },
     {
       id: 'disabled',

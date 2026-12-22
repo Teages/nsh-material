@@ -2,9 +2,9 @@
  * Test fixture for tests/components/text-field/text-field.test.tsx — what the
  * text fields playground cannot hold: the onLayout frame probes (the notch's
  * measurement primitive and its hugged label box, the dense and fixed-height
- * text areas), the caller's trailing-control slot, a ref-driven focus, and the
- * prefix/suffix names the caller spells. The prop combinations are driven
- * through the playground
+ * text areas), the caller's trailing-control slot, a ref-driven focus, the
+ * prefix/suffix names the caller spells, the appearance rows (the indicator
+ * anatomy), and the supporting text read as the input's description. The prop combinations are driven through the playground
  * (tests/components/text-field/text-field-playground.test.tsx).
  */
 
@@ -166,6 +166,43 @@ function TextAreaRow() {
   )
 }
 
+/** Appearance: populated fields so the labels float; each variant in both appearances. */
+function AppearanceRow() {
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <TextField testID="tf-expressive-filled" variant="filled" label="Name" value="Ada" />
+      <TextField testID="tf-baseline-filled" variant="filled" appearance="baseline" label="Name" value="Ada" />
+      <TextField testID="tf-expressive-outlined" variant="outlined" label="Name" value="Ada" />
+      <TextField testID="tf-baseline-outlined" variant="outlined" appearance="baseline" label="Name" value="Ada" />
+    </View>
+  )
+}
+
+/** Supporting text as the input's description: none, helper, then error. */
+function DescribedByRow() {
+  const mode = signal(0)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <TextField
+        testID="tf-described"
+        label="Email"
+        value=""
+        supportingText={mode() === 0
+          ? undefined
+          : mode() === 1
+            ? 'Enter your work email'
+            : 'Enter a valid email address'}
+        error={mode() === 2}
+      />
+      <Button
+        testID="tf-described-next"
+        label="Next"
+        onPress={() => mode.update(n => (n + 1) % 3)}
+      />
+    </View>
+  )
+}
+
 /**
  * A measurement probe: proves the onLayout bounds path (the mechanism
  * that sizes the outlined notch) reports headlessly — the value must be
@@ -219,6 +256,8 @@ function TextFieldDemoApp() {
         <TrailingErrorRow />
         <DensityRow />
         <TextAreaRow />
+        <AppearanceRow />
+        <DescribedByRow />
 
         {/* ── The notch's measurement primitive: the onLayout advance
             width of a body-small label text (the same read the outlined

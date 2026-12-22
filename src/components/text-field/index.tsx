@@ -2,8 +2,9 @@
  * MD3 text fields: `TextField` (outlined default / filled), `SecureTextField` and the
  * `ConnectedTextFields` composition.
  *
- * The family is split by layer: `types` (props), `tokens` (values), `colors` (the state resolver),
- * `geometry`/`layout` (pure value and placement math), `model` (signals + the reads they combine
+ * The family is split by layer: `types` (props), `tokens` (values — the baseline filled/outlined
+ * sets and the M3 Expressive `md.comp.textFields.*` set, the default appearance), `colors` (the state
+ * resolver), `geometry`/`layout` (pure value and placement math), `model` (signals + the reads they combine
  * with), one file per rendered layer (`outline`, `indicator`, `label`, `row`, `input`,
  * `supporting`, `error-icon`, `eye-icon`) and the two compositions (`text-field`, `secure`,
  * `connected`). This file preserves the public surface.
@@ -18,12 +19,12 @@
  *   {Filled,Outlined}TextFieldTokens.kt
  */
 
-export { textFieldColors } from './colors'
-export type { TextFieldColors, TextFieldTokenSet } from './colors'
+export { expressiveTextFieldColors, textFieldColors, textFieldColorsFor } from './colors'
+export type { TextFieldColors, TextFieldFocusIndicator, TextFieldTokenSet } from './colors'
 export { ConnectedTextFields } from './connected'
 export { connectedCornerRadii, notchGeometry, seamEdges, textAreaHeight } from './geometry'
 export type { CornerRadii } from './geometry'
-export { iconShift, labelFloatShift, labelRestShift, textFieldFocusRing, textShift } from './layout'
+export { focusIndicatorStyle, iconShift, labelFloatShift, labelRestShift, textFieldFocusRing, textShift } from './layout'
 export type { LabelPlacement, TextPlacement } from './layout'
 export { SecureTextField } from './secure'
 export { TextField } from './text-field'
@@ -33,6 +34,7 @@ export type {
   ConnectedTextFieldsProps,
   FieldIcon,
   SecureTextFieldProps,
+  TextFieldAppearance,
   TextFieldColorState,
   TextFieldDensity,
   TextFieldProps,

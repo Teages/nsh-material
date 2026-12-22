@@ -11,9 +11,17 @@
  */
 
 import type { InputRef, JSX } from 'nsh'
+import type { InputProps } from 'nsh/base'
 import type { IconSource } from '../../foundation/icon'
 
 export type TextFieldVariant = 'filled' | 'outlined'
+
+/**
+ * `expressive` (default) is the M3 Expressive field: the `md.comp.textFields.*` set — rounded
+ * container, no active indicator, the label floating inside both variants. `baseline` keeps the
+ * M3 filled/outlined sets (`FILLED_TEXT_FIELD_TOKENS` / `OUTLINED_TEXT_FIELD_TOKENS`).
+ */
+export type TextFieldAppearance = 'expressive' | 'baseline'
 
 /** Opt-in density; default keeps the 56dp geometry. */
 export type TextFieldDensity = 'default' | 'dense'
@@ -36,8 +44,13 @@ export interface TextFieldColorState {
 }
 
 export interface TextFieldProps {
-  /** "outlined" (default, border only) or "filled" (container fill plus bottom indicator). */
+  /**
+   * "outlined" (default, border only) or "filled" (container fill, plus the bottom active
+   * indicator on the `baseline` appearance).
+   */
   variant?: TextFieldVariant
+  /** `expressive` (default) or `baseline`; see `TextFieldAppearance`. */
+  appearance?: TextFieldAppearance
   /** Floating label: rests in the field, moves to the top when selected or populated. */
   label?: string
   /**
@@ -98,8 +111,19 @@ export interface TextFieldProps {
   inputRef?: (node: InputRef) => void
   /** Focuses the field natively when it first appears. */
   autoFocus?: boolean
-  /** Helper text below the field; in error it reads the error colours. */
+  /**
+   * Helper text below the field; in error it reads the error colours. The input names it as its
+   * screen-reader description (`accessibilityDescribedBy`, the web's `aria-describedby`).
+   */
   supportingText?: string
+  /**
+   * What the input holds, for the platform's autofill (`"username"`, `"current-password"`,
+   * `"one-time-code"`, `"email"`, …): the Input's own `autoComplete`, which iOS also reads as
+   * its `textContentType`.
+   */
+  autoComplete?: InputProps['autoComplete']
+  /** The Input's iOS-only props (`ios={{ textContentType: 'oneTimeCode' }}`), forwarded as given. */
+  ios?: InputProps['ios']
   /** Extra classes, merged after the component's own (layout only). */
   class?: string
   /** Extra style, merged over the component's own (wins). */

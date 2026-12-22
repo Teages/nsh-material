@@ -8,14 +8,13 @@
  * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
  */
 
-import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { ScrollFieldModel } from './model'
 
 import { cleanup, effect } from 'nsh'
-import { springPresetFrom, springTo } from '../../foundation/motion'
-import { normalizeScrollFieldIndex } from './geometry'
+import { springTo } from '../../foundation/motion'
+import { clampScrollFieldPosition, scrollFieldIndexOf } from './geometry'
 
-export function createScrollFieldWheel(model: ScrollFieldModel, md: BaseTheme) {
+export function createScrollFieldWheel(model: ScrollFieldModel) {
   const { props, displayIndex, targetOption, animating, position } = model
 
   let animationSeq = 0
@@ -34,24 +33,26 @@ export function createScrollFieldWheel(model: ScrollFieldModel, md: BaseTheme) {
   }
 
   const clampOption = (option: number) => {
-    const n = model.count()
     const raw = Number.isFinite(option)
       ? Math.floor(option)
       : 0
-    return Math.min(Math.max(0, raw), n - 1)
+    return clampScrollFieldPosition(raw, model.count())
   }
 
   const commit = (next: number) => {
     if (!model.enabled())
       return
-    const wrapped = normalizeScrollFieldIndex(next, model.count())
-    if (wrapped !== model.index())
-      props.onValueChange?.(wrapped)
+    const resolved = scrollFieldIndexOf(next, model.count(), model.looping())
+    if (resolved !== model.index())
+      props.onValueChange?.(resolved)
   }
 
-  // NOTE: a wrap between the end options would otherwise spin through every row.
+  // NOTE: a wrap between the end options would otherwise spin through every row. A finite list
+  // has no wrap: its option sits where it is.
   const nearestStop = (option: number, from: number) => {
     const n = model.count()
+    if (!model.looping())
+      return option
     return option + Math.round((from - option) / n) * n
   }
 
@@ -64,6 +65,20 @@ export function createScrollFieldWheel(model: ScrollFieldModel, md: BaseTheme) {
       cancelAnimation()
     displayIndex.set(nearestStop(current, displayIndex()))
     targetOption.set(current)
+  })
+  // A list that stops looping brings a position that had wrapped past its ends back to its option.
+  let wasLooping = model.looping()
+  effect(() => {
+    const looping = model.looping()
+    if (looping === wasLooping)
+      return
+    wasLooping = looping
+    if (looping)
+      return
+    if (animating())
+      cancelAnimation()
+    displayIndex.set(model.index())
+    targetOption.set(model.index())
   })
   effect(() => cleanup(cancelAnimation))
 
@@ -106,7 +121,7 @@ export function createScrollFieldWheel(model: ScrollFieldModel, md: BaseTheme) {
     animating.set(true)
     targetOption.set(target)
     position.set(from)
-    const result = springTo(position, destination, springPresetFrom(md, 'fastSpatial'))
+    const result = springTo(position, destination, model.selectionSpring())
     const sample = async () => {
       if (seq !== animationSeq)
         return

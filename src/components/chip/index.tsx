@@ -1,5 +1,7 @@
 /**
- * MD3 chips: assist, filter, input and suggestion, each its own `md.comp.*` token namespace.
+ * MD3 chips: assist, filter, input and suggestion, each its own `md.comp.*` token namespace. Filter
+ * and input are M3 Expressive by default (`md.comp.chips.*`); `appearance="baseline"` opts out, and a
+ * single-select `ChipGroup` reports its chips as radios.
  *
  * The family is split by layer: `types` (props + state types), `data`/`shape` (resolvers over the
  * token tree), `layout` (pure placement math), `colors*` (the state rows), `model` (signals + the
@@ -20,10 +22,11 @@ export { Chip } from './chip'
 export { chipColors } from './colors'
 export { chipContainer, chipFocusIndicator, chipIconSize } from './data'
 export { ChipGroup } from './group'
-export { CHIP_SHAPES, chipCornerRadius, chipShape, chipShapeMotion } from './shape'
-export type { ChipShapeResolution, ChipShapeState } from './shape'
+export { CHIP_SHAPES, chipCornerRadius, chipLadder, chipShape, chipShapeMotion } from './shape'
+export type { ChipShapeMotionState, ChipShapeResolution, ChipShapeState } from './shape'
 export * from './tokens'
 export type {
+  ChipAppearance,
   ChipColors,
   ChipColorState,
   ChipCorner,
@@ -32,6 +35,8 @@ export type {
   ChipIcon,
   ChipInteraction,
   ChipProps,
+  ChipSelectionMode,
+  ChipSelectionRole,
   ChipShapes,
   ChipTokenTrees,
   ChipVariant,

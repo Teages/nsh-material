@@ -12,8 +12,12 @@
  * NOTE: no disabled prefix/suffix/caret rows exist — those borrow `disabled.inputText.*` and the
  * enabled caret row; outlined publishes no state-layer rows (`stateLayer` is null) and filled no
  * `error.container`/disabled container row, so the enabled fill carries.
+ *
+ * The M3 Expressive set (`md.comp.textFields.*`, the default appearance) lives in
+ * ./tokens-expressive: the hub prints it as one set for both variants, with its own row names.
  */
 
 export * from './tokens-contracts'
+export * from './tokens-expressive'
 export * from './tokens-filled'
 export * from './tokens-outlined'

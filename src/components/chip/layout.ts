@@ -32,6 +32,8 @@ export interface ChipEdgePadding {
   /** A separate remove action: its own target sits in the trailing padding. */
   twoActions: boolean
   iconSize: number
+  /** The space between the label and the remove glyph; the baseline `PADDING_BETWEEN` when omitted. */
+  gap?: number
 }
 
 /** The content row's left/right padding from the slots present. */
@@ -43,7 +45,7 @@ export function chipEdgePadding(p: ChipEdgePadding): { left: number, right: numb
         ? PADDING_EDGE_WITH_ELEMENT
         : PADDING_EDGE,
     right: p.twoActions
-      ? PADDING_EDGE_WITH_ELEMENT + p.iconSize + PADDING_BETWEEN
+      ? PADDING_EDGE_WITH_ELEMENT + p.iconSize + (p.gap ?? PADDING_BETWEEN)
       : p.trailing
         ? PADDING_EDGE_WITH_ELEMENT
         : PADDING_EDGE,
@@ -66,6 +68,8 @@ export interface ChipContainerFrameInput {
   shadow: string | undefined
   paddingLeft: number
   paddingRight: number
+  /** The space between the row's elements; the baseline `PADDING_BETWEEN` when omitted. */
+  gap?: number
 }
 
 export function chipContainerFrame(input: ChipContainerFrameInput): ViewStyle {
@@ -82,7 +86,7 @@ export function chipContainerFrame(input: ChipContainerFrameInput): ViewStyle {
     boxShadow: input.shadow,
     flexDirection: 'row',
     alignItems: 'center',
-    columnGap: PADDING_BETWEEN,
+    columnGap: input.gap ?? PADDING_BETWEEN,
     alignSelf: 'flex-start',
   }
 }

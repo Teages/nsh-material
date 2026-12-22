@@ -13,9 +13,13 @@ export const entry = {
   description:
     'Chips help people enter information, make selections, filter content, or trigger actions.',
   spec: 'components/chips',
+  note:
+    'Filter and input chips render their M3 Expressive styles by default; `appearance="baseline"` opts a chip or a whole group out. Assist and suggestion chips keep their baseline styles under both, and the M3 Expressive guidance for new designs is an extra-small button.',
   knobs: [
     'group',
+    'selectionMode',
     'variant',
+    'appearance',
     'label',
     'icon',
     'avatar',
@@ -33,6 +37,15 @@ export const entry = {
       description: 'The four token sets: assist, filter, input and suggestion.',
       source: 'spec',
       knob: 'variant',
+    },
+    {
+      id: 'appearance',
+      title: 'Appearance',
+      description:
+        'The M3 Expressive filter chip (the default) against the M3 baseline one: 12dp corners and a 4dp element gap, then the static 8dp corner.',
+      source: 'spec',
+      knob: 'appearance',
+      set: { variant: 'filter' },
     },
     {
       id: 'elevated',
@@ -84,7 +97,8 @@ export const entry = {
     {
       id: 'shapes',
       title: 'Corner morphing',
-      description: 'The static corner, and androidx\'s opt-in shape ladder.',
+      description:
+        'The appearance\'s default ladder, androidx\'s own and a custom one. Select a chip to see it morph; the last two replace the default, an avatar chip\'s pill included.',
       source: 'catalog',
       knob: 'shapes',
       set: { variant: 'filter' },
@@ -95,6 +109,15 @@ export const entry = {
       description: 'One chip, and a group with one Tab stop and arrow-key focus.',
       source: 'catalog',
       knob: 'group',
+    },
+    {
+      id: 'selection-mode',
+      title: 'Selection model',
+      description:
+        'A multi-select group of checkboxes, and a single-select radio group whose selected chip is the Tab stop.',
+      source: 'spec',
+      knob: 'selectionMode',
+      set: { group: 'group', variant: 'filter' },
     },
   ],
 } satisfies Entry

@@ -1,16 +1,19 @@
 /**
- * MD3 Expressive wrapping wheel picker.
+ * MD3 Expressive scroll field: a wrapping or finite wheel of selectable options, with its paired
+ * text entry for keyboard users.
  *
  * The family is split by layer: `types` (props + the imperative handle), `geometry`/`layout` (pure
- * value and placement math), `data` (resolvers over the token tree), `wheel` (the index machine and
- * its spring), `model` (signals + the reads they combine with), `gesture`/`keys` (pointer and
- * keyboard input), `a11y` (the spoken value text) and one file per rendered layer (`field`, `row`).
- * This file binds the context, composes those layers and owns the imperative handle.
+ * value and placement math), `data` (resolvers over the token tree, a row's travelling colour and
+ * type), `wheel` (the index machine and its spring), `model` (signals + the reads they combine
+ * with), `gesture`/`keys` (pointer and keyboard input), `input` (the paired text entry),
+ * `a11y` (the spoken value text) and one file per rendered layer (`field`, `row`). This file binds
+ * the context, composes those layers and owns the imperative handle.
  *
  * References:
+ * - .agents/skills/material-design/references/components/scroll-fields/
+ *   {overview,guidelines,specs,accessibility}.md
  * - .agents/skills/material-implementation/source/androidx-material3/ScrollField.kt
  * - .agents/skills/material-implementation/source/androidx-material3/Ripple.kt
- * NOTE: m3.material.io has no scroll-field page.
  */
 
 import type { ScrollFieldTokenContract } from './tokens'
@@ -22,23 +25,40 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { ScrollFieldField } from './field'
 import { createScrollFieldGesture } from './gesture'
+import { createScrollFieldInput } from './input'
 import { bindScrollFieldKeys, createScrollFieldSteppers } from './keys'
 import { createScrollFieldModel } from './model'
 import { SCROLL_FIELD_TOKEN_NAME, SCROLL_FIELD_TOKENS } from './tokens'
 import { createScrollFieldWheel } from './wheel'
 
 export { scrollFieldValueText } from './a11y'
-export { scrollFieldColors } from './data'
+export { scrollFieldColors, scrollFieldLerpColor, scrollFieldRowColor, scrollFieldRowTextStyle } from './data'
 export {
+  clampScrollFieldIndex,
+  clampScrollFieldPosition,
   normalizeScrollFieldIndex,
+  SCROLL_FIELD_FLING_PROJECTION,
+  scrollFieldFieldWidth,
   scrollFieldIndexAfterDrag,
+  scrollFieldIndexOf,
+  scrollFieldMinWidth,
+  scrollFieldPageSize,
+  scrollFieldReleaseTarget,
+  scrollFieldSelection,
   scrollFieldVisibleOffsets,
 } from './geometry'
-export { scrollFieldRowTop } from './layout'
+export { scrollFieldParseInput } from './input'
+export { scrollFieldRowTop, scrollFieldRowWindow } from './layout'
 export * from './tokens'
-export type { ScrollFieldHandle, ScrollFieldProps } from './types'
+export type {
+  ScrollFieldDigits,
+  ScrollFieldFlingBehavior,
+  ScrollFieldHandle,
+  ScrollFieldMode,
+  ScrollFieldProps,
+} from './types'
 
-/** Renders a wrapping wheel of selectable options. */
+/** Renders a wheel of selectable options. */
 export function ScrollField(props: ScrollFieldProps) {
   // nsh looks a context up once: bind the tokens and the theme in the body (the defaults keep it rendering).
   const md = useMaterialTheme()
@@ -48,9 +68,10 @@ export function ScrollField(props: ScrollFieldProps) {
   )
   const ripple = createRipple()
   const model = createScrollFieldModel(props, { tokens, md, ripple })
-  const wheel = createScrollFieldWheel(model, md)
+  const wheel = createScrollFieldWheel(model)
   const gesture = createScrollFieldGesture(model, wheel)
-  const steppers = createScrollFieldSteppers(model, wheel)
+  const input = createScrollFieldInput(model, wheel)
+  const steppers = createScrollFieldSteppers(model, wheel, input)
 
   bindScrollFieldKeys(model, steppers)
 
@@ -75,6 +96,7 @@ export function ScrollField(props: ScrollFieldProps) {
       gesture={gesture}
       wheel={wheel}
       steppers={steppers}
+      input={input}
     />
   )
 }

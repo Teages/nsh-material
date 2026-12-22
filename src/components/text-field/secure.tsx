@@ -12,7 +12,7 @@ import type { SecureTextFieldProps, TextFieldVariant } from './types'
 
 import { signal, View } from 'nsh'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
-import { textFieldColors } from './colors'
+import { textFieldColorsFor } from './colors'
 import { useTextFieldTokens } from './data'
 import { EyeIcon } from './eye-icon'
 import { textFieldFocusRing } from './layout'
@@ -45,7 +45,8 @@ export function SecureTextField(props: SecureTextFieldProps) {
   const hovered = signal(false)
   const variant = () => (props.variant ?? 'outlined') as TextFieldVariant
   const iconColor = () =>
-    textFieldColors(
+    textFieldColorsFor(
+      props.appearance ?? 'expressive',
       variant(),
       {
         focused: focused(),

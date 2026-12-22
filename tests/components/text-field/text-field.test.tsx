@@ -14,6 +14,8 @@
  * geometry (pure math over an independent derivation), the outline seams and
  * the label/text/icon placement invariants, the notch measurement primitive and
  * the outlined label's hugging box, the filled field's focused underline (which declared row draws),
+ * the expressive appearance rows (the inset focus indicator, no underline, and which declared
+ * shape/padding/gap rows the resolver and model pick), the input's supporting-text description,
  * the prefix/suffix names the caller spells, the caller's trailing-control
  * slot, a ref-driven focus on a read-only field, and the onLayout frame probes
  * (density, a fixed-height text area). The prop combinations (every variant's
@@ -29,6 +31,9 @@ import { expect, open, test } from 'nsh/test'
 import { createThemeSource, extendSys, lightSys, materialRef, themeOf } from '../../../src'
 import {
   connectedCornerRadii,
+  EXPRESSIVE_TEXT_FIELD_TOKEN_NAME,
+  EXPRESSIVE_TEXT_FIELD_TOKENS,
+  expressiveTextFieldColors,
   FILLED_TEXT_FIELD_TOKEN_NAME,
   FILLED_TEXT_FIELD_TOKENS,
   iconShift,
@@ -40,13 +45,24 @@ import {
   seamEdges,
   textAreaHeight,
   textFieldColors,
+  textFieldColorsFor,
   textFieldFocusRing,
   textShift,
 } from '../../../src/components/text-field'
+import { createTextFieldModel } from '../../../src/components/text-field/model'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
+
+/** The family's three bound token trees at the baseline layers. */
+function tokenSet(): TextFieldTokenSet {
+  return {
+    filled: componentTokenTree(FILLED_TEXT_FIELD_TOKENS, BASE, FILLED_TEXT_FIELD_TOKEN_NAME),
+    outlined: componentTokenTree(OUTLINED_TEXT_FIELD_TOKENS, BASE, OUTLINED_TEXT_FIELD_TOKEN_NAME),
+    expressive: componentTokenTree(EXPRESSIVE_TEXT_FIELD_TOKENS, BASE, EXPRESSIVE_TEXT_FIELD_TOKEN_NAME),
+  }
+}
 
 test('prefix/suffix render beside the input with their spoken names', async () => {
   const app = await open('../../fixtures/text-field.tsx', { clock: {} })
@@ -222,11 +238,45 @@ test('filled focus: the focused underline stays the 2dp height row (the thicknes
   // The hub's row aliases `md.sys.state.focus-indicator.thickness` — the
   // keyboard ring's 3dp — but the underline is not the ring, so the leaf stays
   // `null`: pointed at the sys row it would thicken the 2dp underline to 3dp.
-  const tokens: TextFieldTokenSet = {
-    filled: componentTokenTree(FILLED_TEXT_FIELD_TOKENS, BASE, FILLED_TEXT_FIELD_TOKEN_NAME),
-    outlined: componentTokenTree(OUTLINED_TEXT_FIELD_TOKENS, BASE, OUTLINED_TEXT_FIELD_TOKEN_NAME),
+  expect(textFieldColors('filled', { focused: true }, tokenSet()).indicatorHeight).toBe(2)
+})
+
+test('expressive focus: only the enabled focused state picks the expressive focus-indicator row and never an underline', () => {
+  const source = createThemeSource({
+    reference: materialRef,
+    system: lightSys,
+    components: {
+      [EXPRESSIVE_TEXT_FIELD_TOKEN_NAME]: {
+        focused: {
+          indicator: {
+            color: '#112233',
+            thickness: 7,
+            outline: { offset: -9 },
+          },
+        },
+      },
+    },
+  })
+  const stub = componentTokenTree(
+    EXPRESSIVE_TEXT_FIELD_TOKENS,
+    source,
+    EXPRESSIVE_TEXT_FIELD_TOKEN_NAME,
+  )
+  const focused = expressiveTextFieldColors('filled', { focused: true }, stub)
+  expect(focused.indicator).toBeNull()
+  expect(focused.focusIndicator).toEqual({
+    width: 7,
+    color: '#112233',
+    offset: -9,
+  })
+  for (const state of [
+    {},
+    { disabled: true, focused: true },
+  ]) {
+    const read = expressiveTextFieldColors('filled', state, stub)
+    expect(read.focusIndicator).toBeNull()
+    expect(read.indicator).toBeNull()
   }
-  expect(textFieldColors('filled', { focused: true }, tokens).indicatorHeight).toBe(2)
 })
 
 test('read-only: focus still reaches the input (the caller ref the playground cannot hold)', async () => {
@@ -272,4 +322,83 @@ test('error icon: a caller trailing control wins the slot and receives its press
   expect(app.shows('role:button[Retry]')).toBe(true)
   await app.press('id:tf-error-trailing-action')
   await app.waitFor('text:trailing-presses: 1')
+})
+
+test('appearance: the Expressive field draws no underline in either variant; the baseline filled field does', async () => {
+  const app = await open('../../fixtures/text-field.tsx', { clock: {} })
+  expect(app.shows('id:tf-expressive-filled-indicator')).toBe(false)
+  expect(app.shows('id:tf-baseline-filled-indicator')).toBe(true)
+  expect(app.shows('id:tf-expressive-outlined-indicator')).toBe(false)
+  expect(app.shows('id:tf-baseline-outlined-indicator')).toBe(false)
+})
+
+test('appearance resolver: Expressive reads the shared set (corner.medium, no indicator) for both variants; baseline keeps each variant\'s own shape and underline', () => {
+  // overview.md §M3 Expressive update: "Updated to fully-round shape from square shape" —
+  // `container.shape` is corner.medium for both variants, where the baseline sets keep their
+  // extraSmall shape (and the filled variant its active indicator).
+  const tokens = tokenSet()
+  for (const variant of ['filled', 'outlined'] as const) {
+    const expressive = textFieldColorsFor('expressive', variant, {}, tokens)
+    expect(expressive.containerShape).toBe('medium')
+    expect(expressive.indicator).toBeNull()
+    const baseline = textFieldColorsFor('baseline', variant, {}, tokens)
+    expect(baseline.containerShape).toBe('extraSmall')
+    expect(baseline.indicator !== null).toBe(variant === 'filled')
+  }
+})
+
+test('appearance model: the Expressive appearance reads its padding/gap rows, while baseline uses the baseline layout constants', () => {
+  const source = createThemeSource({
+    reference: materialRef,
+    system: lightSys,
+    components: {
+      [EXPRESSIVE_TEXT_FIELD_TOKEN_NAME]: {
+        padding: { horizontal: 23 },
+        gap: {
+          horizontal: 19,
+          containerSupportingText: 11,
+        },
+      },
+    },
+  })
+  const real = tokenSet()
+  const tokens: TextFieldTokenSet = {
+    ...real,
+    expressive: componentTokenTree(
+      EXPRESSIVE_TEXT_FIELD_TOKENS,
+      source,
+      EXPRESSIVE_TEXT_FIELD_TOKEN_NAME,
+    ),
+  }
+  const md = themeOf(BASE)
+  const props = {
+    label: 'Email',
+    value: '',
+    leadingIcon: 'search' as const,
+    trailingIcon: 'check' as const,
+    supportingText: 'Helper',
+  }
+  const expressive = createTextFieldModel(props, tokens, md)
+  expect(expressive.hPaddingLeading()).toBe(23)
+  expect(expressive.hPaddingTrailing()).toBe(23)
+  expect(expressive.iconTextGap()).toBe(19)
+  expect(expressive.supportingTopPadding()).toBe(11)
+
+  const baseline = createTextFieldModel({ ...props, appearance: 'baseline' }, tokens, md)
+  expect(baseline.hPaddingLeading()).not.toBe(23)
+  expect(baseline.hPaddingTrailing()).not.toBe(23)
+  expect(baseline.iconTextGap()).not.toBe(19)
+  expect(baseline.supportingTopPadding()).not.toBe(11)
+})
+
+test('a11y: the supporting text is the input\'s description; without it none; in error the alert message', async () => {
+  const app = await open('../../fixtures/text-field.tsx', { clock: {} })
+  expect(app.accessibility('id:tf-described-input')?.description).toBeUndefined()
+  await app.press('id:tf-described-next')
+  await app.waitUntil(() => app.accessibility('id:tf-described-input')?.description === 'Enter your work email')
+  await app.press('id:tf-described-next')
+  expect(app.accessibility('id:tf-described-input')?.description).toBe('Enter a valid email address')
+  expect(app.count('role:alert[Enter a valid email address]')).toBe(1)
+  await app.press('id:tf-described-next')
+  await app.waitUntil(() => app.accessibility('id:tf-described-input')?.description === undefined)
 })

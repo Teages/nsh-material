@@ -15,6 +15,7 @@ export const entry = {
   knobs: [
     'component',
     'variant',
+    'appearance',
     'label',
     'value',
     'placeholder',
@@ -49,6 +50,14 @@ export const entry = {
       source: 'spec',
       knob: 'variant',
       set: { label: 'Name' },
+    },
+    {
+      id: 'appearance',
+      title: 'Appearance',
+      description: 'The M3 Expressive field (rounded container, no underline, label inside) and the M3 baseline.',
+      source: 'spec',
+      knob: 'appearance',
+      set: { label: 'Email', value: 'ada@example.com' },
     },
     {
       id: 'value',
