@@ -51,6 +51,18 @@ function pressed(app: App): number[] {
   return events(app, 'onItemPress').map(event => Number(event.detail))
 }
 
+/** One item's frame relative to the carousel viewport (stage-independent). */
+function relativeFrame(app: App, id: string) {
+  const viewport = app.layout('id:subject-viewport')!
+  const frame = app.layout(id)!
+  return {
+    x: frame.x - viewport.x,
+    y: frame.y - viewport.y,
+    width: frame.width,
+    height: frame.height,
+  }
+}
+
 test('every layout × alignment: a press selects that item on its own row', async () => {
   for (const layout of LAYOUTS) {
     for (const alignment of ALIGNMENTS) {
@@ -222,6 +234,20 @@ test('orientation vertical on a horizontal layout scrolls on y and moves the sel
   await app.scroll('id:subject-scroll', 240)
   expect(selection(app) > 0).toBe(true)
   expect(pressed(app)).toEqual([])
+})
+
+test('switching orientation live re-lays the items on the new axis', async () => {
+  const live = await openCarousel({ layout: 'multi-browse' })
+  await live.press('id:expand')
+  await live.press('id:knob-orientation-vertical')
+  await live.waitUntil(() => {
+    const first = relativeFrame(live, 'id:subject-item-0')
+    const second = relativeFrame(live, 'id:subject-item-1')
+    return first.x === second.x && second.y > first.y
+  })
+  const fresh = await openCarousel({ layout: 'multi-browse', orientation: 'vertical' })
+  expect(relativeFrame(live, 'id:subject-item-0')).toEqual(relativeFrame(fresh, 'id:subject-item-0'))
+  expect(relativeFrame(live, 'id:subject-item-1')).toEqual(relativeFrame(fresh, 'id:subject-item-1'))
 })
 
 test('outlined items paint the border overlay inside the item frame; plain items have none', async () => {

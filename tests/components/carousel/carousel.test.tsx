@@ -1027,29 +1027,40 @@ test('keyboard arrows walk the enabled items, skip disabled ones and do not wrap
   expect(app.texts()).toContain('index 5 focus 5 pressed -1')
 })
 
-test('vertical keyboard: Up/Down walk and skip disabled items, Left/Right do nothing and Down does not wrap', async () => {
+test('vertical keyboard: Up/Down walk and skip the disabled item right after the current one, Left/Right do nothing and Down does not wrap', async () => {
   const app = await open('../../fixtures/carousel-vertical.tsx', { platform: 'macos', clock: {} })
   expect(app.texts()).toContain('index 0 focus -1 pressed -1')
   await app.keyboard.press('tab')
   await app.waitFor('text:index 0 focus 0 pressed -1')
+  // Item 1 is disabled: Down must skip it and land on 2 in one press.
   await app.keyboard.press('down')
-  await app.waitFor('text:index 1 focus 1 pressed -1')
+  await app.waitFor('text:index 2 focus 2 pressed -1')
   await app.wait(50)
-  await app.keyboard.press('down')
-  await app.waitFor('text:index 3 focus 3 pressed -1')
+  // Up returns to 0, skipping the disabled item again.
   await app.keyboard.press('up')
-  await app.waitFor('text:index 1 focus 1 pressed -1')
+  await app.waitFor('text:index 0 focus 0 pressed -1')
   await app.wait(50)
   await app.keyboard.press('left')
   await app.keyboard.press('right')
-  expect(app.texts()).toContain('index 1 focus 1 pressed -1')
+  expect(app.texts()).toContain('index 0 focus 0 pressed -1')
   await app.keyboard.press('down')
-  await app.waitFor('text:index 3 focus 3 pressed -1')
+  await app.waitFor('text:index 2 focus 2 pressed -1')
   await app.keyboard.press('down')
+  await app.keyboard.press('down')
+  await app.waitFor('text:index 4 focus 4 pressed -1')
   await app.keyboard.press('down')
   await app.waitFor('text:index 5 focus 5 pressed -1')
   await app.keyboard.press('down')
   expect(app.texts()).toContain('index 5 focus 5 pressed -1')
+})
+
+test('vertical scroll: a scroll across the disabled item never selects it', async () => {
+  const app = await open('../../fixtures/carousel-vertical.tsx', { clock: {} })
+  expect(app.texts()).toContain('index 0 focus -1 pressed -1')
+  // The item snap stride is 120 + 16 = 136; scrolling one step lands on
+  // disabled item 1, which must leave the current selection at 0.
+  await app.scroll('id:kbv-scroll', 136)
+  expect(app.texts()).toContain('index 0 focus -1 pressed -1')
 })
 
 test('keyboard up/down are not handled by the carousel keymap', async () => {

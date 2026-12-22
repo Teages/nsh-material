@@ -65,8 +65,8 @@ export function CarouselItemFrame(props: {
     borderColor: color,
     borderRadius: props.colors.corner,
   })
-  const vertical = props.orientation === 'vertical'
-  const slotMargin = carouselSlotMargin(props.slotMainSize, props.mainSize)
+  const vertical = () => props.orientation === 'vertical'
+  const slotMargin = () => carouselSlotMargin(props.slotMainSize, props.mainSize)
   return (
     <View
       ref={node => props.nodeRef?.(node)}
@@ -96,11 +96,15 @@ export function CarouselItemFrame(props: {
         height: props.height,
         // A morphing layout centres the frame in its focal-size slot and translates it onto the lattice,
         // so the content geometry never changes under the scroll (the centre is bound, the width re-lays).
-        marginHorizontal: vertical ? undefined : slotMargin,
-        marginVertical: vertical ? slotMargin : undefined,
+        marginHorizontal: vertical()
+          ? undefined
+          : slotMargin(),
+        marginVertical: vertical()
+          ? slotMargin()
+          : undefined,
         transform: props.translate
           ? [
-              vertical
+              vertical()
                 ? { translateY: props.translate }
                 : { translateX: props.translate },
             ]

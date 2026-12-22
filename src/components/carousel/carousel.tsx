@@ -104,8 +104,8 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                 props.layout === 'hero' || props.layout === 'full-screen'
               }
               snapToOffsets={
-                model.geometry().snapping && model.geometry().snapOffsets.length > 1
-                  ? model.geometry().snapOffsets
+                model.scrollSnapOffsets().length > 1
+                  ? model.scrollSnapOffsets()
                   : undefined
               }
               scrollValue={model.scrollOffset}

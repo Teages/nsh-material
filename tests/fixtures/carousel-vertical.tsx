@@ -1,6 +1,6 @@
 /**
  * Carousel vertical keyboard fixture: one six-item vertical full-screen
- * carousel (the layout's default orientation) with item 2 disabled. The
+ * carousel (the layout's default orientation) with item 1 disabled. The
  * caption exposes the focal index, the focused item and the last pressed one.
  *
  * References:
@@ -32,7 +32,7 @@ function VerticalKeyboardCarousel() {
         layout="full-screen"
         items={ITEMS}
         itemHeight={120}
-        disabledItems={(_item, i) => i === 2}
+        disabledItems={(_item, i) => i === 1}
         itemLabel={item => item.label}
         onIndexChange={next => index.set(next)}
         onItemFocus={next => focus.set(next ?? -1)}

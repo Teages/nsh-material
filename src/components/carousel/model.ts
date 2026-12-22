@@ -231,6 +231,41 @@ export function createCarouselModel<T = unknown>(
   const itemDisabled = (index: number) =>
     props.disabledItems?.(props.items[index]!, index) === true
 
+  /** The Scroll's snap points without the disabled items: native arrow stepping skips them. */
+  const scrollSnapOffsets = () => {
+    const current = geometry()
+    if (!current.snapping)
+      return []
+    const offsets = current.itemSnapOffsets
+      .filter((_, index) => !itemDisabled(index))
+      .slice()
+      .sort((a, b) => a - b)
+    const unique: number[] = []
+    for (const offset of offsets) {
+      if (unique[unique.length - 1] !== offset)
+        unique.push(offset)
+    }
+    return unique
+  }
+
+  /** Keeps a disabled item from becoming the selection (a native snap or resize may cross it). */
+  const selectableIndex = (candidate: number): number => {
+    if (!itemDisabled(candidate))
+      return candidate
+    const current = selectedIndex()
+    if (!itemDisabled(current))
+      return current
+    for (let distance = 1; distance < props.items.length; distance++) {
+      const after = candidate + distance
+      if (after < props.items.length && !itemDisabled(after))
+        return after
+      const before = candidate - distance
+      if (before >= 0 && !itemDisabled(before))
+        return before
+    }
+    return candidate
+  }
+
   const moveFocus = (delta: -1 | 1) => {
     const base = focusedIndex() ?? selectedIndex()
     let next = base + delta
@@ -311,7 +346,7 @@ export function createCarouselModel<T = unknown>(
         return
       }
     }
-    const next = carouselSelectedIndex(current, offset)
+    const next = selectableIndex(carouselSelectedIndex(current, offset))
     if (next !== selectedIndex())
       setSelectedIndex(next)
     // TODO(nsh-web): no native `snapToOffsets` there, so a release between slots snaps here instead.
@@ -334,7 +369,7 @@ export function createCarouselModel<T = unknown>(
       scrollPosition.set(offset)
     if (pin !== undefined)
       return
-    const next = carouselSelectedIndex(current, offset)
+    const next = selectableIndex(carouselSelectedIndex(current, offset))
     if (next !== selectedIndex())
       setSelectedIndex(next)
   }
@@ -380,6 +415,7 @@ export function createCarouselModel<T = unknown>(
     itemLabel,
     colors,
     verticalPadding,
+    scrollSnapOffsets,
     scrollToOffset,
     measure,
     settle,
