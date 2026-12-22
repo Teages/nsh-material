@@ -7,18 +7,20 @@
  * `persistent` are the plain tooltip's; `headline`, `text`, the actions and `autoHideMs` are the
  * rich card's.
  *
- * The subject is the anchor tile: a controlled tooltip toggles it on a press,
+ * The subject is the anchor Button: a controlled tooltip toggles it on a press,
  * and a gesture-driven one reveals on a long press (or a tap, for the rich
- * tooltip) of it — so the tile only takes presses when the tooltip is
- * controlled, leaving the gesture to the wrapper around it. Room is reserved
- * around the anchor so the pill fits inside the stage on every caret side — more
- * for the rich card than for the short label pill.
+ * tooltip) of it — so the Button only takes presses when the tooltip is
+ * controlled, leaving the gesture to the wrapper around it. The Button is built
+ * under the tooltip provider so the neutral wrapper can describe it with the
+ * mounted pill (`accessibilityDescribedBy`). Room is reserved around the anchor
+ * so the pill fits inside the stage on every caret side — more for the rich card
+ * than for the short label pill.
  */
 
 import type { TooltipCaretPlacement } from 'nsh-material'
 
-import { signal, Text, View } from 'nsh'
-import { Icon, RichTooltip, stateLayerBackground, Tooltip, typeStyleFrom, useMaterialTheme } from 'nsh-material'
+import { signal, View } from 'nsh'
+import { Button, RichTooltip, Tooltip } from 'nsh-material'
 import { choice, definePlayground, number, text, toggle } from '../kit'
 import { entry } from './entry'
 
@@ -52,7 +54,6 @@ export const playground = definePlayground(entry, {
     autoHideMs: number(1500, { min: 0, max: 4000, step: 250 }),
   },
   render: (props, ctx) => {
-    const md = useMaterialTheme()
     const open = signal(props.open)
     const controlled = () => props.trigger === 'controlled'
     const caret = (): TooltipCaretPlacement | undefined => (props.caret === 'none'
@@ -67,49 +68,35 @@ export const playground = definePlayground(entry, {
         open.set(false)
       ctx.emit('onDismiss')
     }
-    const focusRing = () => {
-      const thickness = md.sys.state.focusIndicator.thickness()
-      const offset = md.sys.state.focusIndicator.outerOffset()
-      if (thickness === null || offset === null)
-        return {}
-      return {
-        outlineWidth: thickness,
-        outlineColor: md.sys.color.secondary(),
-        outlineOffset: offset,
-        outlineStyle: 'solid' as const,
-      }
+    // A function child so Button is created under the tooltip's description scope (a prebuilt
+    // const would run before the provider and miss `accessibilityDescribedBy`).
+    const anchor = () => {
+      const button = (testID: string | undefined) => (
+        <Button
+          variant="tonal"
+          icon="image"
+          label="Show tooltip"
+          onPress={controlled()
+            ? press
+            : undefined}
+          // Gesture-driven mode leaves the pointer to the wrapper: Button's touch handlers would
+          // otherwise claim the press before the wrapper's long press.
+          style={{
+            pointerEvents: controlled()
+              ? 'auto'
+              : 'none',
+          }}
+          testID={testID}
+        />
+      )
+      return controlled()
+        ? button(ctx.testID)
+        : (
+            // The wrapper carries the testID so the gesture starts on the wrapper's long press
+            // (the inner Button is pointer-transparent in this mode).
+            <View testID={ctx.testID}>{button(undefined)}</View>
+          )
     }
-    const anchor = (
-      <View
-        role="button"
-        class="flex-row items-center gap-2 self-start px-4 py-2"
-        style={{
-          borderRadius: 9999,
-          backgroundColor: md.sys.color.secondaryContainer(),
-        }}
-        focusVisibleStyle={{
-          backgroundColor: stateLayerBackground(
-            md.sys.color.secondaryContainer(),
-            md.sys.color.onSecondaryContainer(),
-            md.sys.state.focus.stateLayerOpacity(),
-          ),
-          ...focusRing(),
-        }}
-        onPress={controlled()
-          ? press
-          : undefined}
-        testID={ctx.testID}
-      >
-        <Icon name="image" size={24} color={md.sys.color.onSecondaryContainer()} />
-        <Text style={{
-          ...typeStyleFrom(md, 'labelLarge'),
-          color: md.sys.color.onSecondaryContainer(),
-        }}
-        >
-          Show tooltip
-        </Text>
-      </View>
-    )
     return (
       <View
         class="items-center"

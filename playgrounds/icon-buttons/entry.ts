@@ -42,7 +42,7 @@ export const entry = {
     {
       id: 'shape',
       title: 'Shapes',
-      description: 'The round and square silhouettes across sizes.',
+      description: 'The round and square silhouettes at the default S (40dp) size.',
       source: 'spec',
       knob: 'shape',
     },
