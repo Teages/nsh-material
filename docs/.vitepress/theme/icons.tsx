@@ -59,18 +59,15 @@ export function sectionIconsFor(normalizedLink: string): { icon: string, selecte
   return SECTION_ICONS[normalizedLink] ?? FALLBACK_SECTION_ICON
 }
 
+// Authentic MD3 Expressive `cookie4Sided` outline (from src/foundation/shape.ts)
+// with the folded-material `M` monogram carved out via `fill-rule="evenodd"`,
+// matching docs/public/favicon.svg in `currentColor`.
+const BRAND_MARK_PATH = 'M60.68 40.31 C66.25 53.18 53.22 66.23 40.35 60.68 L37.55 59.47 C34.01 57.94 29.99 57.95 26.45 59.48 L23.69 60.68 C10.82 66.25 -2.23 53.22 3.32 40.35 L4.53 37.55 C6.06 34.01 6.05 29.99 4.52 26.45 L3.32 23.69 C-2.25 10.82 10.78 -2.23 23.65 3.32 L26.45 4.53 C29.99 6.06 34.01 6.05 37.55 4.52 L40.31 3.32 C53.18 -2.25 66.23 10.78 60.68 23.65 L59.47 26.45 C57.94 29.99 57.95 34.01 59.48 37.55 Z M16 43.5V20.7C16 19.48 16.98 18.5 18.2 18.5H21.7C22.42 18.5 23.1 18.84 23.54 19.41L32 30.2L40.46 19.41C40.9 18.84 41.58 18.5 42.3 18.5H45.8C47.02 18.5 48 19.48 48 20.7V43.5C48 44.6 47.1 45.5 46 45.5H42.8C41.7 45.5 40.8 44.6 40.8 43.5V29.9L33.58 39.25C32.78 40.28 31.22 40.28 30.42 39.25L23.2 29.9V43.5C23.2 44.6 22.3 45.5 21.2 45.5H18C16.9 45.5 16 44.6 16 43.5Z'
+
 export function BrandMark() {
   return (
-    <svg viewBox="0 0 28 28" width="24" height="24" aria-hidden="true">
-      <rect x="2" y="2" width="24" height="24" rx="8" fill="none" stroke="currentColor" stroke-width="2" />
-      <path
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        d="M8 19V9l6 6 6-6v10"
-      />
+    <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+      <path fill="currentColor" fill-rule="evenodd" d={BRAND_MARK_PATH} />
     </svg>
   )
 }
