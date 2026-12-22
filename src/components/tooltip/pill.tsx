@@ -40,9 +40,9 @@ export function TooltipPill(props: TooltipPillProps) {
     if (props.shown) {
       seq.n++
       pill.fadeIn()
-      // UNIMPLEMENTED(role, nsh): no `tooltip` role exists, so the show edge announces the label —
-      // with the pill hidden from the accessibility tree and `pointerEvents: "none"`, that is the
-      // only AT channel and it never adds a second label to the anchor's accessible name.
+      // UNIMPLEMENTED(role, nsh): no `tooltip` role exists, so the show edge still announces the
+      // label; the trigger's `accessibilityDescribedBy` also names this hidden pill while it is
+      // mounted (a hidden named target still describes, per nsh's relation text).
       announce(props.label)
       return
     }
@@ -56,6 +56,7 @@ export function TooltipPill(props: TooltipPillProps) {
 
   return (
     <View
+      ref={node => props.onPillRef?.(node)}
       accessibilityLabel={props.label}
       // The pill is a transient visual surface, never an accessibility stop: a shown tooltip must
       // not duplicate its anchor's name in the tree (issues/side-sheets.md #1).

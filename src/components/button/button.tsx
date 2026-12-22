@@ -21,6 +21,7 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom } from '../../foundation/token/read'
 import { CircularProgress } from '../progress'
+import { useTooltipDescribedBy } from '../tooltip/description'
 import { buttonAccessibilityState } from './a11y'
 import { buttonColors, buttonContainerBackground } from './colors'
 import { pressedCorner, restCorner } from './data'
@@ -91,6 +92,7 @@ export function Button(props: ButtonProps) {
     state,
     captureRippleLayer: ink.capture,
   })
+  const describedBy = useTooltipDescribedBy(() => props.accessibilityLabel ?? props.label)
 
   // NOTE: ARIA's button role supports no checked state, so an engaged toggle
   // reports `pressed` (aria-pressed) rather than `checked`. The expression stays
@@ -106,6 +108,7 @@ export function Button(props: ButtonProps) {
       role="button"
       accessibilityLabel={props.accessibilityLabel}
       accessibilityHint={props.accessibilityHint}
+      accessibilityDescribedBy={describedBy()}
       disabled={props.disabled}
       onPress={props.loading || props.disabled || props.onPress === undefined
         ? undefined

@@ -25,6 +25,7 @@ const VARIANTS = [
   'tinted',
 ] as const
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const
+const SHAPES = ['round', 'square'] as const
 const WIDTHS = ['narrow', 'default', 'wide'] as const
 const TOGGLE_STATES = ['default', 'off', 'on'] as const
 const TOGGLE_CAPTIONS = ['Default', 'Off', 'On'] as const
@@ -56,12 +57,23 @@ test('every variant × every toggle state: a press lands on its own instance', a
   }
 })
 
-test('every width × every size: a press lands on its own instance', async () => {
-  for (const width of WIDTHS) {
-    const app = await openIconButtons({ view: 'size', width })
-    for (const size of SIZES)
-      await app.press(`id:subject-${size}`)
-    expect(pressed(app)).toEqual([...SIZES])
+test('every width × every size × every shape: a press lands on its own instance', async () => {
+  for (const shape of SHAPES) {
+    for (const width of WIDTHS) {
+      const app = await openIconButtons({ view: 'size', shape, width })
+      for (const size of SIZES)
+        await app.press(`id:subject-${size}`)
+      expect(pressed(app)).toEqual([...SIZES])
+    }
+  }
+})
+
+test('every shape × every toggle state: both silhouettes press their own instances', async () => {
+  for (const shape of SHAPES) {
+    const app = await openIconButtons({ view: 'selected', shape })
+    for (const state of TOGGLE_STATES)
+      await app.press(`id:subject-${state}`)
+    expect(pressed(app)).toEqual([...TOGGLE_CAPTIONS])
   }
 })
 

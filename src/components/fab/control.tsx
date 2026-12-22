@@ -18,6 +18,7 @@ import type { FabModel } from './model'
 import { View } from 'nsh'
 import { hitSlopForTarget } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
+import { useTooltipDescribedBy } from '../tooltip/description'
 import { fabFocusIndicator, fabSysFocusRing, rowShadow } from './colors'
 import { FabContents } from './contents'
 import { createFabGesture } from './gesture'
@@ -30,6 +31,7 @@ export function FabControl(props: {
   ripple: RippleApi
 }) {
   const model = props.model
+  const describedBy = useTooltipDescribedBy(() => model.props.accessibilityLabel ?? model.props.label)
   const gesture = createFabGesture({
     model,
     md: props.md,
@@ -84,6 +86,7 @@ export function FabControl(props: {
         ? undefined
         : props.ripple.wrapOnPress(model.props.onPress)}
       accessibilityLabel={model.props.accessibilityLabel ?? model.props.label}
+      accessibilityDescribedBy={describedBy()}
       accessibilityState={model.props.disabled
         ? { disabled: true }
         : undefined}

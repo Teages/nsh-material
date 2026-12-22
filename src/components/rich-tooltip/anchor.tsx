@@ -18,6 +18,7 @@ import type { RichTooltipModel } from './model'
 import { View } from 'nsh'
 import { withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
+import { tooltipDescriptionScope } from '../tooltip/description'
 import { richTooltipFocusRing } from './data'
 
 /** The wrapped content and every trigger channel; the pill is a sibling, never a child. */
@@ -55,6 +56,12 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
       accessibilityLabel={m.neutral() || m.props.trigger === 'controlled'
         ? undefined
         : m.props.anchorLabel}
+      // The anchor wrapper is the trigger on an accessible wrapper: name the pill as its
+      // description while the pill is mounted and its text adds information. A neutral wrapper is
+      // out of the tree, so its child control describes itself through the provider below.
+      accessibilityDescribedBy={m.neutral()
+        ? undefined
+        : m.describedBy()}
       onLayout={({ bounds }) => {
         m.anchorMid.set(bounds.size.width / 2)
         m.measureWrapper()
@@ -131,7 +138,9 @@ export function RichTooltipAnchor(props: { model: RichTooltipModel }) {
             }
       }
     >
-      {m.props.children}
+      <tooltipDescriptionScope.Provider value={m.descriptionScope}>
+        {m.props.children}
+      </tooltipDescriptionScope.Provider>
       {/* The zero-width, full-height strip at the anchor's trailing edge: the caret-less pill's
           Overlay anchor, so its default position is the parent's bottom-right corner (x at the
           anchor's right edge, y below its bottom) while still following the anchor's layout. */}

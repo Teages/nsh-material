@@ -19,7 +19,6 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/RichTooltipTokens.kt
  */
 
-import type { ViewRef } from 'nsh'
 import type { RichTooltipProps } from './types'
 
 import { computed, Overlay, View, windowSize } from 'nsh'
@@ -46,9 +45,8 @@ export function RichTooltip(props: RichTooltipProps) {
   }))
 
   // The pill's own ref: its measured frame feeds `pillPage`, which the strips are cut around.
-  let pillNode: ViewRef | undefined
   const measurePill = () => {
-    void pillNode?.measure().then((frame) => {
+    void model.pillRef()?.measure().then((frame) => {
       if (frame !== null) {
         model.pillPage.set({
           x: frame.pagePosition.x,
@@ -98,7 +96,7 @@ export function RichTooltip(props: RichTooltipProps) {
           onLinkFocus={model.linkFocus}
           onLinkBlur={model.linkBlur}
           onPillRef={(node) => {
-            pillNode = node
+            model.pillRef.set(node)
           }}
           onPillSize={measurePill}
           onExited={() => model.mounted.set(false)}
@@ -124,7 +122,7 @@ export function RichTooltip(props: RichTooltipProps) {
             onLinkFocus={model.linkFocus}
             onLinkBlur={model.linkBlur}
             onPillRef={(node) => {
-              pillNode = node
+              model.pillRef.set(node)
             }}
             onPillSize={measurePill}
             onExited={() => model.mounted.set(false)}

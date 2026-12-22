@@ -43,6 +43,8 @@ test('controlled trigger: `open` alone shows and hides it — no timer, no hover
   expect(app.shows(pill)).toBe(false)
   await app.press('id:subject')
   await app.waitFor(pill)
+  // The neutral wrapper's Button control is described by the mounted pill.
+  await app.waitUntil(() => app.accessibility('id:subject')?.description === 'Loved it')
   // …and no transient timer: pushed well past the 1500ms default it stays up.
   await app.clock!.runFor(3000)
   expect(app.shows(pill)).toBe(true)

@@ -54,6 +54,18 @@ export function iconButtonAccessibilityState(input: {
   }
 }
 
+/** The button's accessible name: its explicit `accessibilityLabel`, else the tooltip text. */
+export function iconButtonAccessibleLabel(props: {
+  tooltip?: string | false
+  accessibilityLabel?: string
+}): string | undefined {
+  if (props.accessibilityLabel != null && props.accessibilityLabel !== '')
+    return props.accessibilityLabel
+  if (typeof props.tooltip === 'string' && props.tooltip !== '')
+    return props.tooltip
+  return undefined
+}
+
 /** The tooltip's label: the caller's `tooltip`, else its accessibility label. `tooltip={false}` is the opt-out: no label, so no tooltip mounts — the accessibility label still names the button. */
 export function iconButtonTooltipLabel(props: {
   tooltip?: string | false

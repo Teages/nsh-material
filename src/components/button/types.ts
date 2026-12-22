@@ -78,6 +78,8 @@ export interface IconButtonProps {
   variant?: IconButtonVariant
   /** Size: "xs" (32dp), "sm" (40dp, default), "md" (56dp), "lg" (96dp) or "xl" (136dp). */
   size?: IconButtonSize
+  /** Container silhouette: "round" (default, circle) or "square" (per-size corner). */
+  shape?: ButtonShape
   /** The container's horizontal padding around the icon. */
   width?: IconButtonWidth
   /** The icon: a name from ./icon (coloured by the button) or a caller element. */

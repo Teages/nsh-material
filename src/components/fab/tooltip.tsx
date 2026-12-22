@@ -18,6 +18,8 @@ export function FabTooltip(props: {
   testID?: string
   children: JSX.Element
 }) {
+  // The icon-only FAB's accessible label is the same string as this tooltip, so the shared
+  // description policy leaves `accessibilityDescribedBy` unset (no redundant "Add, Add").
   return (
     <If when={props.label() != null} else={props.children}>
       <Tooltip

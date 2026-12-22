@@ -96,6 +96,7 @@ export function Tooltip(props: TooltipProps) {
             {...props}
             portaled
             shown={model.shown()}
+            onPillRef={node => model.pillRef.set(node)}
             onExited={() => model.mounted.set(false)}
           />
         </Overlay>

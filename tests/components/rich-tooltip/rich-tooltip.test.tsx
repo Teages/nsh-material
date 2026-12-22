@@ -379,6 +379,38 @@ test('the keyboard focus reveals a PERSISTENT rich tooltip, which outlives the t
   await app.waitFor('id:kb-rich-pin-tooltip', { state: 'gone', timeout: 3000 })
 })
 
+/* ─── accessibilityDescribedBy: trigger → mounted pill ─── */
+
+test('a11y: the anchor wrapper describes itself with the mounted rich pill and clears on blur', async () => {
+  const app = await open('../../fixtures/tooltip-keyboard.tsx', { platform: 'macos', clock: {} })
+  expect(app.accessibility('id:kb-rich')?.description).toBeUndefined()
+  // plain wrapper → plain input → rich wrapper.
+  for (let i = 0; i < 3; i++) await app.keyboard.press('tab')
+  await app.waitFor('id:kb-rich-tooltip')
+  await app.waitUntil(() => app.accessibility('id:kb-rich')?.description === 'Keyboard rich')
+  // Tab to the input after the wrapper: the pill leaves and the description clears.
+  await app.keyboard.press('tab')
+  await app.waitFor('id:kb-rich-tooltip', { state: 'gone', timeout: 3000 })
+  await app.waitUntil(() => app.accessibility('id:kb-rich')?.description === undefined)
+})
+
+test('a11y: a neutral rich wrapper describes the Button inside, and skips an anchorLabel identical to the text', async () => {
+  const neutral = await open('../../fixtures/rich-tooltip-neutral.tsx', { platform: 'web', clock: {} })
+  expect(neutral.accessibility('id:kb-rich-neutral-button')?.description).toBeUndefined()
+  await neutral.hover('id:kb-rich-neutral')
+  await neutral.waitFor('id:kb-rich-neutral-tooltip')
+  await neutral.waitUntil(() =>
+    neutral.accessibility('id:kb-rich-neutral-button')?.description === 'Neutral rich tip')
+  expect(neutral.accessibility('id:kb-rich-neutral')?.description).toBeUndefined()
+
+  const dedup = await open('../../fixtures/rich-tooltip-dedup.tsx', { platform: 'web', clock: {} })
+  await dedup.hover('id:rt-equal')
+  await dedup.waitFor('id:rt-equal-tooltip')
+  // The pill still shows; its text equals the anchor's own name, so no redundant description is
+  // wired (the anchor derives its name from the text inside it).
+  expect(dedup.accessibility('id:rt-equal')?.description).toBeUndefined()
+})
+
 /* ─── accessibility tree: the pill is not one labelled element ─── */
 
 test('a11y: the pill keeps its action exposed — no container-wide label, the action is a named button', async () => {

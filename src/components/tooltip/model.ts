@@ -13,11 +13,13 @@
  */
 
 import type { ViewRef } from 'nsh'
+import type { TooltipDescription } from './description'
 import type { TooltipPageFrame } from './layout'
 import type { TooltipProps } from './types'
 
 import { cleanup, effect, keymap, signal, windowSize } from 'nsh'
 import { modalDismissScope } from '../../foundation/modal-surface'
+import { tooltipAddsDescription } from './description'
 import { holdTooltip, isTooltipWarm } from './open-tooltips'
 
 /**
@@ -99,6 +101,21 @@ export function createTooltipModel(props: TooltipProps) {
   // The ref arrives with the first commit, after the model is built: reading it here keeps the
   // effect waiting for it, so a pill that mounts already shown is measured too. `./anchor`
   // re-measures on its own layout, so the strips keep the hole where the anchor is.
+  /** The mounted pill's root view; the trigger's `accessibilityDescribedBy` names it while shown. */
+  const pillRef = signal<ViewRef | undefined>(undefined)
+  /** The neutral wrapper's child controls read this to associate themselves with the pill. */
+  const descriptionScope: TooltipDescription = {
+    text: () => props.label,
+    pill: () => (neutral()
+      ? pillRef() ?? null
+      : null),
+  }
+  /** The anchor wrapper's own description: the pill while its label adds information. */
+  const describedBy = () => (
+    !neutral() && tooltipAddsDescription(props.label, undefined)
+      ? pillRef() ?? null
+      : null
+  )
   effect(() => {
     if (!persistent() || !shown() || anchorRef() === undefined)
       return
@@ -231,6 +248,9 @@ export function createTooltipModel(props: TooltipProps) {
     anchorPage,
     /** Re-measures the anchor's page frame (`./anchor` calls it on its own layout). */
     measureAnchor,
+    pillRef,
+    descriptionScope,
+    describedBy,
     visible,
     hovering,
     hoverPending,

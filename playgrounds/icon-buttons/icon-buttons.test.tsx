@@ -23,4 +23,7 @@ test('an example shows the subject once per value of its knob', async () => {
   const app = await openPlayground('./App.tsx', { view: 'size' })
   expect(app.shows('id:subject-xs')).toBe(true)
   expect(app.shows('id:subject-xl')).toBe(true)
+  const shapes = await openPlayground('./App.tsx', { view: 'shape' })
+  expect(shapes.shows('id:subject-round')).toBe(true)
+  expect(shapes.shows('id:subject-square')).toBe(true)
 })

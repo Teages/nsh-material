@@ -16,6 +16,7 @@ const VARIANTS = [
   'tinted',
 ] as const
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const
+const SHAPES = ['round', 'square'] as const
 const WIDTHS = ['narrow', 'default', 'wide'] as const
 const ICONS = [
   'favorite',
@@ -32,6 +33,7 @@ export const playground = definePlayground(entry, {
   knobs: {
     variant: choice(VARIANTS, 'standard'),
     size: choice(SIZES, 'sm'),
+    shape: choice(SHAPES, 'round'),
     width: choice(WIDTHS, 'default'),
     icon: choice(ICONS, 'favorite'),
     selected: optionalToggle(),
@@ -44,6 +46,7 @@ export const playground = definePlayground(entry, {
     <IconButton
       variant={props.variant}
       size={props.size}
+      shape={props.shape}
       width={props.width}
       icon={props.icon}
       selected={props.selected}

@@ -22,7 +22,8 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom } from '../../foundation/token/read'
 import { Tooltip } from '../tooltip'
-import { iconButtonAccessibilityState, iconButtonTooltipLabel } from './a11y'
+import { useTooltipDescribedBy } from '../tooltip/description'
+import { iconButtonAccessibilityState, iconButtonAccessibleLabel, iconButtonTooltipLabel } from './a11y'
 import { iconButtonRestCorner, iconButtonSize } from './data'
 import { iconButtonVisualSize } from './geometry'
 import { iconButtonColors } from './icon-button-colors'
@@ -47,6 +48,7 @@ export function IconButton(props: IconButtonProps) {
   const md = useMaterialTheme()
 
   const geo = computed(() => iconButtonSize(ICON_BUTTON_SIZE_TOKENS[props.size ?? 'sm'], props.width, tokens))
+  const shape = () => props.shape ?? 'round'
   // The control's own keyboard focus (the neutral wrapper cannot carry it).
   const tooltipFocused = signal(false)
   const state = createInteractionState()
@@ -75,7 +77,7 @@ export function IconButton(props: IconButtonProps) {
   const faceStyle = () => iconButtonFaceStyle({
     width: geo().width,
     height: geo().row.container.height(),
-    corner: iconButtonRestCorner(geo().row, props.selected),
+    corner: iconButtonRestCorner(geo().row, props.selected, shape()),
     outlineWidth: geo().row.outlined.outline.width(),
     borderColor: colors().outline ?? undefined,
     container: colors().container,
@@ -88,7 +90,7 @@ export function IconButton(props: IconButtonProps) {
   const contentStyle = () => iconButtonContentStyle({
     corner: state.pressed()
       ? geo().row.pressed.container.shape()
-      : iconButtonRestCorner(geo().row, props.selected),
+      : iconButtonRestCorner(geo().row, props.selected, shape()),
     spring: geo().row.pressed.container.cornerSize.motion.spring(),
     standard: bezierFrom(md, 'standard'),
     android: IS_ANDROID,
@@ -107,62 +109,64 @@ export function IconButton(props: IconButtonProps) {
     selfNode,
   })
 
-  const control = (
-    <View
-      // The control's own node AND the caller's, in one callback: the compiler writes a ref value
-      // that is neither a signal nor a function back into `props`, which is read-only, so a bare
-      // `ref={props.ref}` would throw — and a spread of it would leave the node unread here. The
-      // node is the gesture's: a focus the library moved onto it (a modal's open pass,
-      // `focusSilently`) reveals no tooltip.
-      ref={(node: ViewRef) => {
-        selfNode.node = node
-        if (typeof props.ref === 'function')
-          props.ref(node)
-      }}
-      role="button"
-      focusable={props.focusable}
-      disabled={props.disabled}
-      onPress={props.disabled || props.onPress === undefined
-        ? undefined
-        : ripple.wrapOnPress(props.onPress)}
-      accessibilityLabel={props.accessibilityLabel ?? (typeof props.tooltip === 'string' && props.tooltip !== ''
-        ? props.tooltip
-        : undefined)}
-      accessibilityState={iconButtonAccessibilityState({
-        selected: props.selected,
-        expanded: props.expanded,
-        disabled: props.disabled,
-      })}
-      hitSlop={hitSlopForTarget(visualSize().width, visualSize().height)}
-      testID={props.testID}
-      {...gesture}
-      class={props.class}
-      style={faceStyle()}
-      hoverStyle={{
-        backgroundColor: layer(colors().hovered),
-      }}
-      // The focus layer and ring both follow `focus-visible:`: the focus a press
-      // leaves behind draws neither cue.
-      focusVisibleStyle={{
-        backgroundColor: layer(colors().focused),
-        ...buttonFocusIndicator(tokens[props.variant ?? 'standard'].focus.indicator),
-      }}
-      activeStyle={{
-        borderRadius: geo().row.pressed.container.shape(),
-      }}
-    >
+  const control = () => {
+    const describedBy = useTooltipDescribedBy(() => iconButtonAccessibleLabel(props))
+    return (
       <View
-        testID={props.testID != null
-          ? `${props.testID}-face`
-          : undefined}
-        onLayout={ripple.touchProps.onLayout}
-        style={contentStyle()}
+        // The control's own node AND the caller's, in one callback: the compiler writes a ref value
+        // that is neither a signal nor a function back into `props`, which is read-only, so a bare
+        // `ref={props.ref}` would throw — and a spread of it would leave the node unread here. The
+        // node is the gesture's: a focus the library moved onto it (a modal's open pass,
+        // `focusSilently`) reveals no tooltip.
+        ref={(node: ViewRef) => {
+          selfNode.node = node
+          if (typeof props.ref === 'function')
+            props.ref(node)
+        }}
+        role="button"
+        focusable={props.focusable}
+        disabled={props.disabled}
+        onPress={props.disabled || props.onPress === undefined
+          ? undefined
+          : ripple.wrapOnPress(props.onPress)}
+        accessibilityLabel={iconButtonAccessibleLabel(props)}
+        accessibilityDescribedBy={describedBy()}
+        accessibilityState={iconButtonAccessibilityState({
+          selected: props.selected,
+          expanded: props.expanded,
+          disabled: props.disabled,
+        })}
+        hitSlop={hitSlopForTarget(visualSize().width, visualSize().height)}
+        testID={props.testID}
+        {...gesture}
+        class={props.class}
+        style={faceStyle()}
+        hoverStyle={{
+          backgroundColor: layer(colors().hovered),
+        }}
+        // The focus layer and ring both follow `focus-visible:`: the focus a press
+        // leaves behind draws neither cue.
+        focusVisibleStyle={{
+          backgroundColor: layer(colors().focused),
+          ...buttonFocusIndicator(tokens[props.variant ?? 'standard'].focus.indicator),
+        }}
+        activeStyle={{
+          borderRadius: geo().row.pressed.container.shape(),
+        }}
       >
-        {ripple.ink(ink.layer())}
-        {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
+        <View
+          testID={props.testID != null
+            ? `${props.testID}-face`
+            : undefined}
+          onLayout={ripple.touchProps.onLayout}
+          style={contentStyle()}
+        >
+          {ripple.ink(ink.layer())}
+          {renderIconSlot(iconState().icon, geo().row.icon.size(), colors().content, iconState().strokeWidth, iconState().filled)}
+        </View>
       </View>
-    </View>
-  )
+    )
+  }
 
   return (
     <If when={tooltipLabel() != null} else={control}>

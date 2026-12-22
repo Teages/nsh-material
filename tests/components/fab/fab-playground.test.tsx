@@ -193,6 +193,9 @@ test('icon-only: hover reveals the caller label as a tooltip and the press stays
   await app.hover('id:subject')
   await app.waitFor('text:Add')
   expect(app.count('role:button[Add]')).toBe(1)
+  // FabTooltip's label is the FAB's own accessible name: identical text is not wired as a
+  // redundant description (no "Add, Add"), while the pill still shows.
+  expect(app.accessibility('id:subject')?.description).toBeUndefined()
   await app.press('id:subject')
   expect(pressed(app)).toHaveLength(1)
 
