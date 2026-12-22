@@ -135,14 +135,14 @@ export function navigationRailContainerRadius(
   )
 }
 
-/** The collapsed rail's width row: "narrow" 80dp or "wide" 96dp. */
+/** The collapsed rail's width row: "wide" 96dp (default) or "narrow" 80dp. */
 export function navigationRailCollapsedWidth(
-  width: NavigationRailWidth,
+  width: NavigationRailWidth = 'wide',
   tokens: ComponentTokenTree<NavigationRailTokenContract>,
 ): number {
-  return width === 'wide'
-    ? tokens.collapsed.container.width()
-    : tokens.collapsed.narrow.container.width()
+  return width === 'narrow'
+    ? tokens.collapsed.narrow.container.width()
+    : tokens.collapsed.container.width()
 }
 
 /** The rail's top padding: each container set publishes its own top-space row. */

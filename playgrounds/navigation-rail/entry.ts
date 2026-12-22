@@ -23,6 +23,7 @@ export const entry = {
     'alwaysShowLabel',
     'header',
     'dismissible',
+    'hideOnCollapse',
     'responsive',
     'value',
   ],
@@ -44,7 +45,7 @@ export const entry = {
     {
       id: 'width',
       title: 'Collapsed width',
-      description: 'The 80dp narrow rail and the 96dp wide one.',
+      description: 'The 96dp wide rail (the default) and the 80dp narrow one.',
       source: 'spec',
       knob: 'width',
       set: { variant: 'collapsed' },
@@ -91,7 +92,7 @@ export const entry = {
     {
       id: 'dismissible',
       title: 'Dismissible modal',
-      description: 'The expanded rail over a scrim, dismissed by the scrim or Escape.',
+      description: 'The expanded rail over a scrim, dismissed by the scrim or Escape. With hideOnCollapse false the collapsed rail stays inline and the overlay opens over it.',
       source: 'catalog',
       knob: 'dismissible',
     },

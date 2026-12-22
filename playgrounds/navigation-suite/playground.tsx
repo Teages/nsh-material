@@ -85,7 +85,7 @@ export const playground = definePlayground(entry, {
     value: choice(DESTINATION_IDS, 'inbox', { remount: true }),
     header: choice(['none', 'menu'], 'none'),
     headline: text('Mail'),
-    railVariant: choice(['collapsed', 'expanded'], 'collapsed'),
+    railVariant: choice(['auto', 'collapsed', 'expanded'], 'auto'),
     railModal: toggle(false),
     railOpen: toggle(true, { remount: true }),
   },
@@ -95,7 +95,8 @@ export const playground = definePlayground(entry, {
     const value = signal<string>(props.value)
     const railOpen = signal(props.railOpen)
     // The suite is drawn at its window class's width: bar on a compact window,
-    // rail on a medium one, the permanent drawer at expanded widths and up.
+    // collapsed rail on a medium one, expanded rail at expanded widths and up
+    // (M3 Expressive's default; the drawer is an explicit opt-in).
     const width = computed(() => {
       const available = windowSize().width
       return (available < MEDIUM
@@ -113,7 +114,9 @@ export const playground = definePlayground(entry, {
           ctx.emit('onChange', id)
         }}
         layout={props.layout}
-        railVariant={props.railVariant}
+        railVariant={props.railVariant === 'auto'
+          ? undefined
+          : props.railVariant}
         railModal={props.railModal}
         railOpen={railOpen()}
         onRailOpenChange={(open) => {

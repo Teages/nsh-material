@@ -53,16 +53,33 @@ test('an explicit layout pins its chrome even at an expanded width', async () =>
   expect(reported(pinned)).toEqual(['search'])
 })
 
-test('a real viewport resize swaps the presentation through all three breakpoints', async () => {
+test('auto at an expanded width maps to the expanded rail; the drawer is an explicit opt-in', async () => {
+  const auto = await openPlayground('navigation-suite', { layout: 'auto' }, { width: 900, height: 900 })
+  expect(auto.shows('id:subject-rail')).toBe(true)
+  expect(auto.shows('id:subject-drawer')).toBe(false)
+  expect(auto.shows('id:subject-bar')).toBe(false)
+
+  const drawer = await openPlayground('navigation-suite', { layout: 'drawer' }, { width: 900, height: 900 })
+  expect(drawer.shows('id:subject-drawer')).toBe(true)
+  expect(drawer.shows('id:subject-rail')).toBe(false)
+})
+
+test('a real viewport resize swaps the presentation through all three breakpoints and expands the rail', async () => {
   const app = await openPlayground('navigation-suite')
   // The default window is compact.
   expect(app.shows('id:subject-bar')).toBe(true)
   await app.setViewport(700, 800)
   await app.waitFor('id:subject-rail')
   expect(app.shows('id:subject-bar')).toBe(false)
+  await app.waitUntil(() => (app.layout('id:subject-rail')?.width ?? 0) > 0)
+  const collapsedWidth = app.layout('id:subject-rail')!.width
   await app.setViewport(900, 900)
-  await app.waitFor('id:subject-drawer')
-  expect(app.shows('id:subject-rail')).toBe(false)
+  // Still the rail presentation, now the expanded variant: its frame widens
+  // past the medium collapsed rail while bar and drawer stay absent.
+  await app.waitUntil(() => (app.layout('id:subject-rail')?.width ?? 0) > collapsedWidth)
+  expect(app.shows('id:subject-rail')).toBe(true)
+  expect(app.shows('id:subject-drawer')).toBe(false)
+  expect(app.shows('id:subject-bar')).toBe(false)
   await app.setViewport(390, 800)
   await app.waitFor('id:subject-bar')
   expect(app.shows('id:subject-drawer')).toBe(false)

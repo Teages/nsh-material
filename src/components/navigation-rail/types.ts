@@ -81,7 +81,7 @@ export interface NavigationRailProps {
   headerRef?: ViewRef | (() => ViewRef | undefined)
   /** "collapsed" (default, the recommended always-visible rail) or "expanded" (220–360dp, side-by-side items). */
   variant?: NavigationRailVariant
-  /** Collapsed width: "narrow" 80dp (default) or "wide" 96dp. */
+  /** Collapsed width: "wide" 96dp (default) or "narrow" 80dp. */
   width?: NavigationRailWidth
   /** Expanded styling: standard (surface, level 0, corner none) or modal (surface-container, level 2, corner large). */
   modal?: boolean
@@ -98,8 +98,17 @@ export interface NavigationRailProps {
    */
   dismissible?: boolean
   /**
-   * Whether the overlay rail shows: dismissible defaults true (an open modal),
-   * responsive defaults false (compact hides the rail until a trigger opens it).
+   * The modal expanded rail's collapsed state (androidx `ModalWideNavigationRail`'s
+   * `hideOnCollapse`): `true` (default, the dismissible modal) hides the rail
+   * when collapsed. `false` keeps the collapsed rail inline at its layout width
+   * and opens the expanded rail as a modal overlay with scrim while `open`.
+   */
+  hideOnCollapse?: boolean
+  /**
+   * Whether the modal rail shows: with `hideOnCollapse` true (the default) a
+   * dismissible modal defaults true; with `hideOnCollapse: false` it defaults
+   * false (the collapsed rail starts inline); responsive defaults false
+   * (compact hides the rail until a trigger opens it).
    */
   open?: boolean
   /** Called on a scrim tap or the native modal's Escape/back/swipe attempt. */
@@ -131,6 +140,12 @@ export interface NavigationRailSurfaceProps {
   modalSurface?: boolean
   /** The overlay presentation (absolute dock above the scrim). */
   overlay?: boolean
+  /**
+   * Persistent-collapsed spacing placeholder: keeps the collapsed rail box in the
+   * host's layout while the modal overlay covers it, without content, a11y role,
+   * test id or frame report.
+   */
+  placeholder?: boolean
   /** The slide motion's animated style: the overlay panel's enter/exit, stretched from its trailing edge. */
   panelStyle?: any
   /**

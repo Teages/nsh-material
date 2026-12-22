@@ -2,10 +2,12 @@
  * Navigation rail — the playground: the `NavigationRail` behind its knobs.
  * `items` is a preset of destination sets, `header` the slot above them (its
  * `menu` option is the rail's own built-in menu — the one knob name the kit
- * reserves). `width`, `alignment`, `alwaysShowLabel`, `dismissible` and
- * `responsive` are read once, in the rail's body, so their knobs remount;
- * `value` is the caller's state and remounts with it. The rest are read in the
- * rail's closures, live.
+ * reserves). `width` (wide 96dp default, narrow 80dp opt-in), `alignment`,
+ * `alwaysShowLabel`, `dismissible`, `hideOnCollapse` and `responsive` are read
+ * once, in the rail's body, so their knobs remount; `value` is the caller's
+ * state and remounts with it. The rest are read in the rail's closures, live.
+ * `hideOnCollapse={false}` keeps the collapsed rail inline while the dismissible
+ * modal overlay opens over it.
  *
  * The rail stretches to its host, so the entry declares a stage height and the
  * subject fills it; the overlay presentations dock inside the same box.
@@ -15,7 +17,7 @@ import type { NavigationRailItem, NavigationRailProps } from 'nsh-material'
 
 import { signal, View } from 'nsh'
 import { Badge, Button, Fab, NavigationRail } from 'nsh-material'
-import { choice, definePlayground, toggle } from '../kit'
+import { choice, definePlayground, optionalToggle, toggle } from '../kit'
 import { entry } from './entry'
 
 /** The filled half of the icon pair the hub asks for on the selected destination. */
@@ -105,13 +107,14 @@ export const playground = definePlayground(entry, {
       'disabled',
     ], 'standard'),
     variant: choice(['collapsed', 'expanded'], 'collapsed'),
-    width: choice(['narrow', 'wide'], 'narrow', { remount: true }),
+    width: choice(['narrow', 'wide'], 'wide', { remount: true }),
     modal: toggle(false),
     alignment: choice(['top', 'center', 'bottom'], 'top', { remount: true }),
     orientation: choice(['auto', 'vertical', 'horizontal'], 'auto'),
     alwaysShowLabel: toggle(true, { remount: true }),
     header: choice(['none', 'menu', 'fab'], 'none'),
     dismissible: toggle(false, { remount: true }),
+    hideOnCollapse: optionalToggle(undefined, { remount: true }),
     responsive: toggle(false, { remount: true }),
     value: choice([
       'home',
@@ -121,8 +124,9 @@ export const playground = definePlayground(entry, {
     ], 'home', { label: 'Selected', remount: true }),
   },
   render: (props, ctx) => {
-    // The rail's own default: an open modal while dismissible, closed otherwise.
-    const open = signal(props.dismissible)
+    // The rail's own default: an open modal while dismissible, closed otherwise;
+    // `hideOnCollapse={false}` starts with the collapsed rail inline.
+    const open = signal(Boolean(props.dismissible) && props.hideOnCollapse !== false)
     const value = signal<string>(props.value)
     const header = (): NavigationRailProps['header'] => {
       // The slot's function form receives the rail's effective expansion.
@@ -178,6 +182,7 @@ export const playground = definePlayground(entry, {
               }
             : undefined}
           dismissible={props.dismissible}
+          hideOnCollapse={props.hideOnCollapse}
           responsive={props.responsive}
           open={open()}
           testID={`${ctx.testID}-rail`}

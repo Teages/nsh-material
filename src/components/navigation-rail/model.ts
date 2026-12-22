@@ -55,7 +55,7 @@ export function createNavigationRailModel(
   const horizontalItems = () => orientation() === 'horizontal'
   // The horizontal item set needs the expanded container's 220–360dp box.
   const expandedContainer = () => variant() === 'expanded' || horizontalItems()
-  const width = rail.width ?? 'narrow'
+  const width = rail.width ?? 'wide'
   const modal = () => props.modalSurface === true || (expandedContainer() && (rail.modal ?? false))
   const alignment: NavigationRailAlignment = rail.alignment ?? 'top'
   const alwaysShowLabel = rail.alwaysShowLabel ?? true
