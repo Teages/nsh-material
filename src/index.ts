@@ -82,6 +82,7 @@ export * from './foundation/focus-sentinel' // FocusTrapSentinel — the boxless
 export * from './foundation/icon' // Icon, IconProps, IconName, IconSvg, IconSource, isIconSvg
 export * from './foundation/modal-surface' // ModalSurface + ModalSurfaceProps/ModalPlacement/ModalDismissReason, modalDismissScope — the native modal layer with close-attempt routing
 export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, the reduced-motion policy (springTo/timingTo/noTransitionWhenReduced/layoutAnimationAllowed), createOverlayTimeline (a modal overlay's show/hide bookkeeping), PageTransition, directional/enter-exit/container/skeleton motion data
+export * from './foundation/multi-select' // desktop multi-selection: multiSelectClick/RangeStep/Toggle/All/Clear, isPrimarySelectModifier, createMultiSelect + MultiSelect/MultiSelectState/MultiSelectItem/MultiSelectOptions types
 export * from './foundation/ripple' // createRipple + RippleApi/PressedLayer — the Material ink ripple
 export * from './foundation/roving-focus' // rovingFocus/rovingWebHandoff + RovingFocus/RovingFocusOptions/RovingItemProps/… types, rovingFirstIndex/rovingLastIndex/rovingNextIndex
 export * from './foundation/shape' // Shape/Vertex, MATERIAL_SHAPES(/NAMES/BLOCKERS), buildShape/buildShapeCubics/buildShapeOutline, morphPolygonPoints/morphKeyframes

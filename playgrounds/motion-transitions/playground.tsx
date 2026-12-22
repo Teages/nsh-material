@@ -16,6 +16,9 @@ import {
   createPageTransition,
   createPresence,
   lateralX,
+  NAVIGATION_TRANSITION_SLIDE_FRACTION,
+  navigationDirection,
+  navigationSharedAxis,
   SHARED_AXIS_SLIDE_FRACTION,
   sharedAxisX,
   Skeleton,
@@ -30,6 +33,7 @@ import { entry } from './entry'
 const PATTERNS = [
   'container-transform',
   'forward-and-backward',
+  'navigation-transitions',
   'lateral',
   'top-level',
   'enter-and-exit',
@@ -41,6 +45,7 @@ type Pattern = (typeof PATTERNS)[number]
 const PATTERN_LABELS: Record<Pattern, string> = {
   'container-transform': 'Container transform',
   'forward-and-backward': 'Forward and backward',
+  'navigation-transitions': 'Navigation transitions',
   'lateral': 'Lateral',
   'top-level': 'Top level (fade through)',
   'enter-and-exit': 'Enter and exit',
@@ -56,6 +61,12 @@ const FADE_PAGES = [
 type FadePageId = (typeof FADE_PAGES)[number]['id']
 
 const LATERAL_PAGES = ['Artists', 'Albums', 'Songs'] as const
+
+const NAVIGATION_PAGES = [
+  { title: 'Inbox', supporting: 'The top of the hierarchy: a list of conversations.' },
+  { title: 'Thread', supporting: 'A conversation: forward enters from the trailing side, back mirrors it.' },
+  { title: 'Message', supporting: 'The detail level: each step slides a fraction of the pane width with a fade.' },
+] as const
 
 function Title(props: { children?: JSX.Element }) {
   const md = useMaterialTheme()
@@ -136,6 +147,14 @@ export const playground = definePlayground(entry, {
     const pageOutcome = signal<'idle' | 'running' | 'completed' | 'cancelled'>('idle')
     const pageTransition = createPageTransition()
 
+    // Navigation transitions: the androidx horizontal shared-axis preset
+    // between consecutive hierarchy destinations, starting in the middle so
+    // both forward and backward are immediately available.
+    const navIndex = signal(1)
+    const navPaneWidth = signal(0)
+    const navOutcome = signal<'idle' | 'running' | 'completed' | 'cancelled'>('idle')
+    const navTransition = createPageTransition()
+
     // Lateral: shared axis X between peers, with no fade.
     const lateralIndex = signal(0)
     const lateralPaneWidth = signal(0)
@@ -192,8 +211,27 @@ export const playground = definePlayground(entry, {
       ctx.emit('onPress')
     }
 
+    const navigateTo = (target: number) => {
+      if (target < 0 || target >= NAVIGATION_PAGES.length)
+        return
+      const direction = navigationDirection(navIndex(), target)
+      const width = Math.max(1, navPaneWidth())
+      navOutcome.set('running')
+      void navTransition
+        .go(navigationSharedAxis(md, { width }), direction, () => navIndex.set(target))
+        .then(done => navOutcome.set(done
+          ? 'completed'
+          : 'cancelled'))
+      ctx.emit('onPress', direction)
+    }
+
+    const navigateBackward = () => {
+      navigateTo(navIndex() - 1)
+    }
+
     const cancelNavigation = () => {
       pageTransition.stop()
+      navTransition.stop()
       ctx.emit('onPress')
     }
 
@@ -250,6 +288,10 @@ export const playground = definePlayground(entry, {
           return page() === 'inbox'
             ? 'Open detail'
             : 'Back'
+        case 'navigation-transitions':
+          return navIndex() < NAVIGATION_PAGES.length - 1
+            ? 'Go forward'
+            : 'At the last page'
         case 'lateral':
           return 'Next peer'
         case 'top-level':
@@ -273,6 +315,9 @@ export const playground = definePlayground(entry, {
         case 'forward-and-backward':
           navigate()
           return
+        case 'navigation-transitions':
+          navigateTo(navIndex() + 1)
+          return
         case 'lateral':
           nextPeer()
           return
@@ -295,9 +340,19 @@ export const playground = definePlayground(entry, {
           <Button
             variant="filled"
             label={triggerLabel()}
+            disabled={props.pattern === 'navigation-transitions' && navIndex() >= NAVIGATION_PAGES.length - 1}
             onPress={play}
             testID={`${ctx.testID}-trigger`}
           />
+          <If when={props.pattern === 'navigation-transitions'}>
+            <Button
+              variant="tonal"
+              label="Go backward"
+              disabled={navIndex() <= 0}
+              onPress={navigateBackward}
+              testID={`${ctx.testID}-back`}
+            />
+          </If>
           <If when={props.pattern === 'lateral'}>
             <Button
               variant="tonal"
@@ -378,6 +433,45 @@ export const playground = definePlayground(entry, {
             </View>
             <View class="flex-row flex-wrap items-center gap-3">
               <Caption>{`Direction: ${pageTransition.direction()} · phase: ${pageTransition.phase()} · outcome: ${pageOutcome()}`}</Caption>
+              <Button
+                variant="text"
+                size="xs"
+                label="Cancel"
+                onPress={cancelNavigation}
+                testID={`${ctx.testID}-cancel`}
+              />
+            </View>
+          </View>
+        </If>
+
+        <If when={props.pattern === 'navigation-transitions'}>
+          <View class="w-full flex-col gap-2">
+            <View
+              class="overflow-hidden"
+              onLayout={({ bounds }) => navPaneWidth.set(bounds.size.width)}
+              style={[
+                {
+                  borderRadius: md.sys.shape.corner.large(),
+                  borderWidth: 1,
+                  borderColor: md.sys.color.outlineVariant(),
+                },
+                navTransition.style,
+              ]}
+              testID={`${ctx.testID}-pane`}
+            >
+              <View
+                class="w-full flex-col gap-2 p-5"
+                style={{
+                  backgroundColor: md.sys.color.surfaceContainerHigh(),
+                }}
+              >
+                <Title>{NAVIGATION_PAGES[navIndex()].title}</Title>
+                <Body>{NAVIGATION_PAGES[navIndex()].supporting}</Body>
+                <Rows />
+              </View>
+            </View>
+            <View class="flex-row flex-wrap items-center gap-3">
+              <Caption>{`Direction: ${navTransition.direction()} · phase: ${navTransition.phase()} · destination: ${NAVIGATION_PAGES[navIndex()].title} (${navIndex() + 1} of ${NAVIGATION_PAGES.length}) · slide: ${Math.round(NAVIGATION_TRANSITION_SLIDE_FRACTION * 100)}% · outcome: ${navOutcome()}`}</Caption>
               <Button
                 variant="text"
                 size="xs"

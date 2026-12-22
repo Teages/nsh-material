@@ -25,6 +25,15 @@ export {
   SELECTED_ICON_STROKE_WIDTH,
 } from './data'
 export type { NavigationBarIconState } from './data'
+export { FloatingNavigationBar } from './floating-bar'
+export { FloatingNavigationBarItem } from './floating-cell'
+export * from './floating-tokens'
 export { navigationBarCenteredArrangement } from './layout'
 export * from './tokens'
-export type { NavigationBarItem, NavigationBarProps } from './types'
+export * from './transitions'
+export type {
+  FloatingNavigationBarItemProps,
+  FloatingNavigationBarProps,
+  NavigationBarItem,
+  NavigationBarProps,
+} from './types'
