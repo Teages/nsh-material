@@ -1,5 +1,5 @@
 Dynamic color derives a scheme from a source color rather than shipping fixed
-values. Two ways to get one are shown here.
+values. Content-derived and user-generated sources are shown here.
 
 **Content-based**: a cover is the content, and its own opaque pixels go
 through the official extraction path — Celebi quantization, then Score

@@ -18,7 +18,7 @@ export const entry = {
     {
       id: 'roles',
       title: 'Emphasized roles',
-      description: 'All 15 roles in the emphasized set.',
+      description: 'Every role in the emphasized set.',
       source: 'spec',
       knob: 'role',
       set: { emphasized: true },

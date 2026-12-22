@@ -1,6 +1,5 @@
-Progress indicators come in four forms: the linear bar and the ring, each flat or
-wavy. A value makes the flat forms determinate and draws only that share of the
-track; without one they run their indeterminate animation. The wavy linear bar
+Progress indicators come as a linear bar or a ring, each flat or wavy. A value
+makes the flat forms determinate and draws only that share of the track; without one they run their indeterminate animation. The wavy linear bar
 does the same for a finite value, while `CircularWavyProgress` loops by default
 (`indeterminate` defaults to `true`): pass `indeterminate={false}` with a `value`
 for the determinate wavy arc. Both wavy forms treat a missing or non-finite value

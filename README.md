@@ -5,9 +5,9 @@ Material Design 3 **Expressive** component library and reactive token system for
 [Live Docs & Playgrounds](https://nsh-material.teages.dev) · [MIT License](./LICENSE)
 
 - **Pure TSX `nshm`** — no build step, zero runtime dependencies, no bundled fonts or assets, and no `capabilities` required.
-- **Tree-shakeable** — no import-time side effects (~69 KB web bundle for a themed Button app vs ~208 KB full library).
-- **Reactive `md.*` tokens & dynamic color** — full `md.ref` / `md.sys` / `md.comp` tree, 9 official HCT/CAM16 schemes (`createColorScheme` + pixel extraction), contrast levels, 30 typescale roles (baseline + emphasized), and 35 morphable shapes.
-- **43 M3 Expressive families** — 92 exported components backed by 59 interactive browser playgrounds.
+- **Tree-shakeable** — side-effect-free modules, so apps bundle only the components and tokens they import.
+- **Reactive `md.*` tokens & dynamic color** — full `md.ref` / `md.sys` / `md.comp` tree, HCT/CAM16 dynamic schemes (`createColorScheme` + pixel extraction), contrast levels, baseline and emphasized typescale roles, and morphable shapes.
+- **Full M3 Expressive catalog** — controlled components backed by interactive browser playgrounds.
 
 ## Install
 
@@ -137,7 +137,7 @@ Explore every component interactively at **[nsh-material.teages.dev](https://nsh
 | **Selection & inputs** | `Checkbox`, `Radio`, `Switch`, `Slider`, `TextField`, `SearchBar`, `SearchView`, `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeScroll`, `ScrollField`, `AutocompleteField`, `ExposedDropdown`, `MultiAutocompleteField` | [Components](https://nsh-material.teages.dev/components/) |
 | **Containment & overlays** | `Card`, `Carousel`, `Chip`, `List`, `Divider`, `Dialog`, `BottomSheet`, `SideSheet`, `Menu`, `FieldMenuBox`, `Tooltip`, `RichTooltip`, `Scrollbar`, `PullToRefresh` | [Components](https://nsh-material.teages.dev/components/) |
 | **Navigation & communication** | `TopAppBar`, `AppBarWithSearch`, `NavigationBar`, `FloatingNavigationBar`, `NavigationRail`, `NavigationDrawer`, `NavigationSuite`, `FloatingToolbar`, `DockedToolbar`, `ToolbarFab`, `Tabs`, `Badge`, `Snackbar`, `SnackbarHost`, `LoadingIndicator`, `WavyLinearProgress`, `CircularWavyProgress` | [Components](https://nsh-material.teages.dev/components/) |
-| **Styles** | 35 color roles, 9 HCT dynamic schemes, 30 typescale roles, 35 morphable shapes, 6 expressive springs, 18 spacing tokens, procedural `Icon` (+ SVG/Iconify) | [Styles](https://nsh-material.teages.dev/styles/) |
+| **Styles** | Color roles, HCT dynamic schemes, baseline & emphasized typescale roles, morphable shapes, expressive springs, spacing tokens, procedural `Icon` (+ SVG/Iconify) | [Styles](https://nsh-material.teages.dev/styles/) |
 | **Foundations** | `ModalSurface`, `rovingFocus`, `FocusTrapSentinel`, `createRipple`, `useWindowSizeClass`, reduced-motion helpers, transitions | [Foundations](https://nsh-material.teages.dev/foundations/) |
 
 ## Development

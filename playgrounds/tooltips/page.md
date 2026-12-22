@@ -24,13 +24,13 @@ Keyboard
 focus stays on the control the tooltip describes.
 
 The caret that points at the anchor is opt-in — androidx's mechanic rather than a
-published token row — and takes one of four placements. The wrapper's mode matters
-for assistive technology: `"anchor"` makes the wrapper one element that offers the
-tooltip as a labeled action, while `"neutral"` keeps it out of the tree and the Tab
-order so a control inside keeps its own role and focus. While a pill is mounted,
-its view is named by the trigger's `accessibilityDescribedBy`, so screen readers
-read the tooltip after the trigger's name: in `"anchor"` mode the wrapper carries
-it, and in `"neutral"` mode the control inside describes itself through a shared
-scope (`Button`, `IconButton` and `Fab` read it). An empty tooltip, or one whose
-text matches the trigger's accessible name after trimming, is skipped to avoid
-redundant speech.
+published token row — and takes a placement: above, below, start or end. The
+wrapper's mode matters for assistive technology: `"anchor"` makes the wrapper
+one element that offers the tooltip as a labeled action, while `"neutral"` keeps
+it out of the tree and the Tab order so a control inside keeps its own role and
+focus. While a pill is mounted, its view is named by the trigger's
+`accessibilityDescribedBy`, so screen readers read the tooltip after the
+trigger's name: in `"anchor"` mode the wrapper carries it, and in `"neutral"`
+mode the control inside describes itself through a shared scope (`Button`,
+`IconButton` and `Fab` read it). An empty tooltip, or one whose text matches the
+trigger's accessible name after trimming, is skipped to avoid redundant speech.

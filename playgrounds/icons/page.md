@@ -6,6 +6,6 @@ applies to these Canvas glyphs only, since an imported SVG asset cannot be
 reweighted.
 
 **Size** scales the same drawing rather than swapping in a different glyph, so
-20, 24, 40 and 48 dp are one shape at four sizes. A component's icon slot
+20, 24, 40 and 48 dp are one shape at different sizes. A component's icon slot
 accepts a built-in name or Iconify content (an SVG document or an icon object);
 the content form keeps its own colors unless it paints with `currentColor`.

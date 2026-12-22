@@ -181,10 +181,10 @@ body {
 }
 
 /**
- * Compact (<600px) bottom navigation bar (`MNavigationBar`): four destinations
- * along the window's bottom edge, the M3 compact navigation bar's 80px height
- * above the bottom safe area. The modal side navigation drawer covers it from
- * the top layer, so no stacking rule is needed here.
+ * Compact (<600px) bottom navigation bar (`MNavigationBar`): the site's
+ * destinations along the window's bottom edge, the M3 compact navigation bar's
+ * 80px height above the bottom safe area. The modal side navigation drawer
+ * covers it from the top layer, so no stacking rule is needed here.
  */
 
 .nsh-bottombar {

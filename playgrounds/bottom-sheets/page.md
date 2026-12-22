@@ -1,10 +1,10 @@
 # Bottom sheets
 
-Two variants share one card. The **modal** is a scrim over the screen with a
-docked sheet that enters from below: a scrim tap, Escape, a drag past the
-threshold or the handle dismisses it, and an expanded sheet collapses before it
-closes. The **standard** variant is an inline dock with no scrim, shown where
-the caller puts it.
+Modal and standard variants share one card. The **modal** is a scrim over the
+screen with a docked sheet that enters from below: a scrim tap, Escape, a drag
+past the threshold or the handle dismisses it, and an expanded sheet collapses
+before it closes. The **standard** variant is an inline dock with no scrim,
+shown where the caller puts it.
 
 ## Anchors
 

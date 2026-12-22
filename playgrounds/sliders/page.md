@@ -1,7 +1,7 @@
-Sliders come in five Expressive size sets — XS (16dp track), S, M, L and XL
-(96dp) — and three behaviours: standard, centered (the fill grows from the
-track's midpoint, for a range that straddles zero) and range (`value2` adds a
-second handle; the track sorts the two ends even when the slots cross).
+Sliders come in Expressive size sets — XS (16dp track), S, M, L and XL
+(96dp) — and behaviours: standard, centered (the fill grows from the track's
+midpoint, for a range that straddles zero) and range (`value2` adds a second
+handle; the track sorts the two ends even when the slots cross).
 Vertical sliders are standard single-mode only; the caller gives the height,
 and zero sits at the bottom unless `topToBottom` asks for androidx's top-min.
 

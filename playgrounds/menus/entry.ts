@@ -31,7 +31,7 @@ export const entry = {
     {
       id: 'component',
       title: 'Components',
-      description: 'The anchored menu and the three field-triggered forms built on it.',
+      description: 'The anchored menu and the field-triggered forms built on it.',
       source: 'catalog',
       knob: 'component',
     },

@@ -1,4 +1,4 @@
-Chips come in four token sets — assist, filter, input and suggestion — plus an
+Chips come in the assist, filter, input and suggestion token sets — plus an
 elevated form for all but input. A filter chip carries a check and puts a
 state layer on its container; an input chip is the one with an avatar (24dp,
 clipped, 4dp from the leading edge) and is expected to have a remove action.

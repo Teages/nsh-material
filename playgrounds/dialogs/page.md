@@ -1,9 +1,8 @@
 # Dialogs
 
-A dialog interrupts the flow for one decision. There are two sets, and the
-choice between them is the task, not the emphasis: **basic** for a prompt with
-a headline, a body and up to two actions, **full-screen** for a multi-step task
-that owns the whole surface.
+A dialog interrupts the flow for one decision. The choice of set is the task,
+not the emphasis: **basic** for a prompt with a headline, a body and up to two
+actions, **full-screen** for a multi-step task that owns the whole surface.
 
 ## The basic dialog
 

@@ -31,7 +31,7 @@ export const entry = {
     {
       id: 'layouts',
       title: 'Layouts',
-      description: 'The hub\'s six layouts: multi-browse, uncontained, hero, multi-aspect, full-screen and the library\'s fading.',
+      description: 'The hub\'s layouts: multi-browse, uncontained, hero, multi-aspect, full-screen and the library\'s fading.',
       source: 'spec',
       knob: 'layout',
     },

@@ -1,4 +1,4 @@
-The seven patterns answer different moves. A top-level change fades through: the
+Motion transition patterns answer different moves. A top-level change fades through: the
 old content fades out, the content swaps, the new content fades in. Forward and
 backward slides one page into a hierarchy and reverses on the way out; lateral
 does the same between peers, in unison and without a fade. A container

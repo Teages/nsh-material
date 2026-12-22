@@ -70,7 +70,7 @@ export const entry = {
     {
       id: 'surface-containers',
       title: 'Surface containers',
-      description: 'Surface and the five surface container levels, from lowest to highest.',
+      description: 'Surface and the surface container levels, from lowest to highest.',
       source: 'spec',
       knob: 'role',
       values: [

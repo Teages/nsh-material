@@ -1,6 +1,6 @@
 /**
  * The compact (<600px) navigation bar: a fixed `MNavigationBar` along the
- * bottom of the window holding home and the three catalog sections. The active
+ * bottom of the window holding home and the catalog sections. The active
  * destination is the section the route belongs to, home on `/`, and none on a
  * path no destination claims.
  *

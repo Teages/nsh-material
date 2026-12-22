@@ -1,7 +1,7 @@
 /**
  * The primary navigation rail (shown at >=600px): fixed 80px rail built on
  * Material's `MNavigationRail` (with `::part()` overrides matching md3.io's
- * centered 80px layout), topped by the site mark, listing the three catalog
+ * centered 80px layout), topped by the site mark, listing the catalog
  * sections, and footed by appearance toggle + GitHub link.
  *
  * The rail has no drawer toggle and is presentational: `Layout` owns the

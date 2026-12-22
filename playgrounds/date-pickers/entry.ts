@@ -30,7 +30,7 @@ export const entry = {
     {
       id: 'component',
       title: 'Components',
-      description: 'The docked calendar, the two modal dialogs and the date range picker.',
+      description: 'The docked calendar, the modal dialogs and the date range picker.',
       source: 'spec',
       knob: 'component',
     },

@@ -11,13 +11,13 @@ rows; a row with a `submenu` opens the cascading panel beside itself, never over
 itself.
 
 The Expressive vertical menu is the default; `variant="baseline"` opts into the
-legacy M3 menu. Expressive menus add `MenuSectionLabel` rows, two colour styles
+legacy M3 menu. Expressive menus add `MenuSectionLabel` rows, colour styles
 (`standard`, `vibrant`), `MenuGroup` containers and `MenuGap` spacers: each group
 is its own rounded surface with position-aware group and item shapes, separated
 by a transparent gap. Once a menu is scrollable it caps its height at `maxHeight`
 (default `windowHeight - 96`) and scrolls with a persistent scrollbar.
 
-The three field forms build on the same menu: an exposed dropdown shows the
+The field forms build on the same menu: an exposed dropdown shows the
 committed value in a read-only field; an editable exposed dropdown accepts
 typing and filters the list by it; a multi-autocomplete collects several
 choices as input chips in the field. Each takes `variant` (`"outlined"` or

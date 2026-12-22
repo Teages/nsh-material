@@ -17,7 +17,7 @@ export const entry = {
     {
       id: 'inset',
       title: 'Inset',
-      description: 'A full-width rule, then the three inset modes: 16dp of leading, trailing or both.',
+      description: 'A full-width rule, then the inset modes: 16dp of leading, trailing or both.',
       source: 'catalog',
       knob: 'inset',
     },

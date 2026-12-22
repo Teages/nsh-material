@@ -24,7 +24,7 @@ export const entry = {
     {
       id: 'icons',
       title: 'Icons',
-      description: 'The hub\'s three icon configurations.',
+      description: 'The hub\'s icon configurations.',
       source: 'spec',
       knob: 'icons',
     },

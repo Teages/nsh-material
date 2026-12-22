@@ -1,4 +1,4 @@
-Five emphasis variants share the size sets: standard, filled, tonal, outlined and
+Emphasis variants share the size sets: standard, filled, tonal, outlined and
 the component-owned `tinted`, which has no hub or AndroidX token set of its own.
 
 Sizes are XS (32dp), S (40dp, the default), M (56dp), L (96dp) and XL (136dp).

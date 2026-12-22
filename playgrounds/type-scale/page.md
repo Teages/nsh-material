@@ -1,5 +1,5 @@
 Every role renders through `typeStyleFrom(md, role)`, so its size, line height,
-weight and tracking come from the same token tree the components read. The 15
+weight and tracking come from the same token tree the components read. The
 roles are display, headline, title, body and label, each in large, medium and
 small, from display large (57/64) down to label small (11/16).
 

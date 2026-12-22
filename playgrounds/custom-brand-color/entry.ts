@@ -18,7 +18,7 @@ export const entry = {
     {
       id: 'brands',
       title: 'Brands',
-      description: 'Three product sources, each generating its own scheme.',
+      description: 'Product sources, each generating its own scheme.',
       source: 'spec',
       knob: 'source',
       values: ['#0061a4', '#2e7d32', '#b3261e'],
@@ -26,7 +26,7 @@ export const entry = {
     {
       id: 'variant',
       title: 'Variants',
-      description: 'The nine official variants from one brand source.',
+      description: 'The official variants from one brand source.',
       source: 'catalog',
       knob: 'variant',
     },

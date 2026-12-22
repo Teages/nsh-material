@@ -1,4 +1,4 @@
-Emphasized type is a second set of the same 15 roles. It carries more weight
+Emphasized type is a second set of the same roles. It carries more weight
 and tighter tracking, and is meant to be used with the baseline scale rather
 than as a replacement for it: an emphasized headline or title marks the moment
 that matters, while body and label text stays in the baseline set.

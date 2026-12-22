@@ -1,7 +1,8 @@
-The group has two variants. A **connected** group draws one silhouette whose
-segments share the surface width; a **standard** group keeps independent
-buttons that hug their content, grows the held button by the published 15% and
-flips the selected button's shape. Both use the same five size sets.
+The group comes in connected and standard variants. A **connected** group
+draws one silhouette whose segments share the surface width; a **standard**
+group keeps independent buttons that hug their content, grows the held button
+by the published 15% and flips the selected button's shape. Both use the same
+size sets.
 
 An option may carry a label, an icon, or a caller-built element as its whole
 content. With `content`, the segment's chrome, silhouette, selection fill and

@@ -11,7 +11,7 @@ export const entry = {
   group: 'Typography',
   title: 'Type scale',
   description:
-    'The type scale sets 15 baseline styles, from display large down to label small, that keep type consistent across a product.',
+    'The type scale sets baseline styles, from display large down to label small, that keep type consistent across a product.',
   spec: 'styles/typography/type-scale-tokens',
   knobs: ['role', 'text'],
   examples: [
