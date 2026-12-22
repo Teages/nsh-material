@@ -2,6 +2,9 @@
  * The Carousel's multi-browse layout: `Keylines.kt`'s `multiBrowseKeylineList` (the lowest-cost
  * large/medium/small arrangement that fits, trimmed to the item count).
  *
+ * Ported from AndroidX Material3 `Keylines.kt` (Apache-2.0; Copyright The
+ * Android Open Source Project). See `THIRD_PARTY_NOTICES.md`.
+ *
  * References:
  * - .agents/skills/material-design/references/components/carousel/
  *   {specs,guidelines,accessibility}.md

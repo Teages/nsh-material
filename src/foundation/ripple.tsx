@@ -4,6 +4,10 @@
  * press feedback on every platform, and the platform's own native ripple
  * (`ViewProps.android.ripple` in nsh) is no longer set by it.
  *
+ * Ported from the Android Open Source Project's `RippleShader.java` and
+ * `RippleAnimationSession.java` (Apache-2.0; Copyright The Android Open
+ * Source Project). See `THIRD_PARTY_NOTICES.md`.
+ *
  * WHY: M3 renders the PRESSED state as ink from the press point (Android:
  * RippleDrawable, whose expressive patterned style is the platform default
  * since API 36). This module draws that wave with ONE animated

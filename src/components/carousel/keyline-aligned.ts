@@ -2,6 +2,9 @@
  * The Carousel's aligned keyline lists: `Keylines.kt`'s `createLeftAlignedKeylineList` /
  * `createCenterAlignedKeylineList` and the arrangement's item count.
  *
+ * Ported from AndroidX Material3 `Keylines.kt` (Apache-2.0; Copyright The
+ * Android Open Source Project). See `THIRD_PARTY_NOTICES.md`.
+ *
  * References:
  * - .agents/skills/material-design/references/components/carousel/
  *   {specs,guidelines,accessibility}.md

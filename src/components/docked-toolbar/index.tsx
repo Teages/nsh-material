@@ -39,11 +39,6 @@ import { DockedToolbarRun } from './run'
 import { bindDockedToolbarScrollExit, EXIT_HIDE_DISTANCE } from './scroll'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS } from './tokens'
 
-export type {
-  FloatingToolbarIcon,
-  FloatingToolbarItem,
-  FloatingToolbarOverflowState,
-} from '../toolbar/action-model'
 export { dockedToolbarColors } from './data'
 export {
   DOCKED_TOOLBAR_COMPACT_MAX_WIDTH,

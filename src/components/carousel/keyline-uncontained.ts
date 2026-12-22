@@ -2,6 +2,9 @@
  * The Carousel's uncontained layout: `Keylines.kt`'s `uncontainedKeylineList` (as many large items as
  * fit, then the cut-off medium that keeps enough motion as items scroll off-screen).
  *
+ * Ported from AndroidX Material3 `Keylines.kt` (Apache-2.0; Copyright The
+ * Android Open Source Project). See `THIRD_PARTY_NOTICES.md`.
+ *
  * References:
  * - .agents/skills/material-design/references/components/carousel/
  *   {specs,guidelines,accessibility}.md

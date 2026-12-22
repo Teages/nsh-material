@@ -21,6 +21,7 @@
 /pnpm-workspace.yaml export-ignore
 
 /README.md export-ignore
+/renovate.json export-ignore
 /skills-lock.json export-ignore
 /tsconfig.json export-ignore
 /wrangler.jsonc export-ignore

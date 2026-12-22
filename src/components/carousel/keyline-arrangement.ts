@@ -2,6 +2,9 @@
  * The Carousel's measurement-table constants and its arrangement search: AndroidX `Arrangement.kt`'s
  * fit / cost / lowest-cost search, plus the clamp, modulo and lerp used by the keyline math.
  *
+ * Ported from AndroidX Material3 `Arrangement.kt` (Apache-2.0; Copyright The
+ * Android Open Source Project). See `THIRD_PARTY_NOTICES.md`.
+ *
  * References:
  * - .agents/skills/material-design/references/components/carousel/
  *   {specs,guidelines,accessibility}.md
