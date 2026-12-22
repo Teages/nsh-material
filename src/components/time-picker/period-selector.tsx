@@ -169,7 +169,7 @@ export function PeriodSelector(props: {
   return (
     <View
       testID={props.testID}
-      role="group"
+      role="radiogroup"
       accessibilityLabel={props.accessibilityLabel ?? 'AM or PM'}
       style={{
         width: props.width,

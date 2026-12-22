@@ -80,7 +80,7 @@ test('the dial face: a named live-selection group per phase, its numbered button
 test('every 12h surface names its AM/PM pair; the dial keeps its period and the column moves it', async () => {
   const dial = await openTimePickers({ component: 'dial', variant: '12', value: '21:05' })
   expect(dial.count('role:group[Time — hour 9 of 12]')).toBe(1)
-  expect(dial.count('role:group[AM or PM]')).toBe(1)
+  expect(dial.count('role:radiogroup[AM or PM]')).toBe(1)
   expect(dial.count('role:radio[AM]')).toBe(1)
   expect(dial.count('role:radio[PM]')).toBe(1)
   // The 12h face has no inner ring.
@@ -95,7 +95,7 @@ test('every 12h surface names its AM/PM pair; the dial keeps its period and the 
   // The input and the scroll field carry the same named pair.
   for (const component of ['input', 'scroll'] as const) {
     const app = await openTimePickers({ component, variant: '12', value: '07:15' })
-    expect(app.count('role:group[AM or PM]')).toBe(1)
+    expect(app.count('role:radiogroup[AM or PM]')).toBe(1)
     expect(app.count('role:radio[AM]')).toBe(1)
     expect(app.count('role:radio[PM]')).toBe(1)
   }
@@ -112,7 +112,7 @@ test('every component × clock renders its surface, and the face number keeps th
           : 'id:subject-dial-hour-7'
       expect(app.shows(surface)).toBe(true)
       // The 12h face adds its half-day pair to every surface.
-      expect(app.count('role:group[AM or PM]')).toBe(variant === '12'
+      expect(app.count('role:radiogroup[AM or PM]')).toBe(variant === '12'
         ? 1
         : 0)
     }
