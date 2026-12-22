@@ -133,3 +133,21 @@ test('label rule: expressive start items always show their label; the baseline i
   await baseline.press('id:subject-profile')
   expect(baseline.texts()).toContain('Profile')
 })
+
+test('floating bar: every item set reports its presses and the disabled destination stays inert', async () => {
+  for (const [items, ids] of Object.entries(ITEM_SETS)) {
+    const app = await openPlayground('navigation-bar', { component: 'floating', items })
+    const enabled = items === 'disabled'
+      ? ids.filter(id => id !== 'favorites')
+      : ids
+    for (const id of enabled)
+      await app.press(`id:subject-${id}`)
+    expect(reported(app)).toEqual([...enabled])
+    // The floating destination is the one with the full-content pill indicator.
+    expect(app.count('id:subject-home-indicator')).toBe(1)
+    if (items === 'disabled') {
+      expect(app.enabled('id:subject-favorites')).toBe(false)
+      await expect(() => app.press('id:subject-favorites')).rejects.toThrow()
+    }
+  }
+})

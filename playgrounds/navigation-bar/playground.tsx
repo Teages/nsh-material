@@ -1,15 +1,17 @@
 /**
- * Navigation bar — the playground: the `NavigationBar` behind its knobs.
+ * Navigation bar — the playground: the standard `NavigationBar` and the
+ * `FloatingNavigationBar` behind one knob set, `component` selecting which.
  * `items` is a preset of destination sets (the list is structured data the bar
  * takes whole); `value` is the state the caller owns, so the knob that sets it
  * remounts, while a press flips the subject's own signal and reports the id.
- * `variant` and `arrangement` are read in the bar's closures, live.
+ * `variant` and `arrangement` belong to the standard bar; the floating pill
+ * reads the same item contract live.
  */
 
 import type { NavigationBarItem } from 'nsh-material'
 
 import { signal, View } from 'nsh'
-import { NavigationBar } from 'nsh-material'
+import { FloatingNavigationBar, NavigationBar } from 'nsh-material'
 import { choice, definePlayground } from '../kit'
 import { entry } from './entry'
 
@@ -94,6 +96,12 @@ const ITEM_SETS: Record<string, NavigationBarItem[]> = {
 
 export const playground = definePlayground(entry, {
   knobs: {
+    component: choice(['bar', 'floating'], 'bar', {
+      labels: {
+        bar: 'Bar',
+        floating: 'Floating',
+      },
+    }),
     items: choice([
       'standard',
       'badges',
@@ -112,19 +120,34 @@ export const playground = definePlayground(entry, {
   },
   render: (props, ctx) => {
     const value = signal<string>(props.value)
+    const onChange = (id: string) => {
+      value.set(id)
+      ctx.emit('onChange', id)
+    }
     return (
       <View class="w-full">
-        <NavigationBar
-          items={ITEM_SETS[props.items]}
-          value={value()}
-          onChange={(id) => {
-            value.set(id)
-            ctx.emit('onChange', id)
-          }}
-          variant={props.variant}
-          arrangement={props.arrangement}
-          testID={ctx.testID}
-        />
+        <If when={props.component === 'bar'}>
+          {() => (
+            <NavigationBar
+              items={ITEM_SETS[props.items]}
+              value={value()}
+              onChange={onChange}
+              variant={props.variant}
+              arrangement={props.arrangement}
+              testID={ctx.testID}
+            />
+          )}
+        </If>
+        <If when={props.component === 'floating'}>
+          {() => (
+            <FloatingNavigationBar
+              items={ITEM_SETS[props.items]}
+              value={value()}
+              onChange={onChange}
+              testID={ctx.testID}
+            />
+          )}
+        </If>
       </View>
     )
   },

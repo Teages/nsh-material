@@ -11,3 +11,15 @@ width, measured by the playground, and a lateral slide is the whole width. The
 container transform measures both frames (the card and the destination) and
 maps the target onto the source; its content fades in once the container
 arrives.
+
+`NavigationTransitions` is the androidx horizontal shared-axis preset for
+destination switches. `navigationSharedAxis(md, { width })` returns the
+canonical forward `PageTransition`; `createPageTransition().go(spec, direction,
+swap)` applies `forward` or `backward` once through `withDirection`, so forward
+enters from the trailing side and backward mirrors the slide. The fade runs a
+90 ms linear ramp after a 50 ms delay, RTL mirrors the horizontal axis,
+`navigationDirection(fromIndex, toIndex)` picks the direction from an ordered
+destination list, and reduced motion keeps only the fade. The prebuilt
+`navigationTransitions.sharedAxis` / `.forward` / `.backward` presets and
+`createNavigationTransition` cover direct `Motion.play` consumers without
+handing an already-directed spec back to the page controller.

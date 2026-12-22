@@ -74,15 +74,15 @@ export const EXPECTED_ENTRY_IDS: Record<string, string[]> = {
   'shape': ['corner-radius-scale', 'shape-library', 'shape-morph'],
   'spacing': ['spacing'],
   'typography': ['type-scale', 'emphasized-type'],
-  // Foundations — 4
+  // Foundations — 5
   'layout': ['window-size-classes', 'canonical-layouts', 'navigation-suite'],
-  'interaction': ['states'],
+  'interaction': ['states', 'selection'],
 }
 
 /** The per-section totals the inventory adds up to. */
 export const EXPECTED_TOTALS = {
-  foundations: 4,
+  foundations: 5,
   styles: 15,
   components: 39,
-  total: 58,
+  total: 59,
 }

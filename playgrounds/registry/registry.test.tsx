@@ -1,6 +1,6 @@
 /**
  * Registry tests — pure data, no app mount. The assertions are made against
- * `./inventory.ts` (the fixed 58-entry expectation), never against the
+ * `./inventory.ts` (the fixed 59-entry expectation), never against the
  * registry alone, so a wrong or lost entry cannot pass by agreeing with
  * itself: the groups match their inventory slices in order, every entry is
  * either a playground (knobs and examples) or docs-only, and every example

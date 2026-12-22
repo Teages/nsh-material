@@ -7,7 +7,7 @@ Material Design 3 **Expressive** component library and reactive token system for
 - **Pure TSX `nshm`** — no build step, zero runtime dependencies, no bundled fonts or assets, and no `capabilities` required.
 - **Tree-shakeable** — nothing executes at import time (~69 KB web bundle for a themed Button app vs ~208 KB full library).
 - **Reactive `md.*` tokens & dynamic color** — full `md.ref` / `md.sys` / `md.comp` tree, 9 official HCT/CAM16 schemes (`createColorScheme` + pixel extraction), contrast levels, 30 typescale roles (baseline + emphasized), and 35 morphable shapes.
-- **44 M3 Expressive families** — 80 exported components backed by 58 interactive browser playgrounds.
+- **44 M3 Expressive families** — 80 exported components backed by 59 interactive browser playgrounds.
 
 ## Install
 

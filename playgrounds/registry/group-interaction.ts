@@ -6,6 +6,7 @@
 
 import type { CatalogGroup } from './model'
 
+import { entry as selectionEntry } from '../selection/entry'
 import { entry as statesEntry } from '../states/entry'
 
 export const GROUP: CatalogGroup = {
@@ -14,5 +15,6 @@ export const GROUP: CatalogGroup = {
   title: 'Interaction',
   entries: [
     statesEntry,
+    selectionEntry,
   ],
 }
