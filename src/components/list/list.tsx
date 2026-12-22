@@ -21,7 +21,8 @@ import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { IS_IOS } from './constants'
-import { listContext } from './context'
+import { listContext, listRowScopeContext } from './context'
+import { createListRowScope } from './row-position'
 import { LIST_TOKEN_NAME, LIST_TOKENS } from './tokens'
 
 /**
@@ -33,6 +34,8 @@ export function List(props: ListProps) {
   const tokens = useCompTokens<ListTokenContract>(LIST_TOKEN_NAME, LIST_TOKENS)
   const md = useMaterialTheme()
 
+  // The rows' positional shape registry: rows register in tree order and follow dynamic changes.
+  const rowScope = createListRowScope()
   // The rows' roving focus: every interactive row joins once on mount, so the list is ONE Tab
   // stop and Up/Down move between rows, wrapping and skipping disabled ones.
   const entries: { disabled: () => boolean }[] = []
@@ -100,27 +103,29 @@ export function List(props: ListProps) {
 
   return (
     <listContext.Provider value={sharing}>
-      <View
-        role={containerRole()}
-        accessibilityLabel={containerLabel()}
-        testID={props.testID}
-        class={props.class}
-        style={[
-          {
-            width: '100%',
-            flexDirection: 'column',
-            // The set publishes no separate List fill, so the grouping surface uses the item row.
-            backgroundColor: tokens.listItem.container.color(),
-            borderRadius: cornerRadiusFrom(md, tokens.container.shape(), 0),
-            rowGap: props.variant === 'segmented'
-              ? tokens.segmented.gap()
-              : undefined,
-          },
-          props.style,
-        ]}
-      >
-        {props.children}
-      </View>
+      <listRowScopeContext.Provider value={rowScope}>
+        <View
+          role={containerRole()}
+          accessibilityLabel={containerLabel()}
+          testID={props.testID}
+          class={props.class}
+          style={[
+            {
+              width: '100%',
+              flexDirection: 'column',
+              // The set publishes no separate List fill, so the grouping surface uses the item row.
+              backgroundColor: tokens.listItem.container.color(),
+              borderRadius: cornerRadiusFrom(md, tokens.container.shape(), 0),
+              rowGap: props.variant === 'segmented'
+                ? tokens.segmented.gap()
+                : undefined,
+            },
+            props.style,
+          ]}
+        >
+          {props.children}
+        </View>
+      </listRowScopeContext.Provider>
     </listContext.Provider>
   )
 }

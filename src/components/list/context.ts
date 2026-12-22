@@ -42,3 +42,27 @@ export interface SwipePressContextValue {
 }
 
 export const swipePressContext = context<SwipePressContextValue | undefined>(undefined)
+
+/** One row's handle in a list's positional registry. */
+export interface ListRowPosition {
+  /** This row's zero-based index in the scope. */
+  index: () => number
+  /** The scope's row count. */
+  count: () => number
+  /** Reports this row's top offset within its scope's parent (reorders dynamic rows). */
+  reportLayout: (y: number) => void
+}
+
+/** A list scope's row-position registry (a List, or an expand group's inner rows). */
+export interface ListRowScope {
+  /** Registers one row in body (= tree) order; the caller disposes it with the row. */
+  register: () => ListRowPosition & { dispose: () => void }
+}
+
+export const listRowScopeContext = context<ListRowScope | undefined>(undefined)
+
+/**
+ * A wrapper's (SwipeToDismiss) owned row position handed down to the row inside it, so the wrapper
+ * and its child share one list slot instead of counting twice.
+ */
+export const listRowPositionContext = context<ListRowPosition | undefined>(undefined)

@@ -5,7 +5,7 @@
  * References:
  * - .agents/skills/material-design/references/components/lists/specs.md
  * - .agents/skills/material-implementation/source/androidx-material3/{ListItem,ListItemDefaults}.kt
- * - .agents/skills/material-implementation/source/androidx-material3/tokens/ListTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/{ListTokens,ReorderListTokens}.kt
  */
 
 import type { TextStyle } from 'nsh'
@@ -122,8 +122,8 @@ export interface ListSelectedDisabledTokenContract extends ListDisabledTokenCont
 }
 
 /**
- * The BASELINE-ONLY dragged rows (specs.md "Color › Dragged (baseline only)"):
- * the caller drives the state, and the expressive set publishes none of them.
+ * The hub's dragged rows (specs.md "Color › Dragged (baseline only)"): the caller drives the
+ * state. The expressive/segmented set reads the separate `reorder` set below instead.
  */
 export interface ListDraggedTokenContract {
   readonly stateLayer: ListStateLayerTokenContract
@@ -196,6 +196,25 @@ export interface ListItemTokenContract {
   readonly selected: ListSelectedTokenContract
 }
 
+/**
+ * AndroidX `ReorderListTokens` (no hub list page): the expressive/segmented dragged row's
+ * container, content and shape rows. `ItemDropZoneColor` is addressable though the family owns
+ * no reorder gesture.
+ */
+export interface ListReorderTokenContract {
+  readonly item: {
+    readonly container: { readonly color: StaticColor }
+    readonly dropZone: { readonly color: StaticColor }
+    readonly labelText: { readonly color: AnimatedColor }
+    readonly leadingIcon: { readonly color: StaticColor }
+    readonly overline: { readonly color: AnimatedColor }
+    readonly shape: CornerToken
+    readonly supportingText: { readonly color: AnimatedColor }
+    readonly trailingIcon: { readonly color: StaticColor }
+    readonly trailingSupportingText: { readonly color: AnimatedColor }
+  }
+}
+
 /** `md.comp.list.*` — the List family's PUBLIC value contract. */
 export interface ListTokenContract {
   readonly container: { readonly shape: CornerToken }
@@ -209,6 +228,8 @@ export interface ListTokenContract {
     }
   }
   readonly listItem: ListItemTokenContract
+  /** AndroidX `ReorderListTokens` — the expressive dragged row set. */
+  readonly reorder: ListReorderTokenContract
   readonly expand: {
     readonly container: { readonly shape: CornerToken }
     readonly trailingIcon: { readonly shape: CornerToken | 'full' }

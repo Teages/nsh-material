@@ -81,7 +81,7 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
           : 'center',
         columnGap: m.tokens.listItem.betweenSpace(),
         overflow: 'hidden',
-        borderRadius: m.radiusRest(),
+        ...m.cornersRest(),
       }}
       // The primary action carries its own interaction rows (the container has no press here).
       hoverStyle={{
@@ -91,7 +91,7 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
       // focus a press leaves behind draws none of them.
       focusVisibleStyle={{
         backgroundColor: m.colors().focusBackground,
-        borderRadius: m.radiusFocus(),
+        ...m.cornersFocus(),
         ...listFocusIndicator(m.tokens),
       }}
     >

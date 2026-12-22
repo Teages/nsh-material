@@ -7,7 +7,8 @@
  *   {specs,guidelines,accessibility}.md
  * - .agents/skills/material-implementation/source/androidx-material3/
  *   {ListItem,ListItemDefaults,SwipeToDismissBox}.kt
- * - .agents/skills/material-implementation/source/androidx-material3/tokens/ListTokens.kt
+ * - .agents/skills/material-implementation/source/androidx-material3/tokens/
+ *   {ListTokens,ReorderListTokens}.kt
  */
 
 import type { ViewStyle } from 'nsh'
@@ -24,8 +25,10 @@ export function listItemColors(
     disabled?: boolean
     /** The interaction row to resolve (`rest` when omitted). */
     interaction?: 'rest' | 'hover' | 'focus' | 'pressed'
-    /** The caller's drag state (baseline set only); disabled rows still win first. */
+    /** The caller's drag state; disabled rows still win first. */
     dragged?: boolean
+    /** The baseline set: its dragged rows blend the hub rows instead of reading ReorderListTokens. */
+    baseline?: boolean
   },
   tokens: ComponentTokenTree<ListTokenContract>,
 ): {
@@ -78,8 +81,34 @@ export function listItemColors(
   const interaction = state.interaction ?? 'rest'
   const selectedRow = item.selected
   const dragged = state.dragged === true
-  // The dragged row replaces the container fill with the rest fill + the dragged state layer;
-  // the supporting/overline/trailing-text rows have no dragged counterpart, so they stay at rest.
+  if (dragged && state.baseline !== true) {
+    // Expressive/segmented rows take the ReorderListTokens set (androidx defaultListItemColors /
+    // defaultSegmentedListItemColors): the dragged row wins over selection, while the state-layer
+    // rows keep their own hover/focus/pressed rows over the dragged fill.
+    const reorder = tokens.reorder.item
+    const container = reorder.container.color()
+    const hoverRow = selected ? selectedRow.hover.stateLayer : item.hover.stateLayer
+    const focusRow = selected ? selectedRow.focus.stateLayer : item.focus.stateLayer
+    const pressedRow = selected ? selectedRow.pressed.stateLayer : item.pressed.stateLayer
+    return {
+      container,
+      headline: reorder.labelText.color(),
+      supporting: reorder.supportingText.color(),
+      overline: reorder.overline.color(),
+      leadingIcon: reorder.leadingIcon.color(),
+      trailingIcon: reorder.trailingIcon.color(),
+      trailingText: reorder.trailingSupportingText.color(),
+      pressed: {
+        color: pressedRow.color(),
+        opacity: pressedRow.opacity(),
+      },
+      hoverBackground: blend(container, hoverRow.color(), hoverRow.opacity()),
+      focusBackground: blend(container, focusRow.color(), focusRow.opacity()),
+    }
+  }
+  // The baseline dragged row replaces the container fill with the rest fill + the dragged state
+  // layer; its supporting/overline/trailing-text rows have no dragged counterpart, so they stay at
+  // rest.
   const draggedRow = selected ? selectedRow.dragged : item.dragged
   const restContainer = selected
     ? selectedRow.container.color()
