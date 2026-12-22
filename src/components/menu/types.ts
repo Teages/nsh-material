@@ -12,6 +12,11 @@
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
 import type { IconSource } from '../../foundation/icon'
+import type {
+  TextFieldAppearance,
+  TextFieldProps,
+  TextFieldVariant,
+} from '../text-field'
 
 export type MenuAlign = 'top' | 'bottom'
 
@@ -159,13 +164,144 @@ export interface MenuGapProps {
   style?: any
 }
 
-export interface ExposedDropdownProps {
+/**
+ * Menu presentation and behavior overrides accepted by `FieldMenuBox` and the
+ * option fields. `open`, `onDismiss`, `anchor`, `children` and `testID` are
+ * owned by the field wrapper itself.
+ */
+export type FieldMenuOptions = Pick<
+  MenuProps,
+  | 'variant'
+  | 'color'
+  | 'align'
+  | 'gap'
+  | 'scrollable'
+  | 'maxHeight'
+  | 'panelRole'
+  | 'panelLabel'
+  | 'dismissOnTab'
+  | 'returnFocus'
+  | 'focusOnOpen'
+  | 'onLayout'
+  | 'class'
+  | 'style'
+>
+
+/** Which MD3 option-field token projection `FieldMenuBox` applies to its subtree. */
+export type FieldMenuTokenScope = 'none' | 'select' | 'autocomplete'
+
+/**
+ * Custom menu content: static/reactive JSX children or a render callback receiving
+ * reactive signal getters so NSH's single-mount execution stays live as state changes.
+ */
+export type FieldMenuContent<Scope> = JSX.Element | ((scope: Scope) => JSX.Element)
+
+/** Reactive scope passed to `FieldMenuBox`'s `trigger` and `children` render props. */
+export interface FieldMenuBoxScope {
+  /** Whether the field's open intent is currently true (before any `panelOpen` gate). */
+  open: () => boolean
+  /** Whether the menu panel is currently shown (`!disabled && open() && panelOpen`). */
+  expanded: () => boolean
+  /** Sets the open state (no-op when opening while `disabled`). */
+  setOpen: (next: boolean) => void
+  /** Opens the menu (no-op when `disabled`). */
+  openMenu: () => void
+  /** Closes the menu. */
+  close: () => void
+  /** Measured width of the anchor host view in dp (`0` before first layout). */
+  anchorWidth: () => number
+}
+
+/**
+ * Low-level composable anchor/scope container for field-anchored menus.
+ * Owns host layout width measurement (`fieldMenuWidth`), controlled/uncontrolled
+ * open state, optional MD3 select/autocomplete token projection and the anchored
+ * `<Menu>`, while letting callers compose any trigger and menu content.
+ */
+export interface FieldMenuBoxProps {
+  /** Controlled open state. Omit to let `FieldMenuBox` manage its own open signal. */
+  open?: boolean
+  /** Initial open state when uncontrolled (default `false`). */
+  defaultOpen?: boolean
+  /** Called whenever the open state changes (trigger, dismissal, or scope actions). */
+  onOpenChange?: (open: boolean) => void
+  /**
+   * Optional visibility gate layered on top of `open` (default `true`).
+   * Option fields in built-in `options` mode pass `filtered().length > 0`.
+   */
+  panelOpen?: boolean
+  /** Blocks opening via `openMenu` / `setOpen(true)` and suppresses the panel. */
+  disabled?: boolean
+  /**
+   * Match the menu's width to the host width clamped to 112–280dp via
+   * `fieldMenuWidth` (default `true`). Caller `menu.style` merges after and wins.
+   */
+  matchAnchorWidth?: boolean
+  /**
+   * Optional MD3 select or autocomplete token projection (`"none"` default,
+   * `"select"`, or `"autocomplete"`). Structural prop — keep constant per instance.
+   */
+  tokenScope?: FieldMenuTokenScope
+  /** Field variant used by `tokenScope` (`"outlined"` default, or `"filled"`). */
+  fieldVariant?: TextFieldVariant
+  /** Field appearance used by `tokenScope` (`"baseline"` default, or `"expressive"`). */
+  fieldAppearance?: TextFieldAppearance
+  /** Default `focusOnOpen` for the anchored `<Menu>` (overridden by `menu.focusOnOpen`). */
+  focusOnOpen?: boolean
+  /** Presentation and behavior overrides forwarded to the anchored `<Menu>`. */
+  menu?: FieldMenuOptions
+  /** The menu panel's `testID`. */
+  menuTestID?: string
+  /** The trigger subtree (e.g. a `role="combobox"` wrapping a `TextField`, plus any chips). */
+  trigger: FieldMenuContent<FieldMenuBoxScope>
+  /** The menu's content (`MenuItem`s, `MenuGroup`s, `MenuSectionLabel`s, `MenuGap`s, …). */
+  children?: FieldMenuContent<FieldMenuBoxScope>
+  /** Extra classes for the outer anchor host `<View>`. */
+  class?: string
+  /** Style passthrough for the outer anchor host `<View>`. */
+  style?: any
+}
+
+/** Common `TextField` form-field props forwarded by the option field presets. */
+export type OptionFieldTextProps = Pick<
+  TextFieldProps,
+  'leadingIcon' | 'supportingText' | 'error' | 'density' | 'inputRef'
+>
+
+/** Shared menu state and presentation props for the three option field presets. */
+export interface OptionFieldMenuProps {
+  /** Controlled open state. Omit to let the field manage its own open state. */
+  open?: boolean
+  /** Called whenever the menu opens or closes. */
+  onOpenChange?: (open: boolean) => void
+  /** Presentation and behavior overrides forwarded to the anchored `<Menu>`. */
+  menu?: FieldMenuOptions
+}
+
+/** Reactive scope passed to `ExposedDropdown`'s `children` render prop. */
+export interface ExposedDropdownMenuScope {
+  open: () => boolean
+  close: () => void
+  /** The field's current committed `value`. */
+  value: () => string
+  /** Commits `value` via `onChange` (when provided) and closes the menu. */
+  select: (value: string) => void
+}
+
+export interface ExposedDropdownProps extends OptionFieldTextProps, OptionFieldMenuProps {
   label: string
   /** The committed value shown in the read-only field. */
   value: string
-  options: readonly string[]
-  /** Called with the chosen option. */
-  onChange: (value: string) => void
+  /** Built-in string option list. Ignored when `children` is provided. */
+  options?: readonly string[]
+  /** Called with the chosen option (used by built-in `options` rows and `scope.select`). */
+  onChange?: (value: string) => void
+  /**
+   * Custom menu content (`MenuItem`s, `MenuGroup`s, `MenuSectionLabel`s, `MenuGap`s, …)
+   * rendered inside the anchored `<Menu>` in place of the built-in `options` rows.
+   */
+  children?: FieldMenuContent<ExposedDropdownMenuScope>
+  placeholder?: string
   disabled?: boolean
   testID?: string
   /** The menu panel's testID (default `${testID}-menu`). */
@@ -174,7 +310,19 @@ export interface ExposedDropdownProps {
   style?: any
 }
 
-export interface AutocompleteFieldProps {
+/** Reactive scope passed to `AutocompleteField`'s `children` render prop. */
+export interface AutocompleteFieldMenuScope {
+  open: () => boolean
+  close: () => void
+  /** The field's current text / filter query (`props.value`). */
+  query: () => string
+  /** The caller's committed choice (`props.selected`). */
+  selected: () => string | undefined
+  /** Commits `value` via `onSelect ?? onChange` and closes the menu. */
+  select: (value: string) => void
+}
+
+export interface AutocompleteFieldProps extends OptionFieldTextProps, OptionFieldMenuProps {
   /** The field's floating label. */
   label: string
   /** The field's text — also the filter query (controlled). */
@@ -186,10 +334,16 @@ export interface AutocompleteFieldProps {
   selected?: string
   /** Called with the next text on every edit. */
   onChange: (next: string) => void
-  /** The full option list; the menu narrows it with `filterMenuOptions`. */
-  options: readonly string[]
+  /** The full option list; the menu narrows it with `filterMenuOptions`. Ignored when `children` is provided. */
+  options?: readonly string[]
   /** Called with the chosen option (defaults to `onChange`). */
   onSelect?: (option: string) => void
+  /**
+   * Custom menu content rendered inside the anchored `<Menu>` in place of the
+   * built-in filtered `options` rows. In custom mode the menu stays open while
+   * `open` is true (zero-match auto-hide is owned by the caller or controlled `open`).
+   */
+  children?: FieldMenuContent<AutocompleteFieldMenuScope>
   placeholder?: string
   disabled?: boolean
   testID?: string
@@ -199,15 +353,45 @@ export interface AutocompleteFieldProps {
   style?: any
 }
 
-export interface MultiAutocompleteFieldProps {
+/** Reactive scope passed to `MultiAutocompleteField`'s `children` render prop. */
+export interface MultiAutocompleteFieldMenuScope {
+  open: () => boolean
+  close: () => void
+  /** The current filter query (controlled `props.query` or internal signal). */
+  query: () => string
+  /** Updates the filter query (syncs internal signal when uncontrolled and notifies `onQueryChange`). */
+  setQuery: (next: string) => void
+  /** Convenience helper equivalent to `setQuery("")`. */
+  clearQuery: () => void
+  /** The currently selected values (`props.values`). */
+  values: () => readonly string[]
+  /** Toggles `option` in `values` via `onChange`, keeping the menu open. */
+  toggle: (option: string) => void
+}
+
+export interface MultiAutocompleteFieldProps extends OptionFieldTextProps, OptionFieldMenuProps {
   /** The field's floating label. */
   label: string
   /** The selected values (rendered as removable input chips). */
   values: readonly string[]
   /** Called with the next selection after a toggle or a chip removal. */
   onChange: (next: string[]) => void
-  /** The full option list; the menu narrows it by the typed query. */
-  options: readonly string[]
+  /** The full option list; the menu narrows it by the typed query. Ignored when `children` is provided. */
+  options?: readonly string[]
+  /** Controlled filter query. Omit to let the field manage its own query state. */
+  query?: string
+  /** Called whenever the filter query changes. */
+  onQueryChange?: (next: string) => void
+  /**
+   * Custom menu content rendered inside the anchored `<Menu>` in place of the
+   * built-in filtered `options` rows.
+   */
+  children?: FieldMenuContent<MultiAutocompleteFieldMenuScope>
+  /** `"outlined"` (default) or `"filled"`. */
+  variant?: TextFieldVariant
+  /** Field appearance forwarded to `TextField`. */
+  appearance?: TextFieldAppearance
+  placeholder?: string
   disabled?: boolean
   testID?: string
   /** The menu panel's testID (default `${testID}-menu`). */

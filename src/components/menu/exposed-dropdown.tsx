@@ -9,43 +9,22 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/MenuTokens.kt
  * - .agents/skills/material-design/tokens/data/text-fields-2.json
  *
- * DESIGN: the hub publishes the select as its own sets
- * (`comp.filledSelect.*` / `comp.outlinedSelect.*`), each nesting a
- * `text-field.*` group and a `menu.*` group. The field and the menu are the
- * shared TextField and Menu components, which read `comp.*TextField.*` and
- * `comp.menu.*` respectively, so this component binds both select sets
- * unconditionally and wraps its tree in ONE theme scope that projects the
- * chosen set's resolved rows onto those namespaces: `autocompleteMenuOverrides`
- * always, `autocompleteFieldOverrides` only on the baseline appearance (the
- * Expressive field reads the shared `comp.textFields.*` set instead).
- * `appearance` defaults to `"baseline"` because the hub publishes only baseline
- * select sets; `variant` defaults to `"outlined"`.
+ * DESIGN: the field and its anchored menu live in `FieldMenuBox`; `tokenScope="select"`
+ * projects the chosen select set onto the shared TextField and Menu namespaces. The
+ * built-in `options` rows and custom `children` compose on the same anchored panel.
  */
 
-import type { ViewRef } from 'nsh'
 import type { TextFieldAppearance, TextFieldVariant } from '../text-field'
 import type {
-  FilledSelectTokenContract,
-  OutlinedSelectTokenContract,
-} from './tokens-autocomplete'
-import type { ExposedDropdownProps } from './types'
+  ExposedDropdownMenuScope,
+  ExposedDropdownProps,
+  FieldMenuBoxScope,
+} from './types'
 
-import { signal, View } from 'nsh'
-import { extendComponents } from '../../foundation/theme/extend'
-import { useCompTokens } from '../../foundation/token/component-tokens'
-import { MaterialThemeProvider, useMaterialThemeSource } from '../../foundation/token/material-theme'
+import { View } from 'nsh'
 import { TextField } from '../text-field'
-import { fieldMenuWidth } from './geometry'
+import { FieldMenuBox, renderFieldSlot } from './field-menu-box'
 import { MenuItem } from './item'
-import { Menu } from './menu'
-import {
-  autocompleteFieldOverrides,
-  autocompleteMenuOverrides,
-  FILLED_SELECT_TOKEN_NAME,
-  FILLED_SELECT_TOKENS,
-  OUTLINED_SELECT_TOKEN_NAME,
-  OUTLINED_SELECT_TOKENS,
-} from './tokens-autocomplete'
 
 /** The option-field knobs: the field variant and the baseline/Expressive appearance. */
 export interface ExposedDropdownTokensProps {
@@ -63,63 +42,45 @@ export type ExposedDropdownWithTokensProps
 
 /** The exposed dropdown: a read-only field + a value menu. */
 export function ExposedDropdown(props: ExposedDropdownWithTokensProps) {
-  // Both select sets are bound unconditionally; the variant picks in expressions.
-  const filled = useCompTokens<FilledSelectTokenContract>(
-    FILLED_SELECT_TOKEN_NAME,
-    FILLED_SELECT_TOKENS,
-  )
-  const outlined = useCompTokens<OutlinedSelectTokenContract>(
-    OUTLINED_SELECT_TOKEN_NAME,
-    OUTLINED_SELECT_TOKENS,
-  )
-  const source = useMaterialThemeSource()
-  const open = signal(false)
-  const anchorWidth = signal(0)
-  /** The wrapper view: the options menu's overlay anchor. */
-  let host: ViewRef | undefined
-  const options = () => props.options
   const variant = (): TextFieldVariant => props.variant ?? 'outlined'
   const appearance = (): TextFieldAppearance => props.appearance ?? 'baseline'
-  const tokens = () => (variant() === 'filled'
-    ? filled
-    : outlined)
-  const overrides = () => ({
-    ...autocompleteMenuOverrides(tokens()),
-    ...(appearance() === 'baseline'
-      ? autocompleteFieldOverrides(tokens(), variant())
-      : {}),
-  })
   return (
-    <MaterialThemeProvider
-      reference={source.reference()}
-      system={source.system()}
-      components={extendComponents(source.components(), overrides())}
-    >
-      <View
-        ref={node => (host = node)}
-        onLayout={({ bounds }) => anchorWidth.set(bounds.size.width)}
-        class={`relative self-stretch ${props.class ?? ''}`}
-        style={props.style}
-      >
-        {/* The trigger is the text-field family's own read-only field: the framework
-        Input's `readonly` channel keeps it focusable and selectable while rejecting
-        typing and paste. It is NOT simulated with a no-op onChange — the native text
-        buffer would keep typed characters when the controlled value does not change. */}
+    <FieldMenuBox
+      tokenScope="select"
+      fieldVariant={variant()}
+      fieldAppearance={appearance()}
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      disabled={props.disabled}
+      menu={props.menu}
+      menuTestID={props.menuTestID ?? (props.testID
+        ? `${props.testID}-menu`
+        : undefined)}
+      class={props.class}
+      style={props.style}
+      trigger={(box: FieldMenuBoxScope) => (
+        // The trigger is the text-field family's own read-only field: the framework
+        // Input's `readonly` channel keeps it focusable and selectable while rejecting
+        // typing and paste. It is NOT simulated with a no-op onChange — the native text
+        // buffer would keep typed characters when the controlled value does not change.
         <View
           role="combobox"
           accessibilityLabel={props.label}
           // A combobox reports whether its list is showing (ARIA requires aria-expanded).
           accessibilityState={{
-            expanded: open(),
+            expanded: box.expanded(),
           }}
           disabled={props.disabled}
-          onPress={() => {
-            if (!props.disabled)
-              open.set(true)
-          }}
+          onPress={() => box.openMenu()}
         >
           <TextField
             label={props.label}
+            placeholder={props.placeholder}
+            leadingIcon={props.leadingIcon}
+            supportingText={props.supportingText}
+            error={props.error}
+            density={props.density}
+            inputRef={props.inputRef}
             value={props.value}
             variant={variant()}
             appearance={appearance()}
@@ -127,26 +88,32 @@ export function ExposedDropdown(props: ExposedDropdownWithTokensProps) {
             disabled={props.disabled}
             trailingIcon="expand-more"
             onFocusChange={(focused) => {
-              if (focused && !props.disabled)
-                open.set(true)
+              if (focused)
+                box.openMenu()
             }}
             testID={props.testID}
           />
         </View>
-        <Menu
-          anchor={host}
-          open={open()}
-          onDismiss={() => open.set(false)}
-          style={fieldMenuWidth(anchorWidth()) == null
-            ? undefined
-            : {
-                width: fieldMenuWidth(anchorWidth()),
-              }}
-          testID={props.menuTestID ?? (props.testID
-            ? `${props.testID}-menu`
-            : undefined)}
-        >
-          <Each of={options()} key={option => option}>
+      )}
+    >
+      {(box: FieldMenuBoxScope) => {
+        const custom = 'children' in props
+          ? props.children
+          : undefined
+        if (custom !== undefined) {
+          const scope: ExposedDropdownMenuScope = {
+            open: box.open,
+            close: box.close,
+            value: () => props.value,
+            select: (value) => {
+              props.onChange?.(value)
+              box.close()
+            },
+          }
+          return renderFieldSlot(custom, scope)
+        }
+        return (
+          <Each of={props.options ?? []} key={option => option}>
             {(option, index) => (
               <MenuItem
                 label={option()}
@@ -155,14 +122,14 @@ export function ExposedDropdown(props: ExposedDropdownWithTokensProps) {
                   ? `${props.testID}-opt-${index()}`
                   : undefined}
                 onPress={() => {
-                  props.onChange(option())
-                  open.set(false)
+                  props.onChange?.(option())
+                  box.close()
                 }}
               />
             )}
           </Each>
-        </Menu>
-      </View>
-    </MaterialThemeProvider>
+        )
+      }}
+    </FieldMenuBox>
   )
 }

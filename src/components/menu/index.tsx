@@ -31,8 +31,9 @@ export { expressiveMenuItemColors } from './colors-expressive'
 export { MenuDivider } from './divider'
 export { ExposedDropdown } from './exposed-dropdown'
 export type { ExposedDropdownTokensProps, ExposedDropdownWithTokensProps } from './exposed-dropdown'
+export { FieldMenuBox } from './field-menu-box'
 export { MenuGap } from './gap'
-export { menuMaxHeight } from './geometry'
+export { fieldMenuWidth, menuMaxHeight } from './geometry'
 export { MenuGroup } from './group'
 export { MenuItem } from './item'
 export { menuGroupPosition, menuGroupRadii, menuItemPosition, menuItemRadii } from './layout'
@@ -44,8 +45,15 @@ export { MenuSectionLabel } from './section-label'
 export * from './tokens'
 export * from './tokens-autocomplete'
 export type {
+  AutocompleteFieldMenuScope,
   AutocompleteFieldProps,
+  ExposedDropdownMenuScope,
   ExposedDropdownProps,
+  FieldMenuBoxProps,
+  FieldMenuBoxScope,
+  FieldMenuContent,
+  FieldMenuOptions,
+  FieldMenuTokenScope,
   MenuAlign,
   MenuColor,
   MenuDividerProps,
@@ -59,5 +67,8 @@ export type {
   MenuProps,
   MenuSectionLabelProps,
   MenuVariant,
+  MultiAutocompleteFieldMenuScope,
   MultiAutocompleteFieldProps,
+  OptionFieldMenuProps,
+  OptionFieldTextProps,
 } from './types'
