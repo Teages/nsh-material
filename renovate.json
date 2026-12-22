@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "local>Teages/renovate-config"
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["node"],
+      "groupName": "node",
+      "schedule": ["after 2am and before 5am"]
+    },
+    {
+      "matchPackageNames": ["pnpm"],
+      "groupName": "pnpm",
+      "schedule": ["after 2am and before 5am"]
+    },
+    {
+      "matchPackageNames": ["vitepress"],
+      "groupName": "vitepress",
+      "automerge": false
+    }
+  ]
+}
