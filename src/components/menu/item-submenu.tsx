@@ -14,7 +14,7 @@
 import type { MenuItemModel } from './item-model'
 
 import { View } from 'nsh'
-import { SubmenuScope } from './context'
+import { MenuGroupContext, SubmenuScope } from './context'
 import { menuContainerSurface } from './data'
 import { menuSubmenuBox } from './layout'
 
@@ -25,6 +25,7 @@ import { menuSubmenuBox } from './layout'
  */
 export function MenuItemSubmenu(props: { model: MenuItemModel }) {
   const m = props.model
+  const grouped = () => m.expressive() && m.menuCtx.groupCount(m.token) > 0
   return (
     <If when={m.submenuOpen()}>
       <View
@@ -34,14 +35,19 @@ export function MenuItemSubmenu(props: { model: MenuItemModel }) {
           : undefined)}
         onLayout={m.props.onSubmenuLayout}
         style={[
-          menuSubmenuBox(m.menuCtx.path().length > 0),
+          menuSubmenuBox(m.menuCtx.path().length > 0, grouped()),
           menuContainerSurface(m.md, m.tokens, m.menus, {
             expressive: m.expressive(),
             color: m.color(),
+            grouped: grouped(),
           }),
         ]}
       >
-        <SubmenuScope.Provider value={m.token}>{m.props.submenu?.()}</SubmenuScope.Provider>
+        <SubmenuScope.Provider value={m.token}>
+          <MenuGroupContext.Provider value={null}>
+            {m.props.submenu?.()}
+          </MenuGroupContext.Provider>
+        </SubmenuScope.Provider>
       </View>
     </If>
   )

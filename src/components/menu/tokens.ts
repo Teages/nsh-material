@@ -89,9 +89,8 @@ export const MENU_TOKENS: ComponentDefaults<MenuTokenContract> = {
 
 /**
  * The Expressive vertical-menu set (`md.comp.menus`) — its own namespace, a different family.
- * NOTE: `active`/`inactive.container.shape`, `menu-item.first-child`/`last-child.shape`,
- * `menu-item.top-space`/`bottom-space` and the `horizontal.*`/`icon-only.*` rows are not
- * published: none has a channel in this renderer, so a row would be a dead override path.
+ * NOTE: `menu-item.top-space`/`bottom-space` and the `horizontal.*`/`icon-only.*` rows are
+ * not published: none has a channel in this renderer, so a row would be a dead override path.
  */
 export const MENUS_TOKEN_NAME = 'menus'
 
@@ -119,8 +118,24 @@ export interface MenusTokenContract {
   readonly standard: MenusColorSetContract
   readonly vibrant: MenusColorSetContract
   readonly containerShape: CornerToken
+  /** `active.container.shape`: leading/trailing group outer corners. */
+  readonly activeContainerShape: CornerToken
+  /** `inactive.container.shape`: a hovered group after the pointer leaves. */
+  readonly inactiveContainerShape: CornerToken
+  /** `group.shape`: middle-group corners and group inner corners. */
+  readonly groupShape: CornerToken
+  /** `group.padding`: vertical content padding inside a group surface. */
+  readonly groupPadding: number
   readonly itemShape: CornerToken
   readonly selectedItemShape: CornerToken
+  /** `menu-item.first-child.shape`: leading item outer corners. */
+  readonly itemFirstChildShape: CornerToken
+  /** `menu-item.first-child.inner-corner.corner-size`: leading item inner corners. */
+  readonly itemFirstChildInnerCorner: CornerToken
+  /** `menu-item.last-child.shape`: trailing item outer corners. */
+  readonly itemLastChildShape: CornerToken
+  /** `menu-item.last-child.inner-corner.corner-size`: trailing item inner corners. */
+  readonly itemLastChildInnerCorner: CornerToken
   readonly itemHeight: number
   readonly gap: number
   readonly leadingSpace: number
@@ -199,8 +214,16 @@ export const MENUS_TOKENS: ComponentDefaults<MenusTokenContract> = {
     sectionLabel: 'onTertiaryContainer',
   }),
   containerShape: 'large',
+  activeContainerShape: 'large',
+  inactiveContainerShape: 'small',
+  groupShape: 'small',
+  groupPadding: 2,
   itemShape: 'extraSmall',
   selectedItemShape: 'medium',
+  itemFirstChildShape: 'medium',
+  itemFirstChildInnerCorner: 'extraSmall',
+  itemLastChildShape: 'medium',
+  itemLastChildInnerCorner: 'extraSmall',
   itemHeight: 44,
   gap: 2,
   leadingSpace: 16,

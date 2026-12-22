@@ -1,9 +1,10 @@
 /**
  * Menus — the playground: the anchored `Menu` (its `MenuItem`, divider, section
- * label and gap), and the three field-triggered forms built on it. `component`
- * and `value` remount: each component seeds its own state from the knob, and a
- * different component owns different state. The rest of the panel's props are
- * read through closures in `model.ts`/`panel.tsx`, so they follow in place.
+ * label, gap and grouped surface), and the three field-triggered forms built on
+ * it. `component` and `value` remount: each component seeds its own state from
+ * the knob, and a different component owns different state. The rest of the
+ * panel's props are read through closures in `model.ts`/`panel.tsx`, so they
+ * follow in place.
  */
 
 import type { JSX, ViewRef } from 'nsh'
@@ -17,6 +18,7 @@ import {
   Menu,
   MenuDivider,
   MenuGap,
+  MenuGroup,
   MenuItem,
   MenuSectionLabel,
   MultiAutocompleteField,
@@ -37,6 +39,7 @@ const ITEMS = [
   'short',
   'media',
   'grouped',
+  'groups',
   'cascade',
   'long',
 ] as const
@@ -60,10 +63,10 @@ const PLACES = [
 ]
 const TYPEFACES = Array.from({ length: 14 }, (_, index) => `Typeface ${String(index + 1).padStart(2, '0')}`)
 
-/** One row of the menu's item preset: an item, or one of the layering entries around it. */
+/** One row of the menu's item preset: an item, a layering entry, or a grouped container. */
 interface RowSpec {
   id: string
-  kind: 'item' | 'divider' | 'section' | 'gap'
+  kind: 'item' | 'divider' | 'section' | 'gap' | 'group'
   /** The item's ordinal among the preset's items, for the `selected` knob. */
   at?: number
   label?: string
@@ -72,30 +75,32 @@ interface RowSpec {
   trailingText?: string
   submenu?: readonly string[]
   disabled?: boolean
+  /** A group's nested rows. */
+  rows?: RowSpec[]
 }
 
 /** The `items` presets, shaped by the expressive sections and the `disabled` knob. */
 function rowSpecs(preset: string, expressive: boolean, disabled: boolean): RowSpec[] {
   const rows: RowSpec[] = []
   let at = 0
-  const item = (spec: Omit<RowSpec, 'kind' | 'at'>): void => {
-    rows.push({ ...spec, kind: 'item', at: at++ })
+  const item = (target: RowSpec[], spec: Omit<RowSpec, 'kind' | 'at'>): void => {
+    target.push({ ...spec, kind: 'item', at: at++ })
   }
   switch (preset) {
     case 'media':
-      item({
+      item(rows, {
         id: 'share',
         label: 'Share',
         icon: 'share',
         trailingText: '⌘S',
       })
-      item({
+      item(rows, {
         id: 'rename',
         label: 'Rename',
         icon: 'edit',
         supportingText: 'Keep the old name as a reference',
       })
-      item({
+      item(rows, {
         id: 'delete',
         label: 'Delete',
         icon: 'delete',
@@ -111,41 +116,84 @@ function rowSpecs(preset: string, expressive: boolean, disabled: boolean): RowSp
           supportingText: 'Clipboard',
         })
       }
-      item({ id: 'cut', label: 'Cut', trailingText: '⌘X' })
-      item({ id: 'copy', label: 'Copy', trailingText: '⌘C' })
-      item({ id: 'paste', label: 'Paste', trailingText: '⌘V' })
+      item(rows, { id: 'cut', label: 'Cut', trailingText: '⌘X' })
+      item(rows, { id: 'copy', label: 'Copy', trailingText: '⌘C' })
+      item(rows, { id: 'paste', label: 'Paste', trailingText: '⌘V' })
       if (expressive)
         rows.push({ id: 'gap', kind: 'gap' })
       rows.push({ id: 'divider', kind: 'divider' })
       if (expressive)
         rows.push({ id: 'section-file', kind: 'section', label: 'File' })
-      item({ id: 'rename', label: 'Rename', trailingText: 'F2' })
-      item({ id: 'delete', label: 'Delete', trailingText: '⌫' })
+      item(rows, { id: 'rename', label: 'Rename', trailingText: 'F2' })
+      item(rows, { id: 'delete', label: 'Delete', trailingText: '⌫' })
       break
+    case 'groups': {
+      const edit: RowSpec[] = []
+      if (expressive) {
+        edit.push({
+          id: 'section-edit',
+          kind: 'section',
+          label: 'Edit',
+          supportingText: 'Clipboard',
+        })
+      }
+      item(edit, { id: 'cut', label: 'Cut', trailingText: '⌘X' })
+      item(edit, { id: 'copy', label: 'Copy', trailingText: '⌘C' })
+      item(edit, { id: 'paste', label: 'Paste', trailingText: '⌘V' })
+      rows.push({ id: 'group-edit', kind: 'group', rows: edit })
+      const file: RowSpec[] = []
+      if (expressive)
+        file.push({ id: 'section-file', kind: 'section', label: 'File' })
+      item(file, { id: 'rename', label: 'Rename', trailingText: 'F2' })
+      item(file, {
+        id: 'spacing',
+        label: 'Line spacing',
+        submenu: ['1.0', '1.2', '2.0'],
+      })
+      item(file, { id: 'delete', label: 'Delete', trailingText: '⌫' })
+      rows.push({ id: 'group-file', kind: 'group', rows: file })
+      const view: RowSpec[] = []
+      item(view, { id: 'details', label: 'Details' })
+      rows.push({ id: 'group-view', kind: 'group', rows: view })
+      break
+    }
     case 'cascade':
-      item({
+      item(rows, {
         id: 'spacing',
         label: 'Line spacing',
         submenu: ['1.0', '1.2', '2.0'],
       })
       rows.push({ id: 'divider', kind: 'divider' })
-      item({ id: 'copy', label: 'Copy', trailingText: '⌘C' })
+      item(rows, { id: 'copy', label: 'Copy', trailingText: '⌘C' })
       break
     case 'long':
       for (const typeface of TYPEFACES) {
-        item({
+        item(rows, {
           id: typeface.replaceAll(' ', '-').toLowerCase(),
           label: typeface,
         })
       }
       break
     default:
-      item({ id: 'cut', label: 'Cut' })
-      item({ id: 'copy', label: 'Copy' })
-      item({ id: 'paste', label: 'Paste' })
+      item(rows, { id: 'cut', label: 'Cut' })
+      item(rows, { id: 'copy', label: 'Copy' })
+      item(rows, { id: 'paste', label: 'Paste' })
   }
   // The `disabled` knob dims the preset's last row: a menu has no disabled state of its own.
-  const last = rows.filter(row => row.kind === 'item').at(-1)
+  const lastItem = (entries: readonly RowSpec[]): RowSpec | undefined => {
+    for (let index = entries.length - 1; index >= 0; index--) {
+      const row = entries[index]
+      if (row.kind === 'item')
+        return row
+      if (row.kind === 'group') {
+        const nested = lastItem(row.rows ?? [])
+        if (nested)
+          return nested
+      }
+    }
+    return undefined
+  }
+  const last = lastItem(rows)
   if (disabled && last)
     last.disabled = true
   return rows
@@ -154,7 +202,7 @@ function rowSpecs(preset: string, expressive: boolean, disabled: boolean): RowSp
 export const playground = definePlayground(entry, {
   knobs: {
     component: choice(COMPONENTS, 'menu', { remount: true }),
-    variant: choice(VARIANTS, 'baseline'),
+    variant: choice(VARIANTS, 'expressive'),
     color: choice(COLORS, 'standard'),
     align: choice(ALIGNS, 'bottom'),
     gap: number(8, { min: 0, max: 32, step: 4 }),
@@ -214,6 +262,51 @@ export const playground = definePlayground(entry, {
         )}
       </Each>
     )
+    const renderRows = (entries: readonly RowSpec[]): JSX.Element => (
+      <Each of={entries} key={row => row.id}>
+        {(accessor) => {
+          const row = accessor()
+          if (row.kind === 'group') {
+            return (
+              <MenuGroup testID={`${ctx.testID}-${row.id}`}>
+                {renderRows(row.rows ?? [])}
+              </MenuGroup>
+            )
+          }
+          if (row.kind === 'divider')
+            return <MenuDivider testID={`${ctx.testID}-divider`} />
+          if (row.kind === 'gap')
+            return <MenuGap />
+          if (row.kind === 'section') {
+            return (
+              <MenuSectionLabel
+                label={row.label ?? ''}
+                supportingText={row.supportingText}
+                testID={`${ctx.testID}-${row.id}`}
+              />
+            )
+          }
+          return (
+            <MenuItem
+              label={row.label ?? ''}
+              supportingText={row.supportingText}
+              icon={row.icon}
+              trailingText={row.trailingText}
+              selected={row.at === selectedAt()
+                ? true
+                : undefined}
+              disabled={row.disabled}
+              submenu={row.submenu
+                ? () => submenu(row.submenu ?? [])
+                : undefined}
+              submenuTestID={`${ctx.testID}-submenu`}
+              onPress={pick(row.label ?? '')}
+              testID={`${ctx.testID}-item-${row.id}`}
+            />
+          )
+        }}
+      </Each>
+    )
 
     const menu = (
       <View style={{ position: 'relative' }} ref={node => (host = node)}>
@@ -239,42 +332,7 @@ export const playground = definePlayground(entry, {
           }}
           testID={`${ctx.testID}-menu`}
         >
-          <Each of={rows()} key={row => row.id}>
-            {(accessor) => {
-              const row = accessor()
-              if (row.kind === 'divider')
-                return <MenuDivider testID={`${ctx.testID}-divider`} />
-              if (row.kind === 'gap')
-                return <MenuGap />
-              if (row.kind === 'section') {
-                return (
-                  <MenuSectionLabel
-                    label={row.label ?? ''}
-                    supportingText={row.supportingText}
-                    testID={`${ctx.testID}-${row.id}`}
-                  />
-                )
-              }
-              return (
-                <MenuItem
-                  label={row.label ?? ''}
-                  supportingText={accessor().supportingText}
-                  icon={accessor().icon}
-                  trailingText={accessor().trailingText}
-                  selected={accessor().at === selectedAt()
-                    ? true
-                    : undefined}
-                  disabled={accessor().disabled}
-                  submenu={accessor().submenu
-                    ? () => submenu(accessor().submenu ?? [])
-                    : undefined}
-                  submenuTestID={`${ctx.testID}-submenu`}
-                  onPress={pick(accessor().label ?? '')}
-                  testID={`${ctx.testID}-item-${row.id}`}
-                />
-              )
-            }}
-          </Each>
+          {renderRows(rows())}
         </Menu>
       </View>
     )

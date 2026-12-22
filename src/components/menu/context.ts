@@ -11,7 +11,7 @@
  */
 
 import type { ViewRef } from 'nsh'
-import type { MenuColor, MenuVariant } from './types'
+import type { MenuColor, MenuGroupPosition, MenuVariant } from './types'
 
 import { context } from 'nsh'
 
@@ -46,6 +46,28 @@ export interface MenuContextValue {
   closeFrom: (token: unknown) => void
   /** Registers one row in body (= tree) order; returns the row's unregister. */
   registerRow: (row: MenuFocusRow) => () => void
+  /** Number of `MenuGroup`s in one panel (`null` = the root panel). */
+  groupCount: (panel: unknown | null) => number
+  /** Registers a `MenuGroup` in a panel for its positional index and count. */
+  registerGroup: (panel: unknown | null) => MenuGroupSlot
+}
+
+/** A `MenuGroup`'s positional handle in its panel. */
+export interface MenuGroupSlot {
+  index: () => number
+  count: () => number
+  unregister: () => void
+}
+
+/** A group row's positional handle among its group's items. */
+export interface MenuGroupItemSlot {
+  position: () => MenuGroupPosition
+  unregister: () => void
+}
+
+/** The group's local row registry: `MenuItem`s register for first/middle/last shapes. */
+export interface MenuGroupContextValue {
+  registerItem: () => MenuGroupItemSlot
 }
 
 /** A row's handle for the surface's focus model: its native view plus its identity. */
@@ -76,7 +98,7 @@ export interface MenuFocusRow {
 
 export const MenuContext = context<MenuContextValue>({
   path: () => [],
-  variant: () => 'baseline',
+  variant: () => 'expressive',
   color: () => 'standard',
   active: () => null,
   isStop: () => false,
@@ -91,9 +113,18 @@ export const MenuContext = context<MenuContextValue>({
   closeAll: () => {},
   closeFrom: () => {},
   registerRow: () => () => {},
+  groupCount: () => 0,
+  registerGroup: () => ({
+    index: () => 0,
+    count: () => 0,
+    unregister: () => {},
+  }),
 })
 
 /**
  * The token of the submenu panel a MenuItem sits in (null at the root panel).
  */
 export const SubmenuScope = context<unknown | null>(null)
+
+/** The enclosing `MenuGroup`'s item registry (null outside a group or in a submenu). */
+export const MenuGroupContext = context<MenuGroupContextValue | null>(null)

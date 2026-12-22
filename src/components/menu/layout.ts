@@ -12,7 +12,7 @@
  */
 
 import type { ViewStyle } from 'nsh'
-import type { MenuAlign } from './types'
+import type { MenuAlign, MenuGroupPosition, MenuItemPosition } from './types'
 
 import { CONTAINER_MAX_WIDTH, CONTAINER_MIN_WIDTH, menuAnchorGap } from './geometry'
 
@@ -22,15 +22,19 @@ const CONTAINER_PADDING_V = 8
 const OUTSIDE_CATCHER_INSET = 64
 
 /** The container rows: 112–280 wide, 8dp vertical content padding, a stretched column. */
-function containerBox(clipped: boolean): ViewStyle {
+function containerBox(clipped: boolean, grouped = false): ViewStyle {
   return {
     minWidth: CONTAINER_MIN_WIDTH,
     maxWidth: CONTAINER_MAX_WIDTH,
-    paddingTop: CONTAINER_PADDING_V,
-    paddingBottom: CONTAINER_PADDING_V,
+    paddingTop: grouped
+      ? 0
+      : CONTAINER_PADDING_V,
+    paddingBottom: grouped
+      ? 0
+      : CONTAINER_PADDING_V,
     flexDirection: 'column',
     alignItems: 'stretch',
-    overflow: clipped
+    overflow: clipped || grouped
       ? 'visible'
       : 'hidden',
   }
@@ -40,12 +44,14 @@ function containerBox(clipped: boolean): ViewStyle {
 export function menuPanelBox(input: {
   /** True while a submenu is open: the panel must not clip it. */
   clipped: boolean
+  /** True when expressive `MenuGroup`s own the surfaces: the panel is transparent. */
+  grouped?: boolean
   scrollable?: boolean
   /** The resolved cap (`maxHeight`, else `menuMaxHeight(windowHeight)`), in points. */
   capHeight: number
 }): ViewStyle {
   return {
-    ...containerBox(input.clipped),
+    ...containerBox(input.clipped, input.grouped === true),
     ...(input.scrollable
       ? { maxHeight: input.capHeight }
       : {}),
@@ -92,13 +98,97 @@ export function menuPanelOrigin(
 }
 
 /** A submenu panel: the same container box at the row's trailing edge, above the parent panel. */
-export function menuSubmenuBox(clipped: boolean): ViewStyle {
+export function menuSubmenuBox(clipped: boolean, grouped = false): ViewStyle {
   return {
     position: 'absolute',
     left: '100%',
     top: 0,
     zIndex: 30,
-    ...containerBox(clipped),
+    ...containerBox(clipped, grouped),
+  }
+}
+
+/** The resolved corner radii the group/item positional shape math takes. */
+export interface MenuShapeRadii {
+  readonly container: number
+  readonly activeContainer: number
+  readonly inactiveContainer: number
+  readonly group: number
+  readonly item: number
+  readonly selectedItem: number
+  readonly itemFirstChild: number
+  readonly itemFirstChildInner: number
+  readonly itemLastChild: number
+  readonly itemLastChildInner: number
+}
+
+/** The positional slot of an entry in a list: first, middle, last or a lone child. */
+export function menuGroupPosition(index: number, count: number): MenuGroupPosition {
+  if (count <= 1)
+    return 'single'
+  if (index <= 0)
+    return 'first'
+  if (index >= count - 1)
+    return 'last'
+  return 'middle'
+}
+
+export function menuItemPosition(index: number, count: number): MenuItemPosition {
+  return menuGroupPosition(index, count)
+}
+
+/** The group container's shape: outer corners on the menu edges, small inner corners. */
+export function menuGroupRadii(
+  position: MenuGroupPosition,
+  radii: MenuShapeRadii,
+  inactive = false,
+): ViewStyle {
+  if (inactive)
+    return { borderRadius: radii.inactiveContainer }
+  if (position === 'single')
+    return { borderRadius: radii.container }
+  if (position === 'first') {
+    return {
+      borderTopLeftRadius: radii.activeContainer,
+      borderTopRightRadius: radii.activeContainer,
+      borderBottomLeftRadius: radii.group,
+      borderBottomRightRadius: radii.group,
+    }
+  }
+  if (position === 'last') {
+    return {
+      borderTopLeftRadius: radii.group,
+      borderTopRightRadius: radii.group,
+      borderBottomLeftRadius: radii.activeContainer,
+      borderBottomRightRadius: radii.activeContainer,
+    }
+  }
+  return { borderRadius: radii.group }
+}
+
+/** One row's shape: selected rows take the selected medium shape, else its group slot. */
+export function menuItemRadii(
+  position: MenuItemPosition,
+  selected: boolean,
+  radii: MenuShapeRadii,
+): ViewStyle {
+  if (selected)
+    return { borderRadius: radii.selectedItem }
+  if (position === 'single' || position === 'middle')
+    return { borderRadius: radii.item }
+  if (position === 'first') {
+    return {
+      borderTopLeftRadius: radii.itemFirstChild,
+      borderTopRightRadius: radii.itemFirstChild,
+      borderBottomLeftRadius: radii.itemFirstChildInner,
+      borderBottomRightRadius: radii.itemFirstChildInner,
+    }
+  }
+  return {
+    borderTopLeftRadius: radii.itemLastChildInner,
+    borderTopRightRadius: radii.itemLastChildInner,
+    borderBottomLeftRadius: radii.itemLastChild,
+    borderBottomRightRadius: radii.itemLastChild,
   }
 }
 

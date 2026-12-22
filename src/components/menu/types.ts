@@ -1,6 +1,6 @@
 /**
  * Menu's public types: the anchored panel, the row, the Expressive vertical menu's
- * section label and gap, the divider and the three option fields.
+ * section label, group container and gap, the divider and the three option fields.
  *
  * References:
  * - .agents/skills/material-design/references/components/menus/
@@ -19,12 +19,18 @@ export type MenuVariant = 'baseline' | 'expressive'
 
 export type MenuColor = 'standard' | 'vibrant'
 
+/** Where a `MenuGroup` sits among its menu's groups. */
+export type MenuGroupPosition = 'single' | 'first' | 'middle' | 'last'
+
+/** Where a `MenuItem` sits among its group's rows. */
+export type MenuItemPosition = 'single' | 'first' | 'middle' | 'last'
+
 /** An item icon slot: a name from ./icon (sized and coloured by the item) or a caller element. */
 export type MenuIcon = IconSource | JSX.Element
 
 export interface MenuProps {
   open: boolean
-  /** `"baseline"` (default) or the Expressive vertical menu. */
+  /** The Expressive vertical menu (default), or the baseline M3 menu (`"baseline"`). */
   variant?: MenuVariant
   /** The Expressive vertical menu's color style (default standard). */
   color?: MenuColor
@@ -132,6 +138,15 @@ export interface MenuSectionLabelProps {
   label: string
   /** Optional supporting text under the section label. */
   supportingText?: string
+  testID?: string
+  class?: string
+  style?: any
+}
+
+/** The Expressive vertical menu's grouped surface container. */
+export interface MenuGroupProps {
+  /** The group's `MenuItem`s (and optional section labels/dividers). */
+  children?: JSX.Element
   testID?: string
   class?: string
   style?: any

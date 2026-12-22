@@ -7,8 +7,8 @@
  * than a fixture row. What is asserted is the component's: which rows a preset
  * renders, a row press's payload and the close it triggers, both align values,
  * the disabled row's gate, the role a `selected` row leaves, the expressive
- * sections, the cascading row's second surface, and the three field forms'
- * combobox names, read-only gate and multi-select set. Dismissal paths, keyboard navigation,
+ * sections, the grouped surfaces, the cascading row's second surface, and the
+ * three field forms' combobox names, read-only gate and multi-select set. Dismissal paths, keyboard navigation,
  * the submenu's measured placement and the Expressive variant's JSX slots stay
  * on the library's fixtures — a playground holds none of them. The
  * playground's own wiring is `playgrounds/menus/menus.test.tsx`'s.
@@ -39,6 +39,12 @@ const PRESETS = [
     rows: ['Cut', 'Paste', 'Rename'],
   },
   {
+    preset: 'groups',
+    first: 'cut',
+    last: 'details',
+    rows: ['Cut', 'Paste', 'Rename', 'Details'],
+  },
+  {
     preset: 'long',
     first: 'typeface-01',
     last: 'typeface-14',
@@ -67,10 +73,30 @@ test('every items preset: its rows render, a press reports and closes the panel'
   await app.waitFor('id:subject-grouped-menu')
   expect(app.shows('id:subject-grouped-divider')).toBe(true)
   expect(app.texts()).toContain('F2')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:subject-grouped-menu', { state: 'gone' })
+  await app.press('id:subject-groups')
+  await app.waitFor('id:subject-groups-menu')
+  expect(app.shows('id:subject-groups-group-edit')).toBe(true)
+  expect(app.shows('id:subject-groups-group-file')).toBe(true)
+  expect(app.shows('id:subject-groups-group-view')).toBe(true)
+  expect(app.shows('id:subject-groups-section-edit')).toBe(true)
+  await app.keyboard.press('escape')
+  await app.waitFor('id:subject-groups-menu', { state: 'gone' })
   await app.press('id:subject-media')
   await app.waitFor('id:subject-media-menu')
   expect(app.texts()).toContain('Keep the old name as a reference')
   expect(app.texts()).toContain('⌘S')
+})
+
+test('the default variant is expressive: grouped sections render without the variant knob', async () => {
+  const app = await openPlayground('menus', { items: 'grouped' })
+  await app.press('id:subject')
+  await app.waitFor('id:subject-menu')
+  expect(app.shows('id:subject-section-edit')).toBe(true)
+  expect(app.shows('id:subject-section-file')).toBe(true)
+  await app.keyboard.press('escape')
+  await app.waitFor('id:subject-menu', { state: 'gone' })
 })
 
 test('the variant knob: the expressive sections and gap sit on the same rows', async () => {

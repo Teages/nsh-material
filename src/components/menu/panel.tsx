@@ -20,10 +20,12 @@ import { menuPanelBox, menuPanelOrigin, menuPanelPlacement } from './layout'
 
 /**
  * The panel: the container rows, 112–280 wide, 8dp vertical content padding. A
- * scrolling menu caps its height and puts the entries in a real Scroll.
+ * grouped expressive menu is transparent and delegates its surfaces to `MenuGroup`s.
+ * A scrolling menu caps its height and puts the entries in a real Scroll.
  */
 export function MenuPanel(props: { model: MenuModel }) {
   const m = props.model
+  const grouped = () => m.expressive() && m.menuContext.groupCount(null) > 0
   return (
     <MenuContext.Provider value={m.menuContext}>
       <View
@@ -35,6 +37,7 @@ export function MenuPanel(props: { model: MenuModel }) {
         style={[
           menuPanelBox({
             clipped: m.submenuPath().length > 0,
+            grouped: grouped(),
             scrollable: m.props.scrollable,
             capHeight: m.props.scrollable
               ? (m.props.maxHeight ?? menuMaxHeight(windowSize().height))
@@ -43,6 +46,7 @@ export function MenuPanel(props: { model: MenuModel }) {
           menuContainerSurface(m.md, m.tokens, m.menus, {
             expressive: m.expressive(),
             color: m.color(),
+            grouped: grouped(),
           }),
           m.props.anchor
             ? {}
