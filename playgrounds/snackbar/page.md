@@ -1,24 +1,63 @@
-A snackbar is a brief inverse-surface pill near the bottom edge of the screen. It
-auto-dismisses after 4 seconds without an action and stays until it is dismissed
-when it has one, unless a duration — a number of milliseconds, or the `short`,
-`long` or `indefinite` preset — says otherwise. The message is clamped to two
-lines; an action can move to a third line of its own.
+A snackbar is a brief inverse-surface pill shown near the bottom of the screen. `Snackbar` renders one controlled pill; `SnackbarHost` queues and stacks entries from a caller-owned list.
 
-The pill takes a controlled `open` flag and reports a dismissal; the app owns the
-flag and the content it shows. `SnackbarHost` is the queueing form: it renders the
-first `maxVisible` entries of the caller's queue and reports the id it wants
-removed — it never edits the queue itself. In the host, an action press reports the
-action and then the dismissal, because the entry leaves either way; a standalone
-pill reports only the action and leaves that decision to its caller. One snackbar
-at a time is the guidance.
+## Usage
 
-Custom content goes in the children slot. It replaces the default message row but
-keeps the pill's container and motion, so it owns its own labels and affordances;
-the `message` is then only what is announced. A snackbar never takes focus and
-never blocks the screen, and it is not an alert: what it says is announced, and the
-caller should repeat lasting feedback elsewhere in the UI.
+```tsx
+import type { SnackbarEntry } from 'nsh-material'
+import { signal } from 'nsh'
+import { Button, SnackbarHost } from 'nsh-material'
 
-On web, pressing `Alt+G` moves focus to the action of the most recently shown
-snackbar that has one, so a keyboard user can act on it without tabbing to it
-first; the shortcut is bound only while such a snackbar is open, and it does not
-move focus when the snackbar appears.
+function Notifier() {
+  const queue = signal<SnackbarEntry[]>([])
+  const show = () => queue.update(list => [
+    ...list,
+    {
+      id: String(Date.now()),
+      message: 'Draft saved',
+      actionLabel: 'Undo',
+    },
+  ])
+  return (
+    <>
+      <Button label="Show snackbar" onPress={show} />
+      <SnackbarHost
+        queue={queue()}
+        onAction={id => console.log('undo', id)}
+        onDismiss={id => queue.update(list => list.filter(item => item.id !== id))}
+      />
+    </>
+  )
+}
+```
+
+```tsx
+import { signal } from 'nsh'
+import { Snackbar } from 'nsh-material'
+
+function SavedPill() {
+  const open = signal(true)
+  return (
+    <Snackbar
+      open={open()}
+      message="Draft saved"
+      duration="short"
+      onDismiss={() => open.set(false)}
+    />
+  )
+}
+```
+
+## Behavior
+
+- **Duration**: a snackbar auto-dismisses after 4 seconds without an action, and stays until dismissed when it has one. Pass `duration` as milliseconds or a preset (`short`, `long`, `indefinite`) to override.
+- **Layout**: the message is clamped to two lines; `actionOnNewLine` moves the action (and close affordance) to a third line. `withDismissAction` adds a trailing close button whose press reports `onDismiss`.
+- **Controlled state**: `Snackbar` takes a controlled `open` flag and reports dismissals through `onDismiss`; the app owns the flag and the content it shows.
+- **Queueing**: `SnackbarHost` renders the first `maxVisible` entries of the controlled `queue` (default 1) and reports the id it wants removed; it never edits the queue itself. In the host, an action press reports `onAction(id)` and then `onDismiss(id)`, because the entry leaves either way. A standalone `Snackbar` reports only `onAction` and leaves that decision to its caller. One snackbar at a time is the guidance.
+- **Custom content**: `children` replaces the default message row but keeps the pill's container and motion, so the custom content owns its own labels and affordances; `message` is then only what is announced.
+- **Non-blocking**: a snackbar never takes focus and never blocks the screen. It is not an alert: the message is announced, and lasting feedback should be repeated elsewhere in the UI.
+
+## Accessibility
+
+- The message is announced as a polite live-region update rather than an alert, so the action and close controls stay reachable in the accessibility tree.
+- Action text and the close button are keyboard focus stops with visible focus rings; the close affordance is announced as `"Dismiss"`.
+- On web, pressing `Alt+G` moves focus to the action of the most recently shown snackbar that has one. The shortcut is bound only while such a snackbar is open and never moves focus when the snackbar appears.

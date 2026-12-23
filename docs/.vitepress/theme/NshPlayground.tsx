@@ -5,10 +5,14 @@ import { useData, withBase } from 'vitepress'
 // the height the playground measures. The page embeds every view of its own,
 // so the bar's view menu is left out (`menu=hidden`).
 //
+// Under the frame, a bar (never in a bare preview) links the standalone player
+// — which keeps the view menu — and the playground's source.
+//
 //   <NshPlayground app="buttons" />                 the knob view
 //   <NshPlayground app="buttons" view="size" />     one example
 //   <NshPlayground app="buttons" bare />            the subject alone, no bar
 import { defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { CODE_ICON, OPEN_IN_NEW_ICON } from './icons'
 
 /** What a frame shows before the playground reports its height, and the least it takes. */
 const FIRST_HEIGHT = 160
@@ -54,18 +58,37 @@ export default defineComponent({
     }
     // Set on mount: the server does not know the reader's appearance.
     const src = ref<string>()
+    const standalone = ref<string>()
     onMounted(() => {
       window.addEventListener('message', onMessage)
       query.set('scheme', theme())
       src.value = `${withBase('/play/index.html')}?${query}`
+      const standaloneQuery = new URLSearchParams()
+      standaloneQuery.set('app', props.app)
+      if (props.view)
+        standaloneQuery.set('view', props.view)
+      standaloneQuery.set('scheme', theme())
+      standalone.value = `${withBase('/play/index.html')}?${standaloneQuery}`
     })
     onBeforeUnmount(() => window.removeEventListener('message', onMessage))
     watch(isDark, () => frame.value?.contentWindow?.postMessage({
       theme: theme(),
     }, '*'))
     return () => (
-      <div class="nsh-playground" style={{ height: `${props.height ?? measured.value ?? FIRST_HEIGHT}px` }}>
-        {src.value && <iframe ref={frame} src={src.value} title={`${props.app} ${props.bare ? 'preview' : 'playground'}`} loading="lazy" />}
+      <div class="nsh-playground">
+        <div class="nsh-playground__frame" style={{ height: `${props.height ?? measured.value ?? FIRST_HEIGHT}px` }}>
+          {src.value && <iframe ref={frame} src={src.value} title={`${props.app} ${props.bare ? 'preview' : 'playground'}`} loading="lazy" />}
+        </div>
+        {!props.bare && standalone.value && (
+          <div class="nsh-playground__bar">
+            <a class="nsh-playground__link mtrl-label-medium" href={standalone.value} target="_blank" rel="noreferrer">
+              <span class="nsh-playground__icon" aria-hidden="true" innerHTML={OPEN_IN_NEW_ICON} />Open standalone
+            </a>
+            <a class="nsh-playground__link mtrl-label-medium" href={`https://github.com/Teages/nsh-material/blob/main/playgrounds/${props.app}/playground.tsx`} target="_blank" rel="noreferrer">
+              <span class="nsh-playground__icon" aria-hidden="true" innerHTML={CODE_ICON} />Playground source
+            </a>
+          </div>
+        )}
       </div>
     )
   },

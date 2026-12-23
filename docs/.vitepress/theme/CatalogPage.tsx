@@ -1,13 +1,16 @@
 // One registry entry's page: an md3.io-style component hero (title, lead, spec
 // link and tip beside a bare preview of the subject at >=840px), the entry's
-// prose (`page.md`), then the interactive playground and each example on its
-// own. Every generated h3 carries a stable, collision-free id so the outline
-// and hash anchors cover them.
+// prose (`page.md`), then the page's own sections in order — `Playground`, the
+// knob view; `Examples`, each example on its own; `API Reference`, what the
+// barrel exports for the entry — each an h2 so the `[2, 3]` outline lists the
+// page as the prose's sections followed by them. Every generated heading
+// carries a stable, collision-free id reserved against the markdown's.
 import type { SetupContext } from 'vue'
 import { useData } from 'vitepress'
 import { defineComponent } from 'vue'
 import { findEntry } from '../../../playgrounds/registry'
 import built from '../generated/apps.json'
+import ApiReference from './ApiReference'
 import NshPlayground from './NshPlayground'
 import { collectHeaderSlugs, slugify, uniqueHeadingId } from './site'
 
@@ -23,11 +26,15 @@ export default defineComponent({
 
       const playground = built.apps.includes(entry.id)
       const hasInteractivePlayground = Boolean(entry.knobs && playground)
+      const hasExamples = entry.examples.length > 0 && playground
       const usedIds = collectHeaderSlugs(page.value.headers)
       const playgroundId = hasInteractivePlayground
         ? uniqueHeadingId('playground', usedIds)
         : undefined
-      const exampleIds = entry.examples.length > 0 && playground
+      const examplesId = hasExamples
+        ? uniqueHeadingId('examples', usedIds)
+        : undefined
+      const exampleIds = hasExamples
         ? entry.examples.map(example => uniqueHeadingId(`example-${slugify(example.id) || 'item'}`, usedIds))
         : []
 
@@ -58,14 +65,15 @@ export default defineComponent({
           <div class="catalog-prose">
             {slots.default?.()}
           </div>
-          {entry.examples.length > 0 && playground && (
-            <section class="catalog-examples">
-              {hasInteractivePlayground && (
-                <div class="catalog-example">
-                  <h3 id={playgroundId}>Playground</h3>
-                  <NshPlayground app={entry.id} />
-                </div>
-              )}
+          {hasInteractivePlayground && (
+            <section class="catalog-section" aria-labelledby={playgroundId}>
+              <h2 id={playgroundId}>Playground</h2>
+              <NshPlayground app={entry.id} />
+            </section>
+          )}
+          {hasExamples && (
+            <section class="catalog-section" aria-labelledby={examplesId}>
+              <h2 id={examplesId}>Examples</h2>
               {entry.examples.map((example, index) => (
                 <div class="catalog-example" key={example.id}>
                   <h3 id={exampleIds[index]}>{example.title}</h3>
@@ -75,6 +83,7 @@ export default defineComponent({
               ))}
             </section>
           )}
+          <ApiReference entryId={entry.id} reserved={[...usedIds]} />
         </div>
       )
     }

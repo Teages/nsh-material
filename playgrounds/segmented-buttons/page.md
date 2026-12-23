@@ -1,12 +1,39 @@
-A segmented button picks one option from a small set, or — with `multiple` —
-any number of them. The group starts empty when `value` is `[]`; a single-select
-group reports a one-item selection and a multiple group toggles the pressed id.
+`SegmentedButton` picks one option from a small set, or any number of options when `multiple` is enabled.
 
-A segment may carry a label, a leading icon or both, or be icon-only (then it
-needs an `accessibilityLabel`). While selected, the leading slot shows the check
-icon in place of the icon.
+## Usage
 
-The group's `label` names it for screen readers: a `radiogroup` when
-single-select, a `group` when multiple. On iOS a labeled view is one element and
-`radiogroup` is not a container role, so a single-select group stays unnamed
-there.
+```tsx
+import type { SegmentedButtonOption } from 'nsh-material'
+import { signal } from 'nsh'
+import { SegmentedButton } from 'nsh-material'
+
+const days: SegmentedButtonOption[] = [
+  { id: 'mon', label: 'Mon' },
+  { id: 'tue', label: 'Tue' },
+  { id: 'wed', label: 'Wed' },
+]
+
+function DayPicker() {
+  const picked = signal<string[]>(['mon'])
+  return (
+    <SegmentedButton
+      options={days}
+      value={picked()}
+      label="Day"
+      onChange={next => picked.set(next)}
+    />
+  )
+}
+```
+
+## Behavior
+
+- **Selection**: `value` is controlled. A single-select group picks one option by default and reports a one-item selection; with `multiple`, it toggles the pressed id and reports any set. The group starts empty when `value` is `[]`.
+- **Segment content**: a segment may carry a label, a leading `icon`, both, or be icon-only. An icon-only segment requires an `accessibilityLabel`. While selected, the leading slot shows a check icon in place of the icon.
+- **Disabled segments**: a disabled option ignored presses and uses the disabled colors.
+- **Group label**: `label` names the group for screen readers.
+
+## Accessibility
+
+- The group exposes the `radiogroup` role when single-select and `group` when `multiple`. `label` announces the group name, except on iOS, where a labeled view is one element and `radiogroup` is not a container role, so a single-select group stays unnamed there.
+- Each segment reports its checked state; an icon-only segment is named by `accessibilityLabel`.

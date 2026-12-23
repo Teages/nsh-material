@@ -231,6 +231,21 @@ export function collectHeaderSlugs(headers: Header[] | undefined, out = new Set<
   return out
 }
 
+/**
+ * The site search's shortcut as the reader's platform spells it: `⌘K` on
+ * Apple platforms, `Ctrl K` elsewhere. Node has a `navigator` too, so the
+ * server-rendered markup must not call it: read it after mount, from a
+ * `Ctrl K` the server and the hydration agree on.
+ */
+export function searchShortcut(): string {
+  if (typeof navigator === 'undefined')
+    return 'Ctrl K'
+  const data = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData
+  return /mac|iphone|ipad/i.test(data?.platform ?? navigator.platform)
+    ? '⌘K'
+    : 'Ctrl K'
+}
+
 /** Normalizes an example or section identifier into a URL-safe heading slug. */
 export function slugify(input: string): string {
   return input

@@ -21,6 +21,7 @@
  */
 import type { DefaultTheme } from 'vitepress'
 import type { ComponentPublicInstance } from 'vue'
+import type { SearchModalApi } from './SearchModal'
 import type { NavLink } from './site'
 import { inBrowser, useData, useRoute, useRouter, withBase } from 'vitepress'
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -31,6 +32,7 @@ import HomeLayout from './HomeLayout'
 import MobileNav from './MobileNav'
 import NotFound from './NotFound'
 import Rail from './Rail'
+import SearchModal from './SearchModal'
 import SectionDrawer from './SectionDrawer'
 import { activeNavItem, interceptShadowLink, isCurrentPage, navLinksOf, normalizePath, sidebarFor } from './site'
 
@@ -70,6 +72,9 @@ export default defineComponent({
     const route = useRoute()
     const router = useRouter()
     const railRef = ref<ComponentPublicInstance | null>(null)
+    /** The site search, opened by the rail's and the app bar's search buttons. */
+    const searchRef = ref<SearchModalApi | null>(null)
+    const openSearch = () => searchRef.value?.open()
     const drawerRef = ref<ComponentPublicInstance | null>(null)
     const mobileMenuOpen = ref(false)
     const mobileMenuSection = ref('')
@@ -423,6 +428,7 @@ export default defineComponent({
             else
               openMobileMenu()
           }}
+          onSearch={openSearch}
         />
         <MobileNav
           open={mobileMenuOpen.value}
@@ -436,7 +442,7 @@ export default defineComponent({
             openMobileMenu(section)
           }}
         />
-        <Rail ref={railRef} />
+        <Rail ref={railRef} onSearch={openSearch} />
         <SectionDrawer
           ref={drawerRef}
           open={isDrawerVisible.value}
@@ -448,6 +454,7 @@ export default defineComponent({
           items={drawerItems.value}
           onNavigate={closePreview}
         />
+        <SearchModal ref={searchRef} />
         <div class="nsh-app-body">
           {page.value.isNotFound
             ? <NotFound />
