@@ -18,6 +18,7 @@ export default antfu({
   files: [
     'tools/eslint-rules/**/*.test.mjs',
     'tools/manifest/**/*.test.mjs',
+    'tools/nsh/**/*.test.mjs',
     '.github/release/**/*.test.ts',
   ],
   rules: {

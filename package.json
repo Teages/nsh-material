@@ -15,7 +15,7 @@
     }
   },
   "scripts": {
-    "lint": "eslint && pnpm -C tools/eslint-rules test && pnpm -C tools/manifest test && node --test .github/release/*.test.ts",
+    "lint": "eslint && pnpm -C tools/eslint-rules test && pnpm -C tools/manifest test && pnpm -C tools/nsh test && node --test .github/release/*.test.ts",
     "fmt": "eslint --fix",
     "typecheck": "pnpm -C tools/manifest check && pnpm -r --workspace-concurrency=1 --if-present typecheck",
     "test": "pnpm -C tests test && pnpm -C playgrounds test"

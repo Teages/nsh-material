@@ -12,7 +12,7 @@
 - `playgrounds/` — single nsh app (`playgrounds/nsh.json`) with one self-contained entry per catalog item; see `playgrounds/README.md`
 - `tests/` — `nsh test` suites mirroring `src/` (`tests/foundation/`, `tests/components/<family>/`, plus caller/multi-component screens in `tests/fixtures/`)
 - `examples/todo/` — standalone consumer app; `docs/` — VitePress docs site embedding playgrounds
-- `tools/` — repo tooling as workspace packages: `tools/eslint-rules/` (custom architecture rule specs), `tools/manifest/` (`nsh.json` contract check), `tools/screenshots/` (playground PNG capture)
+- `tools/` — repo tooling as workspace packages: `tools/eslint-rules/` (custom architecture rule specs), `tools/manifest/` (`nsh.json` contract check), `tools/nsh/` (resolves and installs the `nsh` CLI from root `nsh.json`), `tools/screenshots/` (playground PNG capture)
 
 ## Adding a Component Family
 
