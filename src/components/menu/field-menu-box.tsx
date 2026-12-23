@@ -180,7 +180,7 @@ export function FieldMenuBox(props: FieldMenuBoxProps) {
         color={props.menu?.color}
         align={props.menu?.align}
         gap={props.menu?.gap}
-        scrollable={props.menu?.scrollable}
+        scrollable={props.menu?.scrollable ?? true}
         maxHeight={props.menu?.maxHeight}
         panelRole={props.menu?.panelRole}
         panelLabel={props.menu?.panelLabel}
@@ -202,7 +202,7 @@ export function FieldMenuBox(props: FieldMenuBoxProps) {
       <FieldMenuTokenProvider
         scope={props.tokenScope}
         variant={props.fieldVariant ?? 'outlined'}
-        appearance={props.fieldAppearance ?? 'baseline'}
+        appearance={props.fieldAppearance ?? 'expressive'}
       >
         {renderHost()}
       </FieldMenuTokenProvider>

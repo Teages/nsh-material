@@ -12,20 +12,30 @@
 
 import type { MenuModel } from './model'
 
-import { Scroll, View, windowSize } from 'nsh'
+import { Scroll, View } from 'nsh'
 import { MenuContext } from './context'
 import { menuContainerSurface } from './data'
-import { menuMaxHeight } from './geometry'
-import { menuPanelBox, menuPanelOrigin, menuPanelPlacement } from './layout'
+import { menuPanelBox, menuPanelContentBox, menuPanelOrigin, menuPanelPlacement } from './layout'
 
 /**
  * The panel: the container rows, 112–280 wide, 8dp vertical content padding. A
  * grouped expressive menu is transparent and delegates its surfaces to `MenuGroup`s.
- * A scrolling menu caps its height and puts the entries in a real Scroll.
+ * The entries sit in a Scroll only once they overflow the cap; a menu that fits is
+ * unclipped, its groups' shadows at its edges included.
  */
 export function MenuPanel(props: { model: MenuModel }) {
   const m = props.model
   const grouped = () => m.expressive() && m.menuContext.groupCount(null) > 0
+  // The entries' box carries the panel's vertical padding, so its measured height is
+  // the panel's own — what `scrolling` is decided on.
+  const content = () => (
+    <View
+      onLayout={({ bounds }) => m.contentHeight.set(bounds.size.height)}
+      style={menuPanelContentBox(grouped())}
+    >
+      {m.props.children}
+    </View>
+  )
   return (
     <MenuContext.Provider value={m.menuContext}>
       <View
@@ -38,9 +48,9 @@ export function MenuPanel(props: { model: MenuModel }) {
           menuPanelBox({
             clipped: m.submenuPath().length > 0,
             grouped: grouped(),
-            scrollable: m.props.scrollable,
-            capHeight: m.props.scrollable
-              ? (m.props.maxHeight ?? menuMaxHeight(windowSize().height))
+            scrollable: m.scrolling(),
+            capHeight: m.scrolling()
+              ? m.capHeight()
               : 0,
           }),
           menuContainerSurface(m.md, m.tokens, m.menus, {
@@ -58,15 +68,19 @@ export function MenuPanel(props: { model: MenuModel }) {
           m.props.style,
         ]}
       >
-        {m.props.scrollable
+        {m.scrolling()
           ? (
-              <Scroll scrollbar style={{ flexShrink: 1 }}>
-                {m.props.children}
+              <Scroll
+                scrollbar
+                // A field's menu opens under a field that holds the keyboard: a row's tap is
+                // handled, so the keyboard stays up instead of taking the tap.
+                keyboardShouldPersistTaps="handled"
+                style={{ flexShrink: 1, minHeight: 0 }}
+              >
+                {content()}
               </Scroll>
             )
-          : (
-              m.props.children
-            )}
+          : content()}
       </View>
     </MenuContext.Provider>
   )

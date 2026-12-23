@@ -21,17 +21,11 @@ const CONTAINER_PADDING_V = 8
 /** The in-place catcher's reach beyond the anchor, in points. */
 const OUTSIDE_CATCHER_INSET = 64
 
-/** The container rows: 112–280 wide, 8dp vertical content padding, a stretched column. */
-function containerBox(clipped: boolean, grouped = false): ViewStyle {
+/** The container rows' frame: 112–280 wide, a stretched column, clipping unless told not to. */
+function containerFrame(clipped: boolean, grouped = false): ViewStyle {
   return {
     minWidth: CONTAINER_MIN_WIDTH,
     maxWidth: CONTAINER_MAX_WIDTH,
-    paddingTop: grouped
-      ? 0
-      : CONTAINER_PADDING_V,
-    paddingBottom: grouped
-      ? 0
-      : CONTAINER_PADDING_V,
     flexDirection: 'column',
     alignItems: 'stretch',
     overflow: clipped || grouped
@@ -40,21 +34,64 @@ function containerBox(clipped: boolean, grouped = false): ViewStyle {
   }
 }
 
-/** The panel box; a scrolling menu caps its height once the entries no longer fit. */
+/** The 8dp above and below the entries; a grouped menu leaves its edges to its groups. */
+function containerPadding(grouped = false): ViewStyle {
+  return {
+    paddingTop: grouped
+      ? 0
+      : CONTAINER_PADDING_V,
+    paddingBottom: grouped
+      ? 0
+      : CONTAINER_PADDING_V,
+  }
+}
+
+/** The container rows: 112–280 wide, 8dp vertical content padding, a stretched column. */
+function containerBox(clipped: boolean, grouped = false): ViewStyle {
+  return {
+    ...containerFrame(clipped, grouped),
+    ...containerPadding(grouped),
+  }
+}
+
+/**
+ * The root panel's box: the container frame, its vertical padding carried by the
+ * content box instead (`menuPanelContentBox`), which thereby measures the whole panel.
+ * A menu whose entries overflow caps its height and shrinks inside a smaller box (the
+ * anchored Overlay is held to the same cap); one that fits has no cap, so nothing of
+ * its own cuts off what it draws around its edges.
+ */
 export function menuPanelBox(input: {
   /** True while a submenu is open: the panel must not clip it. */
   clipped: boolean
   /** True when expressive `MenuGroup`s own the surfaces: the panel is transparent. */
   grouped?: boolean
+  /** True while the entries overflow: `model.scrolling()`, not the `scrollable` prop. */
   scrollable?: boolean
-  /** The resolved cap (`maxHeight`, else `menuMaxHeight(windowHeight)`), in points. */
+  /**
+   * The resolved cap (`model.capHeight()`: the Overlay's room on an anchored menu, else
+   * `maxHeight` or `menuMaxHeight(windowHeight)`), in points.
+   */
   capHeight: number
 }): ViewStyle {
   return {
-    ...containerBox(input.clipped, input.grouped === true),
+    ...containerFrame(input.clipped, input.grouped === true),
     ...(input.scrollable
-      ? { maxHeight: input.capHeight }
+      ? { maxHeight: input.capHeight, flexShrink: 1, minHeight: 0 }
       : {}),
+  }
+}
+
+/**
+ * The root panel's content box: the entries' column, padded 8dp above and below (a
+ * grouped menu's groups sit flush). Laid out at its natural height in a Scroll or out
+ * of one, its measured height is the panel's.
+ */
+export function menuPanelContentBox(grouped: boolean): ViewStyle {
+  return {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    ...containerPadding(grouped),
   }
 }
 

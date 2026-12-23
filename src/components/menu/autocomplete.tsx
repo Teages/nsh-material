@@ -10,9 +10,11 @@
  * - .agents/skills/material-design/tokens/data/text-fields-2.json
  *
  * DESIGN: the field and its anchored menu live in `FieldMenuBox`; `tokenScope="autocomplete"`
- * projects the chosen autocomplete set onto the shared TextField and Menu namespaces.
- * Built-in `options` rows narrow by `filterMenuOptions` and hide on zero matches; custom
- * `children` own their content (including any empty state) on the same anchored panel.
+ * projects the chosen autocomplete set's menu rows onto the shared Menu namespace (and, on
+ * `appearance="baseline"`, its field set onto TextField's) — the field itself is the same
+ * Expressive field a sibling `TextField` draws. Built-in `options` rows narrow by
+ * `filterMenuOptions` and hide on zero matches; custom `children` own their content
+ * (including any empty state) on the same anchored panel.
  */
 
 import type { JSX } from 'nsh'
@@ -36,13 +38,14 @@ function EXPAND_MORE_ICON(p: IconProps): JSX.Element {
   return <InternalGlyph name="expand-more" size={p.size} color={p.color} />
 }
 
-/** The option-field knobs: the field variant and the baseline/Expressive appearance. */
+/** The option-field knobs: the field variant and the Expressive/baseline appearance. */
 export interface AutocompleteFieldTokensProps {
   /** `"outlined"` (default) or `"filled"`. */
   variant?: TextFieldVariant
   /**
-   * `"baseline"` (default, the hub's autocomplete sets) or `"expressive"`
-   * (the shared Expressive field; only the menu rows are projected then).
+   * `"expressive"` (default: the field a sibling `TextField` draws; only the menu rows
+   * take the autocomplete set) or `"baseline"` (the hub's autocomplete set, field and menu
+   * rows).
    */
   appearance?: TextFieldAppearance
 }
@@ -53,7 +56,7 @@ export type AutocompleteFieldWithTokensProps
 /** The editable exposed dropdown: typing filters the menu (autocomplete). */
 export function AutocompleteField(props: AutocompleteFieldWithTokensProps) {
   const variant = (): TextFieldVariant => props.variant ?? 'outlined'
-  const appearance = (): TextFieldAppearance => props.appearance ?? 'baseline'
+  const appearance = (): TextFieldAppearance => props.appearance ?? 'expressive'
   const filtered = () => filterMenuOptions(props.options ?? [], props.value)
   const hasChildren = () => 'children' in props
   return (

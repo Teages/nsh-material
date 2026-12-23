@@ -20,7 +20,8 @@ import type { MenuContextValue, MenuFocusRow } from './context'
 import type { MenusTokenContract, MenuTokenContract } from './tokens'
 import type { MenuColor, MenuProps, MenuVariant } from './types'
 
-import { effect, Keyboard, platform, setAccessibilityFocus, signal } from 'nsh'
+import { effect, Keyboard, platform, setAccessibilityFocus, signal, windowSize } from 'nsh'
+import { menuMaxHeight } from './geometry'
 
 /** The menu's own props plus the unmount report; `{...props}` keeps every prop a getter. */
 export type MenuSurfaceProps = MenuProps & { onExited: () => void, onCancel: () => void }
@@ -42,6 +43,35 @@ export function createMenuModel(
   // The placement the core actually used (overlay mode only; null until the
   // first placement).
   const placed = signal<'top' | 'bottom' | 'left' | 'right' | null>(null)
+  // The room on the placed side, as the Overlay last told it (`onPosition`'s
+  // `available.height`); null until the first placement, and always in-place.
+  const availableHeight = signal<number | null>(null)
+  /**
+   * The scroll cap: an anchored menu takes the room on its side, never more than
+   * `maxHeight`; before the first placement — and always in the in-place mode — the
+   * androidx-derived window cap stands in.
+   */
+  const capHeight = (): number => {
+    const fallback = props.maxHeight ?? menuMaxHeight(windowSize().height)
+    if (!props.anchor)
+      return fallback
+    const room = availableHeight()
+    if (room === null)
+      return fallback
+    return props.maxHeight !== undefined
+      ? Math.min(props.maxHeight, room)
+      : room
+  }
+  /** The panel's content as last measured (its vertical padding included); 0 until then. */
+  const contentHeight = signal(0)
+  /**
+   * Whether the entries sit in a Scroll: a scrollable menu whose measured content is
+   * taller than its cap. Decided on measurements alone, never on the groups: the content
+   * box lays out at its natural height in and out of the Scroll alike, so mounting one
+   * cannot change what mounted it. Until then a menu is unclipped, and one that fits
+   * stays so (a Scroll would cut its groups' shadows off at the panel's edges).
+   */
+  const scrolling = () => props.scrollable === true && contentHeight() > capHeight() + 0.5
   // The open cascading submenu (at most one). The panel drops its clipping while one is
   // open, or the side panel would be cut off at the parent's edge.
   const submenuPath = signal<readonly unknown[]>([])
@@ -180,19 +210,35 @@ export function createMenuModel(
 
   // The first row takes the focus on open, disabled rows included: the hub says a
   // disabled menu item can receive focus (it just cannot be selected). Once per open —
-  // later registrations must not yank the focus back.
+  // later registrations must not yank the focus back. A panel that starts (or stops)
+  // scrolling after its first layout remounts its rows, and the focused one leaves with
+  // them: the new first row takes the focus again, whether this pass runs before or
+  // after the remount.
   let focusedForOpen = false
+  let focusedScrolling: boolean | null = null
+  let focusedRow: MenuFocusRow | null = null
   effect(() => {
+    const scrollingNow = scrolling()
     if (!props.open) {
       focusedForOpen = false
+      focusedRow = null
       return
     }
-    if (focusedForOpen || props.focusOnOpen === false)
+    if (focusedForOpen && focusedScrolling === scrollingNow)
+      return
+    if (props.focusOnOpen === false)
       return
     const first = focusableRowsOf(null)[0]
     if (!first)
       return
+    // Still the row focused before: this pass ran before the remount, and focusing it
+    // again would only be undone when it unmounts. The rows the remount registers
+    // bring the next pass.
+    if (first === focusedRow)
+      return
     focusedForOpen = true
+    focusedScrolling = scrollingNow
+    focusedRow = first
     focusRow(first)
   })
 
@@ -228,6 +274,10 @@ export function createMenuModel(
     expressive,
     panel,
     placed,
+    availableHeight,
+    capHeight,
+    contentHeight,
+    scrolling,
     submenuPath,
     focusWithin,
     activeRow,
