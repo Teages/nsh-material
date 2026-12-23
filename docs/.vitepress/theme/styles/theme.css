@@ -30,6 +30,27 @@
   --nsh-content-width: 920px;
   --nsh-shell-max-width: 1280px;
   --nsh-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Override material's `Roboto, sans-serif` default so platforms without
+     local Roboto render native variable UI fonts (SF Pro on macOS, Segoe UI on
+     Windows, Roboto on Android) with real 400/500/600 weights instead of
+     falling back to Helvetica / CJK sans-serif. */
+  --mtrl-ref-typeface-brand: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mtrl-ref-typeface-plain: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* M3 Expressive emphasized heading weights (matching src/foundation/theme/tokens/sys.ts)
+     so display, headline and title-large headings do not look lighter than
+     500-weight labels and buttons. */
+  --mtrl-sys-typescale-display-large-font-weight: 500;
+  --mtrl-sys-typescale-display-medium-font-weight: 500;
+  --mtrl-sys-typescale-display-small-font-weight: 500;
+  --mtrl-sys-typescale-headline-large-font-weight: 500;
+  --mtrl-sys-typescale-headline-medium-font-weight: 500;
+  --mtrl-sys-typescale-headline-small-font-weight: 500;
+  --mtrl-sys-typescale-title-large-font-weight: 500;
+  /* System UI fonts carry their own optical tracking; Roboto's 0.25-0.5px body
+     tracking stretches prose noticeably on SF Pro / Segoe UI. */
+  --mtrl-sys-typescale-body-large-letter-spacing: 0;
+  --mtrl-sys-typescale-body-medium-letter-spacing: 0;
+  --mtrl-sys-typescale-body-small-letter-spacing: 0.1px;
   scroll-padding-block-start: calc(var(--nsh-topbar-height) + var(--nsh-space-4));
 }
 
@@ -615,6 +636,230 @@ body {
 }
 
 /**
+ * Site search (`SearchModal`): a modal `<dialog>` in the top layer, styled
+ * from the tokens — the browser owns the backdrop, the Escape and the focus
+ * trap. A closed `<dialog>` must keep the UA's `display: none`, so the flex
+ * column is declared on `[open]` only.
+ */
+
+.nsh-search-dialog {
+  padding: 0;
+  border: 0;
+  border-radius: var(--mtrl-sys-shape-corner-extra-large);
+  background-color: var(--mtrl-sys-color-surface-container-high);
+  color: var(--mtrl-sys-color-on-surface);
+  box-shadow:
+    0 1px 3px color-mix(in srgb, var(--mtrl-sys-color-shadow) 30%, transparent),
+    0 4px 8px 3px color-mix(in srgb, var(--mtrl-sys-color-shadow) 15%, transparent);
+  overflow: hidden;
+}
+
+.nsh-search-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  inset: 0 0 auto 0;
+  inline-size: min(640px, calc(100vw - var(--nsh-space-6)));
+  max-block-size: min(70dvh, 600px);
+  margin: min(12dvh, 96px) auto auto;
+}
+
+.nsh-search-dialog::backdrop {
+  background-color: color-mix(in srgb, var(--mtrl-sys-color-scrim) 44%, transparent);
+}
+
+.nsh-search-dialog__field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--nsh-space-3);
+  padding: var(--nsh-space-2) var(--nsh-space-3) var(--nsh-space-2) var(--nsh-space-4);
+  border-block-end: 1px solid var(--mtrl-sys-color-outline-variant);
+}
+
+.nsh-search-dialog__glyph {
+  display: inline-flex;
+  flex: none;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.nsh-search-dialog__glyph svg {
+  display: block;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.nsh-search-dialog__input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 48px;
+  border: 0;
+  background-color: transparent;
+  color: var(--mtrl-sys-color-on-surface);
+  outline: none;
+}
+
+.nsh-search-dialog__input::placeholder {
+  color: var(--mtrl-sys-color-on-surface-variant);
+  opacity: 1;
+}
+
+.nsh-search-dialog__kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding-inline: 6px;
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  border-block-end-width: 2px;
+  border-radius: var(--mtrl-sys-shape-corner-extra-small);
+  background-color: var(--mtrl-sys-color-surface-container-highest);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-family: var(--nsh-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.nsh-search__status {
+  margin: 0;
+  padding-block-start: var(--nsh-space-2);
+  padding-inline: var(--nsh-space-4);
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.nsh-search__status:empty {
+  display: none;
+}
+
+.nsh-search-dialog__hint {
+  padding: var(--nsh-space-5) var(--nsh-space-4);
+  overflow-y: auto;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.nsh-search-dialog__hint p {
+  margin: 0 0 var(--nsh-space-3);
+}
+
+.nsh-search-dialog__hint p:last-child {
+  margin-block-end: 0;
+}
+
+.nsh-search-dialog__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nsh-space-1);
+}
+
+.nsh-search-dialog code {
+  padding: 1px 6px;
+  border-radius: var(--mtrl-sys-shape-corner-small);
+  background-color: var(--mtrl-sys-color-surface-container-highest);
+  color: var(--mtrl-sys-color-on-surface);
+  font-family: var(--nsh-mono);
+  font-size: 0.875em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.nsh-search-dialog__list {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: var(--nsh-space-1) var(--nsh-space-2) var(--nsh-space-2);
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nsh-search-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--nsh-space-2) var(--nsh-space-4);
+  border-radius: var(--mtrl-sys-shape-corner-large);
+  cursor: pointer;
+}
+
+/* The active option: an MD3 focus state layer over its container. */
+.nsh-search-result--active {
+  background-color: color-mix(
+    in srgb,
+    var(--mtrl-sys-color-on-surface) calc(var(--mtrl-sys-state-focus-state-layer-opacity) * 100%),
+    transparent
+  );
+}
+
+.nsh-search-result__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nsh-space-3);
+}
+
+.nsh-search-result__title {
+  color: var(--mtrl-sys-color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.nsh-search-result__badge {
+  flex: none;
+  padding-inline: var(--nsh-space-2);
+  border-radius: var(--mtrl-sys-shape-corner-full);
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.nsh-search-result__symbols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nsh-space-1);
+}
+
+.nsh-search-result__symbol {
+  color: var(--mtrl-sys-color-primary);
+  line-height: 20px;
+}
+
+.nsh-search-result__more {
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.nsh-search-result__snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.nsh-search-result__section {
+  color: var(--mtrl-sys-color-primary);
+}
+
+.nsh-search-dialog__footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--nsh-space-2) var(--nsh-space-4);
+  padding: var(--nsh-space-2) var(--nsh-space-4);
+  border-block-start: 1px solid var(--mtrl-sys-color-outline-variant);
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.nsh-search-dialog__footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/**
  * Not found
  */
 
@@ -971,5 +1216,33 @@ body {
 
   .nsh-app-body {
     transition: margin-inline-start 280ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+
+  /* The search dialog settles in from just above; the backdrop fades with it. */
+  .nsh-search-dialog[open] {
+    transition:
+      opacity 180ms ease,
+      transform 220ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+
+  @starting-style {
+    .nsh-search-dialog[open] {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+    }
+  }
+
+  .nsh-search-dialog[open]::backdrop {
+    transition: opacity 180ms ease;
+  }
+
+  @starting-style {
+    .nsh-search-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .nsh-search-result {
+    transition: background-color 120ms ease;
   }
 }

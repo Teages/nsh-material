@@ -17,11 +17,12 @@
 import type { DefaultTheme } from 'vitepress'
 import { MIconButton, MNavigationRail, MNavigationRailItem } from 'material/vue'
 import { useData, useRoute, withBase } from 'vitepress'
-import { computed, defineComponent } from 'vue'
+import { computed, defineComponent, onMounted, ref } from 'vue'
 import {
   BrandMark,
   GithubMark,
   MOON_ICON,
+  SEARCH_ICON,
   sectionIconsFor,
   SUN_ICON,
 } from './icons'
@@ -30,11 +31,13 @@ import {
   isCurrentPage,
   navLinksOf,
   normalizePath,
+  searchShortcut,
 } from './site'
 
 export default defineComponent({
   name: 'NshRail',
-  setup() {
+  emits: ['search'],
+  setup(_props, { emit }) {
     const { theme, site, isDark } = useData<DefaultTheme.Config>()
     const route = useRoute()
 
@@ -53,6 +56,11 @@ export default defineComponent({
     const darkTitle = computed(() => isDark.value
       ? theme.value.lightModeSwitchTitle ?? 'Switch to light theme'
       : theme.value.darkModeSwitchTitle ?? 'Switch to dark theme')
+    const searchTitle = ref('Search (Ctrl K)')
+    // Read after mount: the server has no platform to ask, and hydration must match its text.
+    onMounted(() => {
+      searchTitle.value = `Search (${searchShortcut()})`
+    })
 
     return () => (
       <aside id="nsh-primary-rail" class="nsh-rail" aria-label={theme.value.navMenuLabel ?? 'Primary navigation'}>
@@ -75,6 +83,14 @@ export default defineComponent({
                 >
                   <BrandMark />
                 </a>
+                <MIconButton
+                  class="nsh-rail__search"
+                  variant="standard"
+                  icon={SEARCH_ICON}
+                  ariaLabel="Search documentation"
+                  title={searchTitle.value}
+                  onClick={() => emit('search')}
+                />
               </div>
             ),
             default: () => navItems.value.map((item) => {

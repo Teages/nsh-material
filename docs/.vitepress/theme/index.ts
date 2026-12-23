@@ -11,6 +11,7 @@
  * dark instead of the system preference.
  */
 import type { Theme } from 'vitepress'
+import ApiReference from './ApiReference'
 import CatalogPage from './CatalogPage'
 import Layout from './Layout'
 import NshPlayground from './NshPlayground'
@@ -24,6 +25,8 @@ import './styles/content.css'
 const theme = {
   Layout,
   enhanceApp({ app }) {
+    // `ApiReference` is global too: a guide page embeds it for the symbols it documents.
+    app.component('ApiReference', ApiReference)
     app.component('CatalogPage', CatalogPage)
     app.component('NshPlayground', NshPlayground)
     app.component('SectionIndex', SectionIndex)

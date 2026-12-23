@@ -1,4 +1,4 @@
-import type { DefaultTheme, Plugin } from 'vitepress'
+import type { DefaultTheme, MarkdownRenderer, Plugin } from 'vitepress'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import { defineConfig } from 'vitepress'
 import { groupsOf, SECTIONS } from '../../playgrounds/registry'
@@ -12,6 +12,26 @@ for (const section of SECTIONS) {
     items: group.entries.map(entry => ({ text: entry.title, link: `/${section.id}/${entry.id}` })),
   }))
 }
+
+/** The written guide: the first destination, its pages in reading order. */
+const GUIDE_NAV = { text: 'Guide', link: '/guide/' }
+sidebar['/guide/'] = [
+  {
+    text: 'Introduction',
+    items: [
+      { text: 'Getting Started', link: '/guide/' },
+    ],
+  },
+  {
+    text: 'Core Concepts',
+    items: [
+      { text: 'Theming & Tokens', link: '/guide/theming' },
+      { text: 'Controlled State & Styling', link: '/guide/controlled-state' },
+      { text: 'Icons & Assets', link: '/guide/icons-and-assets' },
+      { text: 'Layout, Overlays & Accessibility', link: '/guide/layout-and-overlays' },
+    ],
+  },
+]
 
 /**
  * The appearance before paint. VitePress's own script only toggles a `.dark`
@@ -34,6 +54,23 @@ const SITE_TITLE = 'NSH Material'
 const SITE_DESCRIPTION = 'Material 3 Expressive components for nsh'
 const SITE_URL = 'https://nsh-material.teages.dev/'
 const OG_IMAGE_URL = 'https://nsh-material.teages.dev/og.png'
+
+/**
+ * Inline code is never a Vue interpolation. VitePress guards fenced blocks
+ * only, so a TSX object style written in prose (`style={{ … }}` inside a code
+ * span) would be compiled as one and fail the build.
+ */
+function guardInlineCode(md: MarkdownRenderer): void {
+  const codeInline = md.renderer.rules.code_inline
+  md.renderer.rules.code_inline = (tokens, index, options, env, self) => {
+    const rendered = codeInline
+      ? codeInline(tokens, index, options, env, self)
+      : self.renderToken(tokens, index, options)
+    return rendered.startsWith('<code>')
+      ? `<code v-pre>${rendered.slice('<code>'.length)}`
+      : rendered
+  }
+}
 
 export default defineConfig({
   title: SITE_TITLE,
@@ -109,8 +146,14 @@ export default defineConfig({
       APPEARANCE_SCRIPT,
     ],
   ],
+  markdown: {
+    config: guardInlineCode,
+  },
   themeConfig: {
-    nav: SECTIONS.map(section => ({ text: section.title, link: `/${section.id}/` })),
+    nav: [
+      GUIDE_NAV,
+      ...SECTIONS.map(section => ({ text: section.title, link: `/${section.id}/` })),
+    ],
     sidebar,
     socialLinks: [
       { icon: 'github', link: 'https://github.com/Teages/nsh-material' },
@@ -118,6 +161,11 @@ export default defineConfig({
     outline: [2, 3],
   },
   vite: {
+    build: {
+      // The API reference document (`generated/api.json`) is one lazy chunk of
+      // about 560 kB (90 kB compressed), fetched only by pages that render it.
+      chunkSizeWarningLimit: 600,
+    },
     // The material entries import their stylesheets from JS; an externalized
     // SSR module would hand those `.css` imports to Node. Bundling the
     // package for SSR lets Vite collect them as it does for the client.

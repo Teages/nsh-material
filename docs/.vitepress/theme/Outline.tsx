@@ -5,8 +5,10 @@
  *
  * The list is the page data's headers merged with the headings the page
  * renders: a catalog page puts its headings inside a component slot, which the
- * markdown header extraction does not see, so both sources are read, ordered
- * by the document and deduplicated by slug.
+ * markdown header extraction does not see, and its API reference renders its
+ * headings only once its document has loaded, after the content has mounted.
+ * So both sources are read, ordered by the document and deduplicated by slug,
+ * and a heading added to the page later is collected when it arrives.
  */
 import type { DefaultTheme, Header } from 'vitepress'
 import { inBrowser, onContentUpdated, useData, useRoute } from 'vitepress'
@@ -118,11 +120,31 @@ export default defineComponent({
     }
 
     if (inBrowser) {
+      let observer: MutationObserver | undefined
       onMounted(() => {
         refresh()
         window.addEventListener('scroll', update, { passive: true })
+        // A section that renders late (the API reference) adds headings; the
+        // outline is outside `#main`, so its own rendering never re-triggers this.
+        const main = document.getElementById('main')
+        if (main && typeof MutationObserver !== 'undefined') {
+          observer = new MutationObserver((records) => {
+            if (records.some(record => [
+              ...record.addedNodes,
+              ...record.removedNodes,
+            ].some(
+              node => node instanceof Element && (node.matches('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]') || node.querySelector('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]')),
+            ))) {
+              refresh()
+            }
+          })
+          observer.observe(main, { childList: true, subtree: true })
+        }
       })
-      onBeforeUnmount(() => window.removeEventListener('scroll', update))
+      onBeforeUnmount(() => {
+        window.removeEventListener('scroll', update)
+        observer?.disconnect()
+      })
       onContentUpdated(refresh)
       watch(() => route.path, () => {
         active.value = ''
