@@ -80,7 +80,11 @@ test('a family tree built from them follows role and typescale-column overrides'
       sys: {
         color: { onSurface: '#123456' },
         typescale: {
-          bodyLarge: { size: 20, weight: 700 },
+          bodyLarge: {
+            size: 20,
+            weight: 700,
+            fontVariationSettings: '\'GRAD\' 100, \'opsz\' 20',
+          },
         },
       },
     }),
@@ -96,6 +100,8 @@ test('a family tree built from them follows role and typescale-column overrides'
   // its source cannot disagree under an override.
   expect(tree.inputText.type().fontSize).toBe(20)
   expect(tree.inputText.type().fontWeight).toBe(700)
+  // The sys row's fontVariationSettings reaches the derived type aggregate.
+  expect(tree.inputText.type().fontVariationSettings).toBe('\'GRAD\' 100, \'opsz\' 20')
   // A column the override does not name keeps inheriting the design data.
   expect(tree.inputText.tracking()).toBe(0.5)
   expect(tree.inputText.type().lineHeight).toBe(24)

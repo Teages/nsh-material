@@ -72,6 +72,7 @@ export interface TypeColumnNodes {
   size: TokenNode<number>
   tracking: TokenNode<number>
   weight: TokenNode<NonNullable<TextStyle['fontWeight']>>
+  fontVariationSettings?: TokenNode<string | null>
 }
 
 /**
@@ -81,7 +82,7 @@ export interface TypeColumnNodes {
  */
 export function textStyleFromColumns(base: TextStyle, columns: TypeColumnNodes): TextStyle {
   const font = columns.font()
-  return {
+  const style: TextStyle = {
     ...base,
     ...(font === null
       ? {}
@@ -91,6 +92,14 @@ export function textStyleFromColumns(base: TextStyle, columns: TypeColumnNodes):
     fontWeight: columns.weight(),
     letterSpacing: columns.tracking(),
   }
+  if (columns.fontVariationSettings !== undefined) {
+    const variation = columns.fontVariationSettings()
+    if (variation === null)
+      delete style.fontVariationSettings
+    else if (variation !== undefined)
+      style.fontVariationSettings = variation
+  }
+  return style
 }
 
 /**

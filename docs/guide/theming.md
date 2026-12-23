@@ -286,3 +286,42 @@ function Heading() {
 ```
 
 The baseline static readers in `foundation/theme/static` — `typeStyle`, `elevationStyle`, `cornerRadius`, `spacing`, `spring`, `springConfig`, `bezier`, `duration`, `STATE_LAYER_OPACITY`, `DISABLED_OPACITY`, and `SPACING_TOKENS` — answer the shipped baseline data for code outside a theme scope (module-level data, docs, tests). They do not follow a provided theme; use the `*From(md, …)` readers and `md.*` nodes inside components.
+
+### Variable font axes
+
+Each `md.sys.typescale.<role>` row and `md.sys.typescale.emphasized.<role>` row carries `fontVariationSettings` (`string | null`, `null` by default). `typeStyleFrom` forwards it to the returned `TextStyle` when non-null, and `textStyleFromColumns` inherits the base style's value unless a component row overrides or clears that channel with `null`. Set the CSS-style axis string on the system layer with `extendSys`:
+
+```tsx
+import { Text } from 'nsh'
+import {
+  extendSys,
+  lightSys,
+  materialRef,
+  MaterialThemeProvider,
+  typeStyleFrom,
+  useMaterialTheme,
+} from 'nsh-material'
+
+const system = extendSys(lightSys, {
+  typescale: {
+    bodyLarge: { fontVariationSettings: '\'GRAD\' 0, \'opsz\' 16, \'ROND\' 100' },
+    emphasized: {
+      bodyLarge: { fontVariationSettings: '\'GRAD\' 200, \'opsz\' 24, \'ROND\' 100' },
+    },
+  },
+})
+
+function App() {
+  return (
+    <MaterialThemeProvider reference={materialRef} system={system}>
+      <Paragraph />
+    </MaterialThemeProvider>
+  )
+}
+
+function Paragraph() {
+  const md = useMaterialTheme()
+
+  return <Text style={typeStyleFrom(md, 'bodyLarge')}>Body text</Text>
+}
+```

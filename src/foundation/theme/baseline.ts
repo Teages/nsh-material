@@ -108,6 +108,7 @@ function typescaleSet(set: 'baseline' | 'emphasized'): TypescaleSet {
       lineHeight: row.lineHeight,
       tracking: row.tracking,
       weight: row.weight,
+      fontVariationSettings: null,
     }
   }
   return out

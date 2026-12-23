@@ -33,6 +33,7 @@ export function typescaleToTextStyle(row: {
   lineHeight: number
   tracking: number
   weight: number
+  fontVariationSettings?: string | null
 }): TextStyle {
   const style: TextStyle = {
     fontSize: row.size,
@@ -42,6 +43,8 @@ export function typescaleToTextStyle(row: {
   }
   if (row.font !== null)
     style.fontFamily = row.font
+  if (row.fontVariationSettings != null)
+    style.fontVariationSettings = row.fontVariationSettings
   return style
 }
 

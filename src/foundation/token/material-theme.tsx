@@ -63,7 +63,7 @@ import { tokenNodeAt } from './token-node'
 export type { TokenMeta, TokenNode } from './token-node'
 export { TOKEN_META, tokenPath } from './token-node'
 
-/** One `md.sys.typescale.<role>` row: the hub's five typescale columns. */
+/** One `md.sys.typescale.<role>` row: the hub's five typescale columns plus the optional variation-settings channel. */
 export interface TypescaleRow {
   /**
    * The family resolved through this row's ref slot (`md.ref.typeface.
@@ -75,6 +75,11 @@ export interface TypescaleRow {
   readonly lineHeight: number
   readonly tracking: number
   readonly weight: number
+  /**
+   * CSS-style variable-font axis settings (e.g. `"'GRAD' 0, 'opsz' 24, 'ROND' 100"`),
+   * forwarded to `TextStyle['fontVariationSettings']` when non-null; `null` = omitted.
+   */
+  readonly fontVariationSettings: string | null
 }
 
 /**
@@ -120,8 +125,9 @@ export interface SysTokens {
   readonly color: Readonly<Record<RoleName, string>>
   /**
    * `md.sys.typescale.*` — the hub's typescale rows with its five COLUMN
-   * names (`font`, `size`, `lineHeight`, `tracking`, `weight`); the
-   * emphasized set is the hub's `md.sys.typescale.emphasized.<role>` branch.
+   * names (`font`, `size`, `lineHeight`, `tracking`, `weight`) plus the
+   * optional `fontVariationSettings` channel; the emphasized set is the hub's
+   * `md.sys.typescale.emphasized.<role>` branch.
    * `typeStyleFrom(md, role)` is the nsh-native TextStyle aggregate.
    */
   readonly typescale: Readonly<Record<TypeRole, TypescaleRow>> & {

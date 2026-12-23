@@ -689,6 +689,7 @@ describe('MaterialTheme sys foundations', () => {
       lineHeight: 20,
       tracking: 0.1,
       weight: 500,
+      fontVariationSettings: null,
     })
     expect(tokenPath(md.sys.typescale.bodyLarge.size)).toBe('sys.typescale.bodyLarge.size')
   })
@@ -809,6 +810,36 @@ describe('MaterialTheme sys foundations', () => {
     expect(typeStyleFrom(scoped, 'bodyLarge').fontWeight).toBe(400)
     expect(scoped.sys.typescale.bodyLarge.size()).toBe(17)
     expect(scoped.sys.typescale.bodyLarge.weight()).toBe(400)
+  })
+
+  test('fontVariationSettings is a typescale channel, null by default, overridable per set', () => {
+    const md = themeOf(BASE)
+    expect(md.sys.typescale.bodyLarge.fontVariationSettings()).toBeNull()
+    expect(md.sys.typescale.emphasized.bodyLarge.fontVariationSettings()).toBeNull()
+    expect(md.sys.typescale.bodyLarge().fontVariationSettings).toBeNull()
+    expect(typeStyleFrom(md, 'bodyLarge').fontVariationSettings).toBe(undefined)
+
+    const scoped = themeOf(themeSource({
+      sys: {
+        typescale: {
+          bodyLarge: { fontVariationSettings: '\'GRAD\' 0, \'opsz\' 16, \'ROND\' 100' },
+          emphasized: {
+            bodyLarge: { fontVariationSettings: '\'GRAD\' 200, \'opsz\' 24, \'ROND\' 100' },
+          },
+        },
+      },
+    }))
+    expect(scoped.sys.typescale.bodyLarge.fontVariationSettings()).toBe(
+      '\'GRAD\' 0, \'opsz\' 16, \'ROND\' 100',
+    )
+    expect(typeStyleFrom(scoped, 'bodyLarge').fontVariationSettings).toBe(
+      '\'GRAD\' 0, \'opsz\' 16, \'ROND\' 100',
+    )
+    expect(typeStyleFrom(scoped, 'bodyLarge', 'emphasized').fontVariationSettings).toBe(
+      '\'GRAD\' 200, \'opsz\' 24, \'ROND\' 100',
+    )
+    // A row whose override omits the channel still resolves to null.
+    expect(typeStyleFrom(scoped, 'titleLarge').fontVariationSettings).toBe(undefined)
   })
 
   test('the emphasized typescale set is a real, overridable token branch', () => {
