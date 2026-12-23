@@ -9,6 +9,7 @@
 
 import type { JSX, ViewRef } from 'nsh'
 
+import type { StageSize } from '../kit'
 import type { DemoIconName } from '../kit/icons'
 import { signal, View } from 'nsh'
 import {
@@ -45,6 +46,40 @@ const ITEMS = [
   'long',
 ] as const
 const SELECTIONS = ['none', 'first', 'second'] as const
+
+/** The stage size a menu state needs: room for the trigger, its panel and the bottom shadow. */
+function stageFor(props: {
+  component: (typeof COMPONENTS)[number]
+  align: (typeof ALIGNS)[number]
+  gap: number
+  items: (typeof ITEMS)[number]
+  scrollable: boolean
+  maxHeight: number
+}): StageSize {
+  if (props.component === 'multi')
+    return { padBottom: 296 }
+  if (props.component === 'exposed' || props.component === 'autocomplete')
+    return { padBottom: 264 }
+  const panel = props.items === 'short' || props.items === 'cascade'
+    ? 160
+    : props.items === 'media'
+      ? 172
+      : props.items === 'grouped'
+        ? 344
+        : props.items === 'groups'
+          ? 416
+          : props.items === 'long'
+            ? props.scrollable
+              ? props.maxHeight
+              : 416
+            : 160
+  if (props.align === 'top') {
+    return {
+      height: Math.min(600, Math.max(420, (panel + props.gap + 20) * 2 + 64)),
+    }
+  }
+  return { padBottom: props.gap + panel }
+}
 
 /** The field components' option lists. */
 const FRUIT = [
@@ -394,4 +429,4 @@ export const playground = definePlayground(entry, {
       </>
     )
   },
-})
+}, { stage: stageFor })
