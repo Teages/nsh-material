@@ -1,36 +1,47 @@
-A plain tooltip is a short single-line label pill on the element it describes. A
-rich tooltip is the larger card: an optional headline, its body text, at most two
-text actions and an inline link. Both share the same reveal rules — a long press,
-a hover or a keyboard focus, plus a quick tap for a persistent rich tooltip — and
-both can instead be driven by the caller with `trigger="controlled"` and `open`.
-The knob view defaults to `trigger="controlled"`: the neutral wrapper keeps its
-inner anchor as the keyboard stop, so Tab reaches it with a visible ring and
-Enter or Space opens the tooltip. A gesture (`longpress`) tooltip on a `neutral`
-wrapper is pointer/touch-only by design — use the `anchor` wrapper or
-`controlled` when keyboard activation is needed.
+`Tooltip` is the short single-line label pill for an element. `RichTooltip` is the larger card with an optional headline, body text, at most two text actions and an inline link.
 
-Only one tooltip shows at a time: another taking the slot asks the first one to
-hide through `onDismiss`. A rich tooltip with an action or a link is persistent
-until it is dismissed; without one it auto-hides after 1500ms by default, and a hover reveal
-ends when the pointer leaves instead. A plain tooltip is transient the same
-way unless `persistent` is set: then, once a hover, a focus, a long press or
-the controlled `open` reveals it, it stays up until something dismisses it —
-Escape, a press outside its anchor, a press on the anchor itself, another
-tooltip taking the slot, or the `open` flag. On desktop a hover reveals after a short delay
-(`delay`: 400ms on `Tooltip`, 0ms on `RichTooltip`), skipped when the pointer moves on from
-another tooltip that just closed. A caret-less pill is an overlay: no container clips it, stays inside the window, and
-wraps an over-long plain label (at 320dp at most) instead of running past the viewport.
-Keyboard
-focus stays on the control the tooltip describes.
+## Usage
 
-The caret that points at the anchor is opt-in — androidx's mechanic rather than a
-published token row — and takes a placement: above, below, start or end. The
-wrapper's mode matters for assistive technology: `"anchor"` makes the wrapper
-one element that offers the tooltip as a labeled action, while `"neutral"` keeps
-it out of the tree and the Tab order so a control inside keeps its own role and
-focus. While a pill is mounted, its view is named by the trigger's
-`accessibilityDescribedBy`, so screen readers read the tooltip after the
-trigger's name: in `"anchor"` mode the wrapper carries it, and in `"neutral"`
-mode the control inside describes itself through a shared scope (`Button`,
-`IconButton` and `Fab` read it). An empty tooltip, or one whose text matches the
-trigger's accessible name after trimming, is skipped to avoid redundant speech.
+```tsx
+import { signal } from 'nsh'
+import { Button, RichTooltip, Tooltip } from 'nsh-material'
+
+function ArchiveActions() {
+  const open = signal(false)
+  return (
+    <>
+      <Tooltip
+        label="Archive photo"
+        trigger="controlled"
+        open={open()}
+        onDismiss={() => open.set(false)}
+      >
+        <Button label="Archive" onPress={() => open.set(!open())} />
+      </Tooltip>
+      <RichTooltip
+        headline="Photo archived"
+        text="Moved to your archive."
+        action={{ label: 'Undo', onPress: undo }}
+        anchorLabel="Archive status"
+      >
+        <Button label="View details" />
+      </RichTooltip>
+    </>
+  )
+}
+```
+
+## Behavior
+
+- **Reveal**: both tooltips share long press, hover and keyboard focus reveals, plus a quick tap for a persistent rich tooltip. Drive either from the caller with `trigger="controlled"` and `open`. `RichTooltip` also supports `trigger="hover"` for pointer-only reveals, and `Tooltip` accepts a caller `reveal` flag.
+- **Wrapper modes**: `wrapper="anchor"` (the default) makes the wrapper one accessibility element that offers the tooltip as a labeled action. `wrapper="neutral"` keeps the wrapper out of the accessibility tree and Tab order so a control inside keeps its own role and focus. A `trigger="longpress"` tooltip on a neutral wrapper is pointer/touch-only by design — use the `anchor` wrapper or `controlled` when keyboard activation is needed.
+- **Timing**: `Tooltip`'s hover reveal waits `delay` (default 400ms); `RichTooltip` reveals at once by default (`delay` 0ms). The delay is skipped when the pointer moves on from another tooltip that just closed.
+- **Only one at a time**: another tooltip taking the slot asks the first to hide through `onDismiss`.
+- **Persistence**: a rich tooltip with an action or link stays until dismissed. Without one it auto-hides after 1500ms by default (`autoHideMs`), and a hover reveal ends when the pointer leaves instead. A plain tooltip is transient the same way unless `persistent` is set: once revealed by hover, focus, long press or the controlled `open`, it stays up until Escape, a press outside or on the anchor, another tooltip taking the slot, or the `open` flag dismisses it.
+- **Caret and placement**: `caret` is opt-in and takes `above`, `below`, `start` or `end`. A caret pill keeps its anchor-relative frame; a caret-less pill is an overlay, so no container clips it, it stays inside the window, and an over-long plain label wraps (at 320dp at most) instead of running past the viewport.
+
+## Accessibility
+
+- While a pill is mounted, the trigger is named by `accessibilityDescribedBy` so screen readers read the tooltip after the trigger's name. In `anchor` mode the wrapper carries it; in `neutral` mode the control inside describes itself through a shared scope that `Button`, `IconButton` and `Fab` read.
+- An empty tooltip, or one whose text matches the trigger's accessible name after trimming, is skipped to avoid redundant speech. Use `anchorLabel` on a `RichTooltip` whose anchor has no readable text (an icon-only tile); for a `content` body with no headline or text, pass `RichTooltip`'s `accessibilityLabel`.
+- Keyboard focus stays on the control the tooltip describes.

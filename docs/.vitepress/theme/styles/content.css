@@ -128,6 +128,10 @@
   .nsh-doc .header-anchor {
     transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1);
   }
+
+  .nsh-doc .api-token summary::before {
+    transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+  }
 }
 
 /**
@@ -226,6 +230,8 @@
   color: var(--mtrl-sys-color-on-surface);
   font-family: var(--nsh-mono);
   font-size: 0.875em;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 /* The block sits on the surface container the way md3.io's does: the wrapper
@@ -557,6 +563,7 @@ html[data-theme-mode='dark'] .nsh-doc .shiki span {
   font-size: var(--mtrl-sys-typescale-title-medium-font-size);
   line-height: var(--mtrl-sys-typescale-title-medium-line-height);
   letter-spacing: var(--mtrl-sys-typescale-title-medium-letter-spacing);
+  font-weight: 400;
 }
 
 .nsh-doc .catalog-spec {
@@ -568,15 +575,23 @@ html[data-theme-mode='dark'] .nsh-doc .shiki span {
   margin-inline: var(--nsh-space-1);
 }
 
-/* Each example is its own section of the page, ruled off from the one above. */
+/* The page's own sections follow the prose as h2s: `Playground` (the knob
+   view's frame) and `Examples` (each example: its h3, its description, its
+   frame). */
+.nsh-doc .catalog-section > .nsh-playground {
+  margin-block-start: var(--nsh-space-3);
+}
+
 .nsh-doc .catalog-example {
-  margin-block-start: var(--nsh-space-6);
-  padding-block-start: var(--nsh-space-4);
-  border-block-start: 1px solid var(--mtrl-sys-color-outline-variant);
+  margin-block-start: var(--nsh-space-5);
 }
 
 .nsh-doc .catalog-example h3 {
   margin-block: 0 var(--nsh-space-2);
+}
+
+.nsh-doc .catalog-example > p {
+  margin-block-end: 0;
 }
 
 .nsh-doc .catalog-index section {
@@ -651,4 +666,322 @@ html[data-theme-mode='dark'] .nsh-doc .shiki span {
      A frame shows this background once its document declares a colour scheme,
      which docs/.vitepress/player.html does from the `scheme` it was opened in. */
   background-color: var(--mtrl-sys-color-surface);
+}
+
+/* The frame takes the height the playground reports; under it (never in a
+   bare preview) a compact bar links the standalone playground, with its view
+   menu, and the playground's source. */
+.nsh-doc .nsh-playground__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nsh-space-2) var(--nsh-space-4);
+  min-block-size: 36px;
+  padding-inline: var(--nsh-space-3);
+  border-block-start: 1px solid var(--mtrl-sys-color-outline-variant);
+  background-color: var(--mtrl-sys-color-surface-container);
+}
+
+.nsh-doc .nsh-playground__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nsh-space-2);
+  min-block-size: 32px;
+  border-radius: var(--mtrl-sys-shape-corner-small);
+  color: var(--mtrl-sys-color-on-surface-variant);
+  text-decoration: none;
+}
+
+.nsh-doc .nsh-playground__link:hover {
+  color: var(--mtrl-sys-color-on-surface);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.nsh-doc .nsh-playground__link:focus-visible {
+  outline: 2px solid var(--mtrl-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.nsh-doc .nsh-playground__icon {
+  display: inline-flex;
+}
+
+.nsh-doc .nsh-playground__icon svg {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/**
+ * API reference (`ApiReference`): the import bar with its copy button, a
+ * signature block per helper or constant, a props (or members) table per
+ * component (or supporting type) with required props pillowed, and one
+ * collapsible token tree per set listing the override paths in two columns.
+ */
+
+.nsh-doc .api-import {
+  position: relative;
+  margin-block: var(--nsh-space-4);
+  padding: var(--nsh-space-3);
+  padding-inline-end: calc(var(--nsh-space-6) + 64px);
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+  background-color: var(--mtrl-sys-color-surface-container);
+  overflow: hidden;
+}
+
+.nsh-doc .api-import__code {
+  display: block;
+  color: var(--mtrl-sys-color-on-surface);
+  font-family: var(--nsh-mono);
+  font-size: var(--mtrl-sys-typescale-body-small-font-size);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nsh-doc .api-import__line {
+  display: block;
+}
+
+.nsh-doc .api-import__line + .api-import__line {
+  margin-block-start: var(--nsh-space-2);
+}
+
+.nsh-doc .api-import__copy {
+  position: absolute;
+  inset-block-start: var(--nsh-space-2);
+  inset-inline-end: var(--nsh-space-2);
+  block-size: 28px;
+  padding-inline: var(--nsh-space-3);
+  border: 0;
+  border-radius: var(--mtrl-sys-shape-corner-full);
+  background-color: transparent;
+  color: var(--mtrl-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.nsh-doc .api-import__copy:hover {
+  background-color: var(--mtrl-sys-color-surface-container-highest);
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.nsh-doc .api-import__copy[data-copied] {
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
+}
+
+.nsh-doc .api-import__copy:focus-visible {
+  outline: 2px solid var(--mtrl-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.nsh-doc .api-signature {
+  margin: 0 0 var(--nsh-space-3);
+  padding: var(--nsh-space-3) var(--nsh-space-4);
+  border-radius: var(--mtrl-sys-shape-corner-small);
+  background-color: var(--mtrl-sys-color-surface-container);
+  overflow-x: auto;
+  color: var(--mtrl-sys-color-on-surface);
+  font-family: var(--nsh-mono);
+  font-size: var(--mtrl-sys-typescale-body-small-font-size);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nsh-doc .api-member__inherited {
+  font-size: var(--mtrl-sys-typescale-body-medium-font-size);
+}
+
+/* The wrapper paints the border and scrolls; the table inside stays a table. */
+.nsh-doc .api-table-wrap {
+  margin-block: var(--nsh-space-3) var(--nsh-space-5);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+  background-color: var(--mtrl-sys-color-surface-container-low);
+  overflow-x: auto;
+}
+
+.nsh-doc .api-table {
+  display: table;
+  inline-size: 100%;
+  margin: 0;
+  border-radius: 0;
+  background-color: transparent;
+  overflow: visible;
+  font-size: var(--mtrl-sys-typescale-body-small-font-size);
+  line-height: 1.5;
+}
+
+.nsh-doc .api-table th {
+  padding-block: var(--nsh-space-3);
+  white-space: nowrap;
+  font-family: var(--mtrl-sys-typescale-label-medium-font);
+  font-size: var(--mtrl-sys-typescale-label-medium-font-size);
+  letter-spacing: var(--mtrl-sys-typescale-label-medium-letter-spacing);
+  font-weight: var(--mtrl-sys-typescale-label-medium-font-weight);
+}
+
+.nsh-doc .api-table td {
+  padding-block: var(--nsh-space-2) var(--nsh-space-3);
+}
+
+.nsh-doc .api-table tbody tr:hover td {
+  background-color: color-mix(
+    in srgb,
+    var(--mtrl-sys-color-on-surface) calc(var(--mtrl-sys-state-hover-state-layer-opacity) * 100%),
+    transparent
+  );
+}
+
+/* Names, types and defaults read as plain code, not as the prose's inline
+   pills; the code spans inside a description keep them. */
+.nsh-doc .api-table__name code,
+.nsh-doc .api-table__type code,
+.nsh-doc .api-table__default code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mtrl-sys-color-on-surface);
+  font-family: var(--nsh-mono);
+  font-size: 1em;
+  /* An identifier stays whole while its column can hold it; a longer one breaks. */
+  overflow-wrap: break-word;
+}
+
+.nsh-doc .api-table__name {
+  min-inline-size: 9rem;
+  font-weight: 500;
+}
+
+.nsh-doc .api-table__type {
+  min-inline-size: 10rem;
+}
+
+.nsh-doc .api-table__default {
+  min-inline-size: 5rem;
+}
+
+.nsh-doc .api-required {
+  display: inline-block;
+  margin-inline-start: var(--nsh-space-2);
+  padding-inline: var(--nsh-space-2);
+  border-radius: var(--mtrl-sys-shape-corner-full);
+  background-color: var(--mtrl-sys-color-secondary-container);
+  color: var(--mtrl-sys-color-on-secondary-container);
+  line-height: 18px;
+  vertical-align: middle;
+}
+
+.nsh-doc .api-table__default code,
+.nsh-doc .api-table__description {
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.nsh-doc .api-table__none {
+  color: var(--mtrl-sys-color-outline);
+}
+
+.nsh-doc .api-tokens__note,
+.nsh-doc .api-token__doc {
+  font-size: var(--mtrl-sys-typescale-body-medium-font-size);
+}
+
+.nsh-doc .api-token {
+  margin-block-start: var(--nsh-space-3);
+  border: 1px solid var(--mtrl-sys-color-outline-variant);
+  border-radius: var(--mtrl-sys-shape-corner-medium);
+  background-color: var(--mtrl-sys-color-surface-container-low);
+}
+
+.nsh-doc .api-token summary {
+  display: flex;
+  align-items: center;
+  gap: var(--nsh-space-2);
+  padding: var(--nsh-space-2) var(--nsh-space-4);
+  border-radius: inherit;
+  color: var(--mtrl-sys-color-on-surface-variant);
+  cursor: pointer;
+  list-style: none;
+}
+
+.nsh-doc .api-token summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A caret that turns to point at the open list. */
+.nsh-doc .api-token summary::before {
+  content: '';
+  flex: none;
+  inline-size: 0;
+  block-size: 0;
+  border-style: solid;
+  border-width: 5px 0 5px 6px;
+  border-color: transparent transparent transparent currentColor;
+}
+
+.nsh-doc .api-token[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.nsh-doc .api-token summary code {
+  color: var(--mtrl-sys-color-on-surface);
+}
+
+.nsh-doc .api-token summary:hover {
+  background-color: color-mix(
+    in srgb,
+    var(--mtrl-sys-color-on-surface) calc(var(--mtrl-sys-state-hover-state-layer-opacity) * 100%),
+    transparent
+  );
+}
+
+.nsh-doc .api-token summary:focus-visible {
+  outline: 2px solid var(--mtrl-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.nsh-doc .api-token__count {
+  margin-inline-start: auto;
+  color: var(--mtrl-sys-color-on-surface-variant);
+}
+
+.nsh-doc .api-token__doc {
+  margin: 0;
+  padding-inline: var(--nsh-space-4);
+}
+
+.nsh-doc .api-token__keys {
+  margin: 0;
+  padding: var(--nsh-space-2) var(--nsh-space-4) var(--nsh-space-3);
+  list-style: none;
+  color: var(--mtrl-sys-color-on-surface-variant);
+  font-family: var(--nsh-mono);
+  font-size: var(--mtrl-sys-typescale-body-small-font-size);
+  line-height: 1.7;
+}
+
+.nsh-doc .api-token__keys code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 1em;
+}
+
+/* A branch's children hang under it on a guide line. */
+.nsh-doc .api-token__keys .api-token__keys {
+  margin-block: 2px;
+  margin-inline-start: 0.55em;
+  padding-inline-start: 1.1em;
+  border-inline-start: 1px solid var(--mtrl-sys-color-outline-variant);
+}
+
+.nsh-doc .api-token__key {
+  overflow-wrap: break-word;
+}
+
+.nsh-doc .api-token__key:not(.api-token__key--branch) {
+  color: var(--mtrl-sys-color-on-surface-variant);
 }

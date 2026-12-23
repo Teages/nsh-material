@@ -2,7 +2,7 @@
 
 Material Design 3 **Expressive** component library and reactive token system for [nsh](https://github.com/longbridge/nsh) TSX apps.
 
-[Live Docs & Playgrounds](https://nsh-material.teages.dev) · [MIT License](./LICENSE)
+[Live Docs & Playgrounds](https://nsh-material.teages.dev) · [Developer Guide](https://nsh-material.teages.dev/guide/) · [MIT License](./LICENSE)
 
 - **Pure TSX `nshm`** — no build step, zero runtime dependencies, no bundled fonts or assets, and no `capabilities` required.
 - **Tree-shakeable** — side-effect-free modules, so apps bundle only the components and tokens they import.
@@ -21,7 +21,7 @@ nsh add github:Teages/nsh-material@^0.1     # version range
 Import everything from the single public specifier:
 
 ```tsx
-import { Button, Card, Icon, SPRING_FAST_SPATIAL } from 'nsh-material'
+import { Button, Card, Dialog, SPRING_FAST_SPATIAL } from 'nsh-material'
 ```
 
 ## Quick start
@@ -125,7 +125,7 @@ const app = defineMaterialTheme({
 //   components={{ button: { filled: { container: { color: '#B00020' } } } }} />
 ```
 
-See the [Styles](https://nsh-material.teages.dev/styles/) and [Foundations](https://nsh-material.teages.dev/foundations/) sections in the live docs for color roles, contrast layers, typography, shapes, elevation, motion springs, and spacing.
+See the [Getting Started & Theming guides](https://nsh-material.teages.dev/guide/) and the [Styles](https://nsh-material.teages.dev/styles/) and [Foundations](https://nsh-material.teages.dev/foundations/) sections in the live docs for color roles, contrast layers, typography, shapes, elevation, motion springs, and spacing.
 
 ## What's included
 
@@ -137,7 +137,7 @@ Explore every component interactively at **[nsh-material.teages.dev](https://nsh
 | **Selection & inputs** | `Checkbox`, `Radio`, `Switch`, `Slider`, `TextField`, `SearchBar`, `SearchView`, `DatePicker`, `DateRangePicker`, `TimePicker`, `TimeScroll`, `ScrollField`, `AutocompleteField`, `ExposedDropdown`, `MultiAutocompleteField` | [Components](https://nsh-material.teages.dev/components/) |
 | **Containment & overlays** | `Card`, `Carousel`, `Chip`, `List`, `Divider`, `Dialog`, `BottomSheet`, `SideSheet`, `Menu`, `FieldMenuBox`, `Tooltip`, `RichTooltip`, `Scrollbar`, `PullToRefresh` | [Components](https://nsh-material.teages.dev/components/) |
 | **Navigation & communication** | `TopAppBar`, `AppBarWithSearch`, `NavigationBar`, `FloatingNavigationBar`, `NavigationRail`, `NavigationDrawer`, `NavigationSuite`, `FloatingToolbar`, `DockedToolbar`, `ToolbarFab`, `Tabs`, `Badge`, `Snackbar`, `SnackbarHost`, `LoadingIndicator`, `WavyLinearProgress`, `CircularWavyProgress` | [Components](https://nsh-material.teages.dev/components/) |
-| **Styles** | Color roles, HCT dynamic schemes, baseline & emphasized typescale roles, morphable shapes, expressive springs, spacing tokens, procedural `Icon` (+ SVG/Iconify) | [Styles](https://nsh-material.teages.dev/styles/) |
+| **Styles** | Color roles, HCT dynamic schemes, baseline & emphasized typescale roles, morphable shapes, expressive springs, spacing tokens, `IconSlot` contract for `nsh-icon` or custom elements (no bundled icon set) | [Styles](https://nsh-material.teages.dev/styles/) |
 | **Foundations** | `ModalSurface`, `rovingFocus`, `FocusTrapSentinel`, `createRipple`, `useWindowSizeClass`, reduced-motion helpers, transitions | [Foundations](https://nsh-material.teages.dev/foundations/) |
 
 ## Development

@@ -12,15 +12,16 @@
 import type { DefaultTheme } from 'vitepress'
 import { MAppBar, MIconButton } from 'material/vue'
 import { useData, withBase } from 'vitepress'
-import { computed, defineComponent } from 'vue'
-import { GithubMark, MENU_ICON, MENU_OPEN_ICON, MOON_ICON, SUN_ICON } from './icons'
+import { computed, defineComponent, onMounted, ref } from 'vue'
+import { GithubMark, MENU_ICON, MENU_OPEN_ICON, MOON_ICON, SEARCH_ICON, SUN_ICON } from './icons'
+import { searchShortcut } from './site'
 
 export default defineComponent({
   name: 'NshAppBar',
   props: {
     menuOpen: { type: Boolean, default: false },
   },
-  emits: ['toggleMenu'],
+  emits: ['toggleMenu', 'search'],
   setup(props, { emit }) {
     const { theme, site, isDark } = useData<DefaultTheme.Config>()
     const title = computed(() => theme.value.siteTitle === false
@@ -32,6 +33,11 @@ export default defineComponent({
       ? theme.value.lightModeSwitchTitle ?? 'Switch to light theme'
       : theme.value.darkModeSwitchTitle ?? 'Switch to dark theme')
     const menuLabel = computed(() => theme.value.sidebarMenuLabel ?? 'Menu')
+    const searchTitle = ref('Search (Ctrl K)')
+    // Read after mount: the server has no platform to ask, and hydration must match its text.
+    onMounted(() => {
+      searchTitle.value = `Search (${searchShortcut()})`
+    })
 
     return () => (
       <MAppBar
@@ -59,6 +65,14 @@ export default defineComponent({
             : null,
           trailing: () => (
             <div class="nsh-appbar__actions">
+              <MIconButton
+                class="nsh-appbar__search"
+                variant="standard"
+                icon={SEARCH_ICON}
+                ariaLabel="Search documentation"
+                title={searchTitle.value}
+                onClick={() => emit('search')}
+              />
               <MIconButton
                 class="nsh-appbar__dark"
                 variant="standard"

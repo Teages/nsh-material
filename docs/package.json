@@ -3,9 +3,10 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "api:build": "node .vitepress/api-gen.mjs",
     "play:build": "node .vitepress/play.mjs",
-    "dev": "pnpm play:build && vitepress dev .",
-    "build": "pnpm play:build && DOCS_REQUIRE_PLAYGROUNDS=1 vitepress build .",
+    "dev": "pnpm play:build && pnpm api:build && vitepress dev .",
+    "build": "pnpm play:build && pnpm api:build && DOCS_REQUIRE_PLAYGROUNDS=1 vitepress build .",
     "preview": "vitepress preview .",
     "typecheck": "tsc -p .vitepress/tsconfig.json --noEmit"
   },
