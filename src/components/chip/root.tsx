@@ -19,7 +19,7 @@ import { View } from 'nsh'
 import { hitSlopForTarget } from '../../foundation/style'
 import { ChipContent } from './content'
 import { createChipPress } from './gesture'
-import { chipContainerFrame, chipEdgePadding, chipInkFace } from './layout'
+import { chipContainerFrame, chipEdgePadding, chipInkFace, MIN_TWO_ACTION_WIDTH } from './layout'
 
 export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
   const m = props.model
@@ -84,6 +84,9 @@ export function ChipRoot(props: { model: ChipModel, ripple: RippleApi }) {
             shadow: m.colors().elevation.boxShadow ?? undefined,
             paddingLeft: padding().left,
             paddingRight: padding().right,
+            minWidth: m.twoActions()
+              ? MIN_TWO_ACTION_WIDTH
+              : undefined,
             gap: m.elementGap(),
           }),
           ...m.shapeMotion(),

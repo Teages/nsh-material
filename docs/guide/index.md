@@ -6,7 +6,7 @@ description: Install nsh-material and build your first Material 3 Expressive scr
 
 ## Requirements
 
-- nsh CLI `^0.10` (`nsh.json` declares the module contract against `nsh: "^0.10"`).
+- nsh CLI `>=0.11.0` (`nsh.json` declares the module contract against `nsh: ">=0.11.0"`).
 - An nsh TSX app with a root entry mounted with `mount(...)`.
 
 `nsh-material` is a pure TSX `nshm` module: no build step, zero runtime dependencies, no bundled fonts or assets, and no `capabilities` required. Its modules are side-effect-free and tree-shakeable, so an app bundles only the components and tokens it imports.

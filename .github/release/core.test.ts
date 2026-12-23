@@ -528,10 +528,10 @@ test('the release notes are the PR body minus its scaffolding', () => {
 // Manifest
 // ---------------------------------------------------------------------------
 
-const MANIFEST = '{\n  "name": "nsh-material",\n  "version": "0.1.0",\n  "nsh": "^0.10"\n}\n'
+const MANIFEST = '{\n  "name": "nsh-material",\n  "version": "0.1.0",\n  "nsh": ">=0.11.0"\n}\n'
 
 test('bumpNshManifest changes only the version and keeps the file format', () => {
-  assert.equal(bumpNshManifest(MANIFEST, '0.2.0'), '{\n  "name": "nsh-material",\n  "version": "0.2.0",\n  "nsh": "^0.10"\n}\n')
+  assert.equal(bumpNshManifest(MANIFEST, '0.2.0'), '{\n  "name": "nsh-material",\n  "version": "0.2.0",\n  "nsh": ">=0.11.0"\n}\n')
 })
 
 test('bumpNshManifest returns the same text when the version already matches', () => {

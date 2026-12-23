@@ -1,7 +1,7 @@
 /**
  * The module contract in the root `nsh.json` (AGENTS.md: "Keep the module's
- * contract exact"): the name, the nsh minor it builds against, and the one
- * public entry.
+ * contract exact"): the name, the nsh version requirement it builds against,
+ * and the one public entry.
  */
 
 import assert from 'node:assert/strict'
@@ -30,13 +30,13 @@ test('a manifest that renames the module is reported', () => {
   assert.match(problems[0], /nsh-material/)
 })
 
-test('a manifest outside the nsh 0.10 range is reported', () => {
+test('a manifest outside the nsh 0.11 requirement is reported', () => {
   const problems = manifestProblems({
     ...manifest(),
-    nsh: '^0.9',
+    nsh: '^0.10',
   })
   assert.equal(problems.length, 1)
-  assert.match(problems[0], /\^0\.10/)
+  assert.match(problems[0], />=0\.11\.0/)
 })
 
 test('a manifest with another export is reported', () => {
@@ -63,7 +63,7 @@ test('a package.json that could publish or carry a runtime dependency is reporte
   })[0], /private/)
   assert.match(packageProblems({
     ...pkg(),
-    dependencies: { nsh: '^0.10' },
+    dependencies: { nsh: '>=0.11.0' },
   })[0], /dependencies/)
 })
 
@@ -95,6 +95,10 @@ test('an app manifest with an unknown key or no identity is reported', () => {
     build: 1,
   }
   assert.deepEqual(appManifestProblems(app), [])
+  assert.deepEqual(appManifestProblems({
+    ...app,
+    assets: ['fonts/'],
+  }), [])
   assert.match(appManifestProblems({ ...app, theme: 'dark' })[0], /theme/)
   assert.match(appManifestProblems({ name: 'x' }).join('\n'), /`id` is missing/)
 })

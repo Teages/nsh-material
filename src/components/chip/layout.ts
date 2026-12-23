@@ -22,6 +22,11 @@ export const PADDING_EDGE_WITH_AVATAR = 4
 export const PADDING_BETWEEN = 8
 /** The hub Input-chip row: "Target size for close icon: Min 48dp". */
 export const DELETE_TARGET = 48
+/**
+ * The two-action minimum chip width: the 48dp close target's reach must not
+ * interfere with the primary action (chips/guidelines.md: minimum width 88dp).
+ */
+export const MIN_TWO_ACTION_WIDTH = 88
 
 /** Which slots are present: the edge padding follows them (a selected check counts as leading). */
 export interface ChipEdgePadding {
@@ -68,6 +73,8 @@ export interface ChipContainerFrameInput {
   shadow: string | undefined
   paddingLeft: number
   paddingRight: number
+  /** The minimum container width; omitted = no minimum. */
+  minWidth?: number
   /** The space between the row's elements; the baseline `PADDING_BETWEEN` when omitted. */
   gap?: number
 }
@@ -77,6 +84,9 @@ export function chipContainerFrame(input: ChipContainerFrameInput): ViewStyle {
     height: input.height,
     paddingLeft: input.paddingLeft,
     paddingRight: input.paddingRight,
+    ...(input.minWidth !== undefined
+      ? { minWidth: input.minWidth }
+      : {}),
     borderRadius: input.radius,
     borderWidth: input.outlineColor
       ? input.outlineWidth
