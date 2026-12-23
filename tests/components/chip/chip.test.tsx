@@ -41,7 +41,7 @@ import {
   chipShape,
   chipShapeMotion,
 } from '../../../src/components/chip'
-import { chipContainerFrame, chipEdgePadding } from '../../../src/components/chip/layout'
+import { chipContainerFrame, chipEdgePadding, MIN_TWO_ACTION_WIDTH } from '../../../src/components/chip/layout'
 import {
   ASSIST_CHIP_TOKEN_NAME,
   ASSIST_CHIP_TOKENS,
@@ -480,6 +480,22 @@ test('element gap: a gap reaches the content row and the two-action trailing pad
     }).columnGap
   expect(rowGap()).toBe(8)
   expect(rowGap(4)).toBe(4)
+})
+
+test('two-action minimum width: 88dp is applied only when passed', () => {
+  const base = {
+    height: 32,
+    radius: 12,
+    outlineWidth: 1,
+    outlineColor: 'outline',
+    container: undefined,
+    shadow: undefined,
+    paddingLeft: 8,
+    paddingRight: 16,
+  }
+  expect(MIN_TWO_ACTION_WIDTH).toBe(88)
+  expect(chipContainerFrame(base).minWidth).toBeUndefined()
+  expect(chipContainerFrame({ ...base, minWidth: MIN_TWO_ACTION_WIDTH }).minWidth).toBe(88)
 })
 
 test('elevated chips draw no flat outline', () => {
