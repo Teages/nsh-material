@@ -3,6 +3,7 @@
  * declare its subject and mount.
  */
 
+export type { StageSize } from '../registry/model'
 export type { PlaygroundEvents } from './events'
 export type { Playground, PlaygroundSpec, Subject, SubjectContext } from './playground'
 export { definePlayground, mountPlayground } from './playground'

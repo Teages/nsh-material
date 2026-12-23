@@ -94,7 +94,7 @@ function SubjectInstance(props: {
 }
 
 /** The example's other knobs, held still while its own varies. */
-function heldStore(base: KnobStore, example: CatalogExample, value: KnobValue): KnobStore {
+export function heldStore(base: KnobStore, example: CatalogExample, value: KnobValue): KnobStore {
   const held: Record<string, KnobValue> = { ...example.set, [example.knob]: value }
   return {
     knobs: base.knobs,
@@ -252,13 +252,13 @@ export function Stage(props: {
   example: () => CatalogExample | undefined
   subject: AnySubject
   knobs: KnobStore
-  stage: Entry['stage']
+  stage: () => Entry['stage']
   stageKnobs: KnobStore
   log: EventLog
   /** A new key remounts the view; so does a change to a knob declared `remount`. */
   remount: () => number
-  /** Embedded without a declared height: the stage hugs its content. */
-  hug: boolean
+  /** Embedded: the stage hugs its content when no height is declared. */
+  auto: boolean
   /** The subject is sized in percent: it takes the room the stage gives it. */
   fill: boolean
   /** The example cell's flex basis, in place of the 160pt default. */
@@ -267,55 +267,56 @@ export function Stage(props: {
   onHeight: (height: number) => void
 }): JSX.Element[] {
   const md = useMaterialTheme()
-  const declared = props.stage?.height
-  const content = (
+  const declared = () => props.stage()?.height
+  const hug = () => props.auto && declared() === undefined
+  // An accessor, not a value: the stage follows the scheme and its surface knob as they change.
+  const surface = () => md.sys.color[stageSurface(props.stageKnobs.get('stageSurface'))]()
+  const renderContent = () => (
     <StageContent
       view={props.view}
       example={props.example}
       subject={props.subject}
       knobs={props.knobs}
-      stage={props.stage}
       stageKnobs={props.stageKnobs}
       log={props.log}
       remount={props.remount}
       fill={props.fill}
       cell={props.cell}
-      tall={props.fill && declared !== undefined}
+      tall={props.fill && declared() !== undefined}
       onHeight={props.onHeight}
     />
   )
-  // An accessor, not a value: the stage follows the scheme and its surface knob as they change.
-  const surface = () => md.sys.color[stageSurface(props.stageKnobs.get('stageSurface'))]()
   return [
-    <If when={declared !== undefined || !props.hug}>
+    <If when={declared() !== undefined || !hug()}>
       {() => (
         <Scroll
           testID="stage"
-          class={declared === undefined
+          class={declared() === undefined
             ? 'flex-1'
             : 'shrink-0'}
           contentClass="items-center"
           contentStyle={{ flexGrow: 1, justifyContent: 'center' }}
           style={{
-            height: declared,
+            height: declared(),
             backgroundColor: surface(),
           }}
         >
-          {content}
+          {renderContent()}
         </Scroll>
       )}
     </If>,
-    <If when={declared === undefined && props.hug}>
+    <If when={declared() === undefined && hug()}>
       {() => (
         <View
           testID="stage"
           class="shrink-0"
           style={{
-            minHeight: props.stage?.minHeight,
+            minHeight: props.stage()?.minHeight,
+            paddingBottom: props.stage()?.padBottom,
             backgroundColor: surface(),
           }}
         >
-          {content}
+          {renderContent()}
         </View>
       )}
     </If>,
@@ -328,7 +329,6 @@ function StageContent(props: {
   example: () => CatalogExample | undefined
   subject: AnySubject
   knobs: KnobStore
-  stage: Entry['stage']
   stageKnobs: KnobStore
   log: EventLog
   remount: () => number

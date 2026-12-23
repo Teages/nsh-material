@@ -12,9 +12,9 @@
  */
 
 import type { JSX, Signal } from 'nsh'
-import type { Entry } from '../registry/model'
+import type { CatalogExample, Entry, StageSize } from '../registry/model'
 import type { EventLog, PlaygroundEvents } from './events'
-import type { Knobs, KnobValues } from './spec'
+import type { Knob, Knobs, KnobValues } from './spec'
 import type { KnobStore } from './store'
 
 import { colorScheme, effect, host, mount, setColorScheme, signal, View } from 'nsh'
@@ -22,10 +22,10 @@ import { useMaterialTheme } from 'nsh-material'
 import { ControlArea } from './controls'
 import { RESERVED_PARAMS, STAGE_KNOBS } from './environment'
 import { createEventLog } from './events'
-import { knobAccepts } from './example'
+import { exampleValues, knobAccepts } from './example'
 import { PROPS_VIEW, readLaunch, stateQuery } from './launch'
-import { Stage } from './stage'
-import { createKnobStore } from './store'
+import { heldStore, Stage } from './stage'
+import { createKnobStore, subjectProps } from './store'
 import { ThemeRoot } from './theme'
 
 /** What the subject is given: its test id and the log. */
@@ -63,6 +63,12 @@ export interface PlaygroundSpec<K extends Knobs = Knobs> {
    * to the line instead of overflowing a narrow embed. Needs `fill`.
    */
   cell?: number
+  /**
+   * The stage's size for a knob combination, when it varies by state: a
+   * declared height centres the content, while `minHeight` and `padBottom`
+   * floor or pad a hugging stage. Absent, the entry's own `stage` applies.
+   */
+  stage?: (props: KnobValues<K>) => StageSize | undefined
 }
 
 /** A subject with its knob types erased: what the app renders, whichever playground declared it. */
@@ -78,6 +84,7 @@ export interface Playground {
     readonly subject: AnySubject
     readonly fill: boolean
     readonly cell: number | undefined
+    readonly stage?: (props: never) => StageSize | undefined
   }
 }
 
@@ -88,10 +95,11 @@ export interface Playground {
 export function definePlayground<const K extends Knobs>(
   entry: Entry,
   subject: Subject<K>,
-  options: { fill?: boolean, cell?: number } = {},
+  options: { fill?: boolean, cell?: number, stage?: (props: KnobValues<K>) => StageSize | undefined } = {},
 ): Playground {
   const fill = options.fill === true
   const cell = options.cell
+  const stage = options.stage
   const knobs = Object.keys(subject.knobs)
   const fail = (problem: string): never => {
     throw new Error(`playground ${entry.id}: ${problem}`)
@@ -135,13 +143,51 @@ export function definePlayground<const K extends Knobs>(
     }
   }
   return {
-    spec: { entry, subject, fill, cell },
+    spec: { entry, subject, fill, cell, stage },
   }
 }
 
 /** The parameters that reproduce the state shown. */
 function queryOf(view: string, knobs: KnobStore, stage: KnobStore): string {
   return stateQuery(view, colorScheme(), knobs.changed(), stage.changed())
+}
+
+/** The stage size a view declares: the combination's own, or the example's widest value. */
+function resolveStage(
+  spec: Playground['spec'],
+  example: CatalogExample | undefined,
+  knobs: KnobStore,
+): StageSize | undefined {
+  const stage = spec.stage
+  if (!stage)
+    return spec.entry.stage
+  if (!example)
+    return stage(subjectProps(knobs) as never) ?? spec.entry.stage
+  let maxHeight: number | undefined
+  let maxMinHeight: number | undefined
+  let maxPadBottom: number | undefined
+  const knob = knobs.knobs[example.knob] as Knob
+  for (const value of exampleValues(example, knob)) {
+    const size = stage(subjectProps(heldStore(knobs, example, value)) as never)
+    if (size?.height !== undefined)
+      maxHeight = Math.max(maxHeight ?? size.height, size.height)
+    if (size?.minHeight !== undefined)
+      maxMinHeight = Math.max(maxMinHeight ?? size.minHeight, size.minHeight)
+    if (size?.padBottom !== undefined)
+      maxPadBottom = Math.max(maxPadBottom ?? size.padBottom, size.padBottom)
+  }
+  if (maxHeight !== undefined) {
+    return {
+      height: Math.max(maxHeight, maxMinHeight ?? 0),
+    }
+  }
+  if (maxMinHeight !== undefined || maxPadBottom !== undefined) {
+    return {
+      minHeight: maxMinHeight,
+      padBottom: maxPadBottom,
+    }
+  }
+  return spec.entry.stage
 }
 
 function PlaygroundApp(props: { playground: Playground }): JSX.Element {
@@ -167,6 +213,8 @@ function PlaygroundApp(props: { playground: Playground }): JSX.Element {
   const remount = signal(0)
   const controlHeight = signal(0)
   const stageHeight = signal(0)
+  const example = () => entry.examples.find(candidate => candidate.id === view())
+  const stage = () => resolveStage(spec, example(), knobs)
 
   // A view change, a remount or a change to a remounting knob is a fresh
   // subject: its log starts over.
@@ -191,7 +239,14 @@ function PlaygroundApp(props: { playground: Playground }): JSX.Element {
   effect(() => {
     if (!launch.auto || !host.available())
       return
-    const height = controlHeight() + Math.max(stageHeight(), entry.stage?.height ?? 0, entry.stage?.minHeight ?? 0)
+    const current = stage()
+    const measured = stageHeight()
+    if (current?.height === undefined && measured === 0 && current?.minHeight === undefined)
+      return
+    const hugHeight = measured + (current?.height === undefined
+      ? (current?.padBottom ?? 0)
+      : 0)
+    const height = controlHeight() + Math.max(hugHeight, current?.height ?? 0, current?.minHeight ?? 0)
     if (height > 0)
       host.post('playground.height', { height })
   })
@@ -204,6 +259,8 @@ function PlaygroundApp(props: { playground: Playground }): JSX.Element {
           spec={spec}
           launch={launch}
           view={view}
+          example={example}
+          stage={stage}
           knobs={knobs}
           stageKnobs={stageKnobs}
           log={log}
@@ -221,6 +278,8 @@ function PlaygroundBody(props: {
   spec: Playground['spec']
   launch: ReturnType<typeof readLaunch>
   view: Signal<string>
+  example: () => CatalogExample | undefined
+  stage: () => StageSize | undefined
   knobs: KnobStore
   stageKnobs: KnobStore
   log: EventLog
@@ -229,7 +288,6 @@ function PlaygroundBody(props: {
   onStageHeight: (height: number) => void
 }): JSX.Element {
   const md = useMaterialTheme()
-  const example = () => props.entry.examples.find(candidate => candidate.id === props.view())
   return (
     <View
       class="flex-1 flex-col"
@@ -239,7 +297,7 @@ function PlaygroundBody(props: {
     >
       <ControlArea
         title={props.entry.title}
-        subtitle={example()?.title}
+        subtitle={props.example()?.title}
         examples={props.entry.examples}
         menu={props.launch.menu}
         bare={props.launch.bare}
@@ -253,14 +311,14 @@ function PlaygroundBody(props: {
       />
       <Stage
         view={() => props.view()}
-        example={example}
+        example={props.example}
         subject={props.spec.subject}
         knobs={props.knobs}
-        stage={props.entry.stage}
+        stage={props.stage}
         stageKnobs={props.stageKnobs}
         log={props.log}
         remount={() => props.remount()}
-        hug={props.launch.auto && props.entry.stage?.height === undefined}
+        auto={props.launch.auto}
         onHeight={props.onStageHeight}
         fill={props.spec.fill}
         cell={props.spec.cell}

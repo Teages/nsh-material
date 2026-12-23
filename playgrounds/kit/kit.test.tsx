@@ -496,6 +496,133 @@ test('an example\'s mixed-height subjects centre above captions that share one b
   expect(subjects[0].height).toBeLessThan(subjects[3].height)
 })
 
+test('menus: a bare Hero reports a compact stage and its menu fits inside it', async () => {
+  const app = await open('../menus/App.tsx', {
+    clock: {},
+    width: 700,
+    height: 1200,
+    host: {
+      params: { bare: '1', stageHeight: 'auto' },
+      handlers: POSTS,
+    },
+  })
+  await app.waitFor('id:subject')
+  const reported = heights(app).at(-1) ?? 0
+  expect(reported).toBeLessThan(300)
+  await app.press('id:subject')
+  await app.waitFor('id:subject-menu')
+  const menu = bounds(app, 'id:subject-menu')
+  expect(menu.y + menu.height).toBeLessThanOrEqual(reported)
+})
+
+test('menus: switching the items knob raises the stage so the open menu fits', async () => {
+  const app = await open('../menus/App.tsx', {
+    clock: {},
+    width: 700,
+    height: 1200,
+    host: {
+      params: { stageHeight: 'auto', view: 'props' },
+      handlers: POSTS,
+    },
+  })
+  await app.waitFor('id:subject')
+  const before = heights(app).at(-1) ?? 0
+  await app.press('id:expand')
+  await app.waitFor('id:panel')
+  await app.press('id:knob-items-groups')
+  await app.waitUntil(() => (app.layout('id:stage')?.height ?? 0) >= 500)
+  await app.press('id:expand')
+  await app.waitFor('id:panel', { state: 'gone' })
+  await app.waitUntil(() => (heights(app).at(-1) ?? 0) > before)
+  const reported = heights(app).at(-1) ?? 0
+  await app.press('id:subject')
+  await app.waitFor('id:subject-menu')
+  const menu = bounds(app, 'id:subject-menu')
+  expect(menu.y + menu.height).toBeLessThanOrEqual(reported)
+})
+
+test('menus: a wrapped component example keeps every bottom-hanging menu inside the reported height', async () => {
+  for (const width of [700, 856]) {
+    const app = await open('../menus/App.tsx', {
+      clock: {},
+      width,
+      height: 1200,
+      host: {
+        params: { stageHeight: 'auto', view: 'component' },
+        handlers: POSTS,
+      },
+    })
+    await app.waitFor('id:example-component')
+    const reported = heights(app).at(-1) ?? 0
+    await app.press('id:subject-multi')
+    await app.waitFor('id:subject-multi-menu')
+    const menu = bounds(app, 'id:subject-multi-menu')
+    expect(menu.y + menu.height).toBeLessThanOrEqual(reported)
+  }
+})
+
+test('menus: a long scrollable menu aligned top opens above its trigger', async () => {
+  const app = await open('../menus/App.tsx', {
+    clock: {},
+    width: 700,
+    height: 600,
+    host: {
+      params: {
+        bare: '1',
+        stageHeight: 'auto',
+        view: 'props',
+        items: 'long',
+        scrollable: 'true',
+        align: 'top',
+      },
+      handlers: POSTS,
+    },
+  })
+  await app.waitFor('id:subject')
+  expect(heights(app).at(-1)).toBe(600)
+  await app.press('id:subject')
+  await app.waitFor('id:subject-menu')
+  const trigger = bounds(app, 'id:subject')
+  const menu = bounds(app, 'id:subject-menu')
+  expect(menu.y + menu.height).toBeLessThanOrEqual(trigger.y)
+})
+
+test('menus: an example view resolves the stage for the values it shows', async () => {
+  const variant = await open('../menus/App.tsx', {
+    clock: {},
+    host: {
+      params: { bare: '1', stageHeight: 'auto', view: 'variant' },
+      handlers: POSTS,
+    },
+  })
+  await variant.waitFor('id:example-variant')
+  expect(heights(variant).at(-1) ?? 0).toBeLessThan(300)
+
+  const groups = await open('../menus/App.tsx', {
+    clock: {},
+    host: {
+      params: { bare: '1', stageHeight: 'auto', view: 'groups' },
+      handlers: POSTS,
+    },
+  })
+  await groups.waitFor('id:example-groups')
+  expect(heights(groups).at(-1) ?? 0).toBeGreaterThanOrEqual(500)
+
+  const align = await open('../menus/App.tsx', {
+    clock: {},
+    host: {
+      params: { bare: '1', stageHeight: 'auto', view: 'align' },
+      handlers: POSTS,
+    },
+  })
+  await align.waitFor('id:example-align')
+  await align.press('id:subject-top')
+  await align.waitFor('id:subject-top-menu')
+  const trigger = bounds(align, 'id:subject-top')
+  const menu = bounds(align, 'id:subject-top-menu')
+  expect(menu.y + menu.height).toBeLessThanOrEqual(trigger.y)
+})
+
 test('a cell floor puts every example value on a line of its own, filling that line', async () => {
   const app = await openPlayground('../button-groups/App.tsx', { view: 'size' }, { width: 700 })
   await app.waitFor('id:example-size')

@@ -36,6 +36,14 @@ export interface CatalogExample {
   set?: Readonly<Record<string, ExampleValue>>
 }
 
+/** The stage's size on an embedding page: a declared height, or a floor for a hugging stage. */
+export interface StageSize {
+  height?: number
+  minHeight?: number
+  /** Extra room below a hugging embedded stage's content (e.g. for bottom-anchored menus across wrapped rows). */
+  padBottom?: number
+}
+
 /** One page of the catalog. */
 export interface Entry {
   /** Globally unique, kebab-case (`buttons`, `motion-transitions`); the playground directory's name. */
@@ -65,7 +73,7 @@ export interface Entry {
    * scaffold, a dialog's scrim) declares `height`; `minHeight` only floors an
    * embedded stage that would otherwise hug a short subject.
    */
-  stage?: { height?: number, minHeight?: number }
+  stage?: StageSize
 }
 
 /** One index-page group (an m3 left-nav item). */
