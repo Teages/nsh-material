@@ -65,7 +65,7 @@ export function createSwitchModel(
   /** The rest scale for the CURRENT value (a smaller unselected handle shrinks about the center). */
   const handleRestScale = () =>
     scaleFor(tokens, props.icons, restHandleSize(tokens, props.icons, !!props.checked))
-  /** androidx presses with SnapSpec: the pressed diameter lands at once. */
+  /** The pressed diameter's scale over the constant handle box (28/24). */
   const pressedScale = () => scaleFor(tokens, props.icons, tokens.pressed.handle.height())
 
   // Mounted at its rest position, so nothing moves on mount.
@@ -74,23 +74,24 @@ export function createSwitchModel(
     : 0)
   // The single size owner (see HANDLE_BOX), mounted at its rest scale.
   const handleScale = createAnimatedValue(handleRestScale())
+  // Current androidx Switch.kt animates thumb size with FastSpatial on both press and release.
   effect(() => {
     const motion = switchMotion(md)
-    const target = props.checked
-      ? maxTravel()
-      : 0
+    const targetScale = pressed()
+      ? pressedScale()
+      : handleRestScale()
+    void springTo(handleScale, targetScale, motion.toggle)
+  })
+  effect(() => {
     if (dragging()) {
       // The pointer owns the offset while dragged.
       return
     }
-    if (pressed()) {
-      // androidx keeps the pressed geometry while the finger is down: a flip
-      // under the finger only re-snaps the slide.
-      x.set(target)
-      return
-    }
+    const motion = switchMotion(md)
+    const target = props.checked
+      ? maxTravel()
+      : 0
     void springTo(x, target, motion.toggle)
-    void springTo(handleScale, handleRestScale(), motion.toggle)
   })
 
   // Config 3 mounts BOTH glyph layers, config 2 only the check layer (observable
