@@ -33,7 +33,6 @@ export function createSwitchGesture(model: SwitchModel) {
         : 0
       m.dragging.set(true)
       m.pressed.set(true)
-      m.handleScale.set(m.pressedScale())
     },
     onPanResponderMove: (_, g) => {
       m.x.set(switchDragOffset(dragStartOffset, g.dx, m.maxTravel()))
@@ -73,11 +72,6 @@ export function createSwitchGesture(model: SwitchModel) {
       if (!props.disabled) {
         ripple.touchProps.onPressDown(e)
         m.pressed.set(true)
-        // androidx presses with SnapSpec: pressed size and offset land at once.
-        m.x.set(props.checked
-          ? m.maxTravel()
-          : 0)
-        m.handleScale.set(m.pressedScale())
       }
     },
     onPressUp: () => {
