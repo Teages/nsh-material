@@ -7,18 +7,18 @@
  * - .agents/skills/material-implementation/source/androidx-material3/FloatingActionButtonMenu.kt
  */
 
-import type { Bounds, JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { Bounds } from 'nsh'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { FabSize, FabVariant } from '../fab'
 
-/** An item icon slot: a name from ./icon (sized and colored here) or a caller element. */
-export type FabMenuItemIcon = IconSource | JSX.Element
+/** An item icon slot: an element rendered as it is, or a constructor the row mounts with its reactive size and colour. */
+export type FabMenuItemIcon = IconSlot
 
 /** One FAB menu entry. */
 export interface FabMenuItem {
   id: string
   label: string
-  /** Leading icon: a name (colored per the set and the disabled state) or an element. */
+  /** Leading icon: a constructor (coloured per the set and the disabled state) or an element. */
   icon?: FabMenuItemIcon
 }
 

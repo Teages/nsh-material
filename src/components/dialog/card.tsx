@@ -12,13 +12,13 @@ import type { DialogModel } from './model'
 
 import { View } from 'nsh'
 import { FocusTrapSentinel } from '../../foundation/focus-sentinel'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { Divider } from '../divider'
 import { DialogActions } from './actions'
 import { DialogContent } from './content'
 import { dialogFocusFirst, dialogFocusLast } from './focus'
 import { DialogHeadline } from './headline'
-import { renderIconSlot } from './icon-slot'
 
 /** The hub's dialog measurements that are not token rows. */
 const CARD_MIN_WIDTH = 280
@@ -79,11 +79,11 @@ export function DialogCard(props: { model: DialogModel }) {
               importantForAccessibility="no-hide-descendants"
               style={{ alignSelf: 'center' }}
             >
-              {renderIconSlot(
-                dialogProps.icon,
-                tokens.withIcon.icon.color(),
-                tokens.withIcon.icon.size(),
-              )}
+              <RenderIconSlot
+                slot={dialogProps.icon}
+                size={tokens.withIcon.icon.size()}
+                color={tokens.withIcon.icon.color()}
+              />
             </View>
           )
         : null}

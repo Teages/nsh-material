@@ -22,6 +22,7 @@ import {
   useMaterialTheme,
 } from 'nsh-material'
 import { choice, definePlayground, optionalToggle, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const ICONS = [
@@ -129,13 +130,13 @@ export const playground = definePlayground(entry, {
     }
     const icon = () => props.icon === 'none'
       ? undefined
-      : props.icon
+      : demoIcon(props.icon)
     const avatar = () => props.variant === 'input' && props.avatar === 'initials'
       ? <Initials text={props.label.slice(0, 1)} />
       : undefined
     const trailingIcon = () => props.trailingIcon === 'none'
       ? undefined
-      : props.trailingIcon
+      : demoIcon(props.trailingIcon)
     const shapes = () => LADDERS[props.shapes]
     const items = (): ChipGroupItem[] => Array.from({ length: GROUP_COUNT }, (_, index) => ({
       id: String(index),

@@ -11,10 +11,8 @@
  */
 
 import type { AnimatedValue, Bounds, JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { SearchBarAlignment, SearchBarProps, SearchBarWidthMode } from '../search-bar'
-
-import { isIconSource } from '../../foundation/icon'
 
 export type TopAppBarSize = 'small' | 'medium' | 'large'
 
@@ -25,8 +23,11 @@ export type TopAppBarSize = 'small' | 'medium' | 'large'
  */
 export type TopAppBarScrollBehavior = 'none' | 'pinned' | 'enterAlways' | 'exitUntilCollapsed'
 
-/** An icon slot: a name from ./icon (sized and colored by the slot) or a caller element. */
-export type TopAppBarIcon = IconSource | JSX.Element
+/**
+ * An icon slot: a constructor `(props: IconProps) => JSX.Element` the bar mounts in its own 48dp
+ * button with the chrome's size and colour, or a caller element placed as it is.
+ */
+export type TopAppBarIcon = IconSlot
 
 /**
  * An action descriptor: the bar renders the control (an IconButton), so the
@@ -34,7 +35,7 @@ export type TopAppBarIcon = IconSource | JSX.Element
  */
 export interface TopAppBarAction {
   icon: TopAppBarIcon
-  /** `actionLabels[index]`, then the humanized icon name, then `Action <n>`. */
+  /** The action's spoken name; `actionLabels[index]` when omitted, then `Action <n>`. */
   accessibilityLabel?: string
   onPress?: () => void
   /**
@@ -49,11 +50,18 @@ export interface TopAppBarAction {
   testID?: string
 }
 
-/** An `actions` entry: the legacy icon form or a descriptor. */
+/**
+ * An `actions` entry: an icon slot on its own (the bar renders the button and reports
+ * `onActionPress(index)`) or a descriptor.
+ */
 export type TopAppBarActionItem = TopAppBarIcon | TopAppBarAction
 
+/**
+ * Whether an `actions` entry is a descriptor: a plain object with an `icon`. An icon slot is
+ * either a function (a constructor, or an `<If>` thunk) or a view, never such an object.
+ */
 export function isActionDescriptor(spec: TopAppBarActionItem): spec is TopAppBarAction {
-  return typeof spec === 'object' && spec !== null && 'icon' in spec && !isIconSource(spec)
+  return typeof spec === 'object' && spec !== null && 'icon' in spec
 }
 
 export interface TopAppBarProps {
@@ -65,19 +73,22 @@ export interface TopAppBarProps {
    */
   title: string | JSX.Element
   subtitle?: string
-  /** A navigation icon NAME (the bar renders a 48dp button) or a caller element. */
+  /**
+   * The navigation slot: an icon constructor renders the bar's own 48dp button and reports
+   * `onLeadingPress`; a caller element is placed as it is and keeps its own press.
+   */
   leading?: TopAppBarIcon
   onLeadingPress?: () => void
-  /** "menu" → Menu, "arrow-back" → Back, else the humanized icon name. */
+  /** The bar's leading button is called this; "Navigation" when omitted. */
   leadingAccessibilityLabel?: string
   leadingTestID?: string
   actions?: TopAppBarActionItem[]
   /** Measure the row and move actions that no longer fit into an overflow Menu (off by default). */
   adaptiveActions?: boolean
-  /** Overflow row labels by action index (a missing entry falls back to the humanized icon name). */
+  /** An action's spoken name by index (a descriptor's own `accessibilityLabel` wins); a missing entry is `Action <n>`. */
   actionLabels?: string[]
   /**
-   * Pressed NAME action index, inline or from the overflow menu. A descriptor
+   * Pressed ICON-SLOT action index, inline or from the overflow menu. A descriptor
    * uses its own `onPress`; a caller element's cannot be invoked from the menu.
    */
   onActionPress?: (index: number) => void
@@ -112,7 +123,7 @@ export type AppBarWithSearchInsets = 'systemBars' | 'none'
  */
 export interface AppBarWithSearchProps
   extends Omit<SearchBarProps, 'variant' | 'density' | 'leadingIcon' | 'constrainWidth' | 'class' | 'style' | 'testID'> {
-  /** Navigation icon before the search bar. */
+  /** Navigation icon before the search bar: a constructor renders the bar's button, an element is placed as it is. */
   leading?: TopAppBarIcon
   onLeadingPress?: () => void
   leadingAccessibilityLabel?: string

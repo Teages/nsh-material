@@ -15,7 +15,7 @@ import type { RippleApi } from '../../foundation/ripple'
 import type { ChipModel } from './model'
 
 import { View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { hitSlopForTarget } from '../../foundation/style'
 import { chipDeleteActionBox, chipInkClip, DELETE_TARGET } from './layout'
 
@@ -67,7 +67,7 @@ export function ChipDeleteAction(props: { model: ChipModel, ripple: RippleApi })
       }}
     >
       {ripple.ink(m.deleteLayer(), chipInkClip(glyph() / 2))}
-      <Icon name="close" size={glyph()} color={m.colors().trailingIcon} />
+      <InternalGlyph name="close" size={glyph()} color={m.colors().trailingIcon} />
     </View>
   )
 }

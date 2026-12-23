@@ -50,6 +50,7 @@ import {
 import { blend, hitSlopForTarget, springTransition, withAlpha } from '../../../src/foundation/style'
 import { bezier, cornerRadius, spring } from '../../../src/foundation/theme/static'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { testIcon } from '../../icon-helper'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -60,38 +61,28 @@ const BASE = createThemeSource({ reference: materialRef, system: lightSys })
  * rgb(118,98,173) — keep these three in sync.
  */
 
-test('toggle icon rule: selected assets win; a closed built-in fills, otherwise the house stroke', () => {
-  // The pure API→paint rule (the component uses this same helper): selected
-  // prefers selectedIcon; a closed built-in fills; any other built-in with
-  // no selected asset gets the weight step. An unselected toggle stays outlined.
-  expect(toggleIconState({ icon: 'favorite' }).filled).toBe(false)
-  expect(toggleIconState({ icon: 'favorite' }).strokeWidth).toBeUndefined()
-  expect(toggleIconState({ icon: 'favorite', preferFilled: true }).filled).toBe(true)
-  const heart = toggleIconState({ icon: 'favorite', selected: true })
-  expect(heart.icon).toBe('favorite')
-  expect(heart.filled).toBe(true)
-  expect(heart.strokeWidth).toBeUndefined()
-  expect(toggleIconState({ icon: 'favorite', selected: false }).filled).toBe(false)
-  const fallback = toggleIconState({ icon: 'add', selected: true })
-  expect(fallback.icon).toBe('add')
-  expect(fallback.filled).toBe(false)
+test('toggle icon rule: selected without a selectedIcon takes the house stroke; a supplied selectedIcon wins', () => {
+  // The pure API→paint rule (the component uses this same helper): a selected
+  // toggle without a selectedIcon takes the weight step; a supplied selectedIcon
+  // replaces the icon and keeps its own stroke. The caller's slot stays by identity.
+  const favorite = testIcon('favorite')
+  const star = testIcon('star')
+  expect(toggleIconState({ icon: favorite })).toEqual({ icon: favorite, strokeWidth: undefined })
+  expect(toggleIconState({ icon: favorite, selected: false })).toEqual({
+    icon: favorite,
+    strokeWidth: undefined,
+  })
+  const fallback = toggleIconState({ icon: favorite, selected: true })
+  expect(fallback.icon).toBe(favorite)
   expect(fallback.strokeWidth).toBe(TOGGLE_SELECTED_STROKE_WIDTH)
   expect(TOGGLE_SELECTED_STROKE_WIDTH).toBe(2.5)
   const supplied = toggleIconState({
-    icon: 'favorite',
-    selectedIcon: 'star',
+    icon: favorite,
+    selectedIcon: star,
     selected: true,
   })
-  expect(supplied.icon).toBe('star')
-  expect(supplied.filled).toBe(false)
+  expect(supplied.icon).toBe(star)
   expect(supplied.strokeWidth).toBeUndefined()
-  // SVG/Iconify assets cannot be reweighted, so they keep their own stroke.
-  const iconify = toggleIconState({
-    icon: { body: '<path d="M0 0" />' },
-    selected: true,
-  })
-  expect(iconify.strokeWidth).toBeUndefined()
-  expect(iconify.filled).toBe(false)
 })
 
 test('button selectedIcon: the selected toggle paints the caller asset', async () => {
@@ -291,7 +282,7 @@ test('icon button resolver: state icon rows equal their set\'s rest icon (all va
     const v = tokens[variant]
     for (const state of ['hovered', 'focused', 'pressed'] as const) {
       // The hub prints per-state icon colors; every one equals that set's
-      // rest icon, which is the value the Canvas icon is drawn with.
+      // rest icon, which is the colour the slot passes to the icon.
       expect(v[state].icon.color()).toBe(v.icon.color())
       expect(v.unselected[state].icon.color()).toBe(v.unselected.icon.color())
       expect(v.selected[state].icon.color()).toBe(v.selected.icon.color())

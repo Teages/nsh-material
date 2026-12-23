@@ -18,12 +18,14 @@
  * label rules at both variants — are `./navigation-bar-playground.test.tsx`'s.
  */
 
+import type { JSX } from 'nsh'
 import { expect, open, test } from 'nsh/test'
 import {
   navigationBarCenteredArrangement,
   navigationBarIconState,
   SELECTED_ICON_STROKE_WIDTH,
 } from '../../../src/components/navigation-bar'
+import { testIcon } from '../../icon-helper'
 
 test('badge a11y: the badge is read after the destination, dot and empty badges included', async () => {
   const app = await open('../../fixtures/navigation-bar.tsx', { clock: {} })
@@ -48,43 +50,44 @@ test('badge a11y: the badge is read after the destination, dot and empty badges 
   expect(app.count('role:tab[Updates, New notification]')).toBe(1)
 })
 
-test('selected icon rule: a built-in fallback gains the house weight; an activeIcon or an asset keeps its own', () => {
+test('selected icon rule: a selected destination without an activeIcon takes the house stroke; an activeIcon wins', () => {
   // The RULE that picks the paint (guidelines.md §Icons "Use a filled icon for
   // the active destination … If an icon doesn't have a filled version, apply
   // semibold weight"): the component calls this same helper for every variant.
-  // Unselected destinations keep the build stroke.
-  const unselected = navigationBarIconState({ icon: 'home' })
-  expect(unselected.icon).toBe('home')
+  // The weight hint does not depend on the slot kind — an element ignores it.
+  const home = testIcon('home')
+  const star = testIcon('star')
+  const element = {} as JSX.Element
+  const unselected = navigationBarIconState({ icon: home })
+  expect(unselected.icon).toBe(home)
   expect(unselected.strokeWidth).toBeUndefined()
-  expect(navigationBarIconState({ icon: 'home', selected: false }).strokeWidth).toBeUndefined()
-  // Selected with NO activeIcon and a built-in name: the weight rises one
-  // house step (the page publishes no number; house decision = 2.5, the same
-  // step the button family's toggle uses).
-  const fallback = navigationBarIconState({ icon: 'home', selected: true })
-  expect(fallback.icon).toBe('home')
+  expect(navigationBarIconState({ icon: home, selected: false }).strokeWidth).toBeUndefined()
+  // Selected with NO activeIcon: the weight rises one house step (the page
+  // publishes no number; house decision = 2.5, the same step the button
+  // family's toggle uses), whichever slot form the caller gave.
+  const fallback = navigationBarIconState({ icon: home, selected: true })
+  expect(fallback.icon).toBe(home)
   expect(fallback.strokeWidth).toBe(SELECTED_ICON_STROKE_WIDTH)
   expect(SELECTED_ICON_STROKE_WIDTH).toBe(2.5)
-  // The caller's filled asset is the channel that replaces the weight bump.
+  const elementFallback = navigationBarIconState({ icon: element, selected: true })
+  expect(elementFallback.icon).toBe(element)
+  expect(elementFallback.strokeWidth).toBe(SELECTED_ICON_STROKE_WIDTH)
+  // activeIcon is the channel that replaces the weight bump.
   const supplied = navigationBarIconState({
-    icon: 'home',
-    activeIcon: 'star',
+    icon: home,
+    activeIcon: star,
     selected: true,
   })
-  expect(supplied.icon).toBe('star')
+  expect(supplied.icon).toBe(star)
   expect(supplied.strokeWidth).toBeUndefined()
-  // SVG/Iconify content cannot be reweighted, so it keeps its own stroke.
-  const asset = navigationBarIconState({
-    icon: { body: '<path d="M0 0" />' },
+  // An element supplied as the activeIcon is equally untouched.
+  const elementActive = navigationBarIconState({
+    icon: home,
+    activeIcon: element,
     selected: true,
   })
-  expect(asset.strokeWidth).toBeUndefined()
-  // An asset supplied as the activeIcon is equally untouched.
-  const assetActive = navigationBarIconState({
-    icon: 'home',
-    activeIcon: { body: '<path d="M0 0" />' },
-    selected: true,
-  })
-  expect(assetActive.strokeWidth).toBeUndefined()
+  expect(elementActive.icon).toBe(element)
+  expect(elementActive.strokeWidth).toBeUndefined()
 })
 
 test('short bar: the centered arrangement matches the androidx group widths', () => {

@@ -12,6 +12,7 @@ import {
   badgeAnnouncement,
   NavigationBar,
 } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function DemoApp() {
@@ -45,21 +46,21 @@ function DemoApp() {
           {
             id: 'messages',
             label: 'Messages',
-            icon: 'mail',
+            icon: testIcon('mail'),
             badge: <Badge count={7} pin />,
             badgeLabel: badgeAnnouncement({ count: 7 }),
           },
           {
             id: 'updates',
             label: 'Updates',
-            icon: 'bell',
+            icon: testIcon('bell'),
             badge: <Badge dot pin />,
             badgeLabel: badgeAnnouncement({ dot: true }),
           },
           {
             id: 'library',
             label: 'Library',
-            icon: 'star',
+            icon: testIcon('star'),
             accessibilityLabel: 'Music library',
             badge: <Badge count={0} pin />,
             badgeLabel: badgeAnnouncement({ count: 0 }),

@@ -15,6 +15,7 @@
 
 import { mount, signal, Text, View } from 'nsh'
 import { DockedToolbar } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function DockedToolbarKeyboardApp() {
@@ -35,7 +36,11 @@ function DockedToolbarKeyboardApp() {
         <DockedToolbar
           density="comfortable"
           items={[
-            { id: 'one', accessibilityLabel: 'One', icon: 'edit' },
+            {
+              id: 'one',
+              accessibilityLabel: 'One',
+              icon: testIcon('edit'),
+            },
             // A decorative divider between groups: it must not become a roving
             // item (the arrow walk goes one → two across it).
             { id: 'gap', divider: true },
@@ -45,11 +50,19 @@ function DockedToolbarKeyboardApp() {
             {
               id: 'two',
               accessibilityLabel: 'Two',
-              icon: 'image',
+              icon: testIcon('image'),
               emphasis: 'filled',
             },
-            { id: 'three', accessibilityLabel: 'Three', icon: 'share' },
-            { id: 'four', accessibilityLabel: 'Four', icon: 'star' },
+            {
+              id: 'three',
+              accessibilityLabel: 'Three',
+              icon: testIcon('share'),
+            },
+            {
+              id: 'four',
+              accessibilityLabel: 'Four',
+              icon: testIcon('star'),
+            },
           ]}
           disabledIds={['three']}
           value={selected()}

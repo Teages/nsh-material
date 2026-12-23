@@ -15,7 +15,7 @@ import type { ToolbarTokenContract } from './tokens'
 import type { FloatingToolbarVariant } from './types'
 
 import { signal, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -86,7 +86,7 @@ export function FloatingToolbarOverflowTrigger(props: {
             )
           : null}
         {ripple.ink(colors().pressed)}
-        <Icon name="more-vert" size={ITEM_ICON_SIZE} color={colors().content} />
+        <InternalGlyph name="more-vert" size={ITEM_ICON_SIZE} color={colors().content} />
       </View>
       <Menu
         anchor={cell}

@@ -9,6 +9,7 @@ import type { FabMenuItem } from 'nsh-material'
 import { signal } from 'nsh'
 import { FabMenu } from 'nsh-material'
 import { choice, definePlayground, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const ITEM_SETS = ['two', 'three', 'six', 'with-disabled'] as const
@@ -24,18 +25,54 @@ const VARIANTS = [
 const SIZES = ['small', 'regular', 'medium', 'large'] as const
 
 const THREE: FabMenuItem[] = [
-  { id: 'post', label: 'New post', icon: 'edit' },
-  { id: 'story', label: 'New story', icon: 'camera' },
-  { id: 'live', label: 'Go live', icon: 'play' },
+  {
+    id: 'post',
+    label: 'New post',
+    icon: demoIcon('edit'),
+  },
+  {
+    id: 'story',
+    label: 'New story',
+    icon: demoIcon('camera'),
+  },
+  {
+    id: 'live',
+    label: 'Go live',
+    icon: demoIcon('play'),
+  },
 ]
 
 const SIX: FabMenuItem[] = [
-  { id: 'post', label: 'New post', icon: 'edit' },
-  { id: 'story', label: 'New story', icon: 'camera' },
-  { id: 'live', label: 'Go live', icon: 'play' },
-  { id: 'photo', label: 'Add photo', icon: 'image' },
-  { id: 'file', label: 'Upload file', icon: 'download' },
-  { id: 'event', label: 'New event', icon: 'event' },
+  {
+    id: 'post',
+    label: 'New post',
+    icon: demoIcon('edit'),
+  },
+  {
+    id: 'story',
+    label: 'New story',
+    icon: demoIcon('camera'),
+  },
+  {
+    id: 'live',
+    label: 'Go live',
+    icon: demoIcon('play'),
+  },
+  {
+    id: 'photo',
+    label: 'Add photo',
+    icon: demoIcon('image'),
+  },
+  {
+    id: 'file',
+    label: 'Upload file',
+    icon: demoIcon('download'),
+  },
+  {
+    id: 'event',
+    label: 'New event',
+    icon: demoIcon('event'),
+  },
 ]
 
 /** One item preset: the entries a caller would hand the menu. */

@@ -9,6 +9,7 @@
 import { signal, View } from 'nsh'
 import { ConnectedTextFields, SecureTextField, TextField } from 'nsh-material'
 import { choice, definePlayground, number, optionalToggle, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const CONNECTED_FIELDS: Record<string, readonly {
@@ -83,10 +84,10 @@ export const playground = definePlayground(entry, {
                 : props.placeholder}
               leadingIcon={props.leadingIcon === 'none'
                 ? undefined
-                : props.leadingIcon}
+                : demoIcon(props.leadingIcon)}
               trailingIcon={props.trailingIcon === 'none'
                 ? undefined
-                : props.trailingIcon}
+                : demoIcon(props.trailingIcon)}
               prefix={props.prefix === ''
                 ? undefined
                 : props.prefix}
@@ -135,7 +136,7 @@ export const playground = definePlayground(entry, {
                 : visible()}
               leadingIcon={props.leadingIcon === 'none'
                 ? undefined
-                : props.leadingIcon}
+                : demoIcon(props.leadingIcon)}
               error={props.error}
               disabled={props.disabled}
               readOnly={props.readOnly}

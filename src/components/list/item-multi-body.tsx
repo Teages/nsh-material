@@ -13,12 +13,12 @@
 import type { ListItemModel } from './model'
 
 import { View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { listItemHeight } from './data'
 import { ListItemActionButton } from './item-action'
 import { renderItemContent } from './item-content'
 import { renderItemPrimary } from './item-primary'
 import { renderSelectionMark } from './item-selection-mark'
-import { renderSlot } from './slot'
 
 export function ListItemMultiBody(props: { model: ListItemModel }) {
   const m = props.model
@@ -43,11 +43,11 @@ export function ListItemMultiBody(props: { model: ListItemModel }) {
       {m.props.trailing !== undefined
         ? (
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-              {renderSlot(
-                m.props.trailing,
-                m.colors().trailingIcon,
-                m.tokens.listItem.trailingIcon.expressive.size(),
-              )}
+              <RenderIconSlot
+                slot={m.props.trailing}
+                size={m.tokens.listItem.trailingIcon.expressive.size()}
+                color={m.colors().trailingIcon}
+              />
             </View>
           )
         : null}

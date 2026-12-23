@@ -9,36 +9,19 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/FloatingToolbarTokens.kt
  */
 
-import type { JSX, ViewRef } from 'nsh'
-import type { FloatingToolbarIcon, FloatingToolbarItem } from '../toolbar/action-model'
+import type { ViewRef } from 'nsh'
+import type { FloatingToolbarItem } from '../toolbar/action-model'
 import type { ToolbarItemInteraction, ToolbarTokenContract } from './tokens'
 import type { FloatingToolbarVariant } from './types'
 
 import { signal, Text, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { isIconConstructor, RenderIconSlot } from '../../foundation/icon-slot'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { floatingToolbarColors, floatingToolbarMorphTransition } from './data'
 import { floatingToolbarHoverLayer, floatingToolbarInkClip, floatingToolbarItemBox, ITEM_ICON_SIZE, toolbarFocusRing } from './layout'
 import { TOOLBAR_TOKEN_NAME, TOOLBAR_TOKENS, toolbarHoverInk } from './tokens'
-
-/** An icon slot: a name becomes a sized, colored Icon; an element fades when disabled. */
-function renderIconSlot(
-  spec: FloatingToolbarIcon,
-  size: number,
-  color: string,
-  disabled: boolean,
-  disabledOpacity: number,
-): JSX.Element {
-  const icon
-    = isIconSource(spec)
-      ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
-      : spec
-  return disabled
-    ? <View style={{ opacity: disabledOpacity }}>{icon}</View>
-    : icon
-}
 
 /** One action row; module-level so the visible and scroll-mode rows share it. */
 export function FloatingToolbarItemCell(props: {
@@ -75,7 +58,6 @@ export function FloatingToolbarItemCell(props: {
   const a11yLabel = () =>
     props.item().accessibilityLabel
     ?? props.item().label
-    ?? iconName(props.item().icon)?.replace(/-/g, ' ')
     ?? 'action'
   const colors = () =>
     floatingToolbarColors(
@@ -166,13 +148,27 @@ export function FloatingToolbarItemCell(props: {
           )
         : null}
       {ripple.ink(colors().pressed, floatingToolbarInkClip())}
-      {renderIconSlot(
-        props.item().icon,
-        ITEM_ICON_SIZE,
-        colors().content,
-        props.disabled(),
-        tokens.standard.disabled.icon.opacity(),
-      )}
+      <If
+        when={isIconConstructor(props.item().icon) || !props.disabled()}
+        else={(
+          <View style={{
+            opacity: tokens.standard.disabled.icon.opacity(),
+          }}
+          >
+            <RenderIconSlot
+              slot={props.item().icon}
+              size={ITEM_ICON_SIZE}
+              color={colors().content}
+            />
+          </View>
+        )}
+      >
+        <RenderIconSlot
+          slot={props.item().icon}
+          size={ITEM_ICON_SIZE}
+          color={colors().content}
+        />
+      </If>
       {showLabel()
         ? (
             <Text

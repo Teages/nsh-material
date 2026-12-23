@@ -8,20 +8,19 @@
  * - .agents/skills/material-design/references/components/toolbars/guidelines.md
  */
 
-import type { JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
-export type FloatingToolbarIcon = IconSource | JSX.Element
+export type FloatingToolbarIcon = IconSlot
 
 export interface FloatingToolbarItem {
   id: string
   /** Shown beside the icon while the floating toolbar is expanded; falls back into the accessible name. */
   label?: string
-  /** The action's icon: a name (colored per state) or an element (caller owns its color). */
+  /** The action's icon: a constructor (sized and coloured per state) or an element (caller owns its size and colour). */
   icon: FloatingToolbarIcon
   /**
    * The item's accessible name — required, since a collapsed pill is icon-only;
-   * falls back to `label`, then the icon name humanized ("arrow-back" → "arrow back").
+   * falls back to `label`, then `'action'`.
    */
   accessibilityLabel?: string
 }

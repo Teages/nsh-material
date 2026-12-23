@@ -13,7 +13,11 @@ import type { InputRef } from 'nsh'
 
 import { mount, signal, View } from 'nsh'
 import { AppBarWithSearch, SearchView } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
+
+const MENU_ICON = testIcon('menu')
+const SEARCH_ICON = testIcon('search')
 
 /** Safe-area insets on the control bar, and none on the bars below it. */
 function SafeAreaRows() {
@@ -22,16 +26,16 @@ function SafeAreaRows() {
     <View style={{ flexDirection: 'column' }}>
       <AppBarWithSearch
         testID="ab-safe"
-        leading="menu"
-        actions={['search']}
+        leading={MENU_ICON}
+        actions={[SEARCH_ICON]}
         value=""
         placeholder="Search safe"
       />
       <AppBarWithSearch
         testID="ab-nosafe"
         insets="none"
-        leading="menu"
-        actions={['search']}
+        leading={MENU_ICON}
+        actions={[SEARCH_ICON]}
         value={query()}
         onChange={({ value }) => query.set(value)}
         placeholder="Search no safe"
@@ -55,7 +59,7 @@ function FlowRow() {
         placeholder="Search mail"
         actions={[
           {
-            icon: 'search',
+            icon: SEARCH_ICON,
             accessibilityLabel: 'Open search view',
             onPress: () => open.set(true),
           },

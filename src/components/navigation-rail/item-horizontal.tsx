@@ -14,8 +14,8 @@
 import type { NavigationRailItemModel } from './item-model'
 
 import { Text, View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { NavigationRailBadge } from './badge'
-import { navigationRailIconSlot } from './icons'
 import { navigationRailHorizontalPillBox } from './layout'
 
 /** The horizontal item set's row: the pill that paints the selection, the icon, the label and the badge. */
@@ -39,7 +39,7 @@ export function NavigationRailItemHorizontal(props: { model: NavigationRailItemM
         },
       ]}
     >
-      {navigationRailIconSlot(m.icon(), m.iconSize(), m.colors().icon)}
+      <RenderIconSlot slot={m.icon()} size={m.iconSize()} color={m.colors().icon} />
       <Text
         style={[
           m.horizontalLabelType(),

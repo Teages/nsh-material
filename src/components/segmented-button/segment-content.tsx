@@ -10,29 +10,16 @@
  *   OutlinedSegmentedButtonTokens.kt
  */
 
-import type { Bounds, JSX } from 'nsh'
+import type { Bounds } from 'nsh'
 
 import type { SegmentedButtonColors } from './data'
 import type { SegmentedButtonModel } from './model'
-import type { SegmentedButtonIcon, SegmentedButtonOption } from './types'
+import type { SegmentedButtonOption } from './types'
 
 import { Text, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { reservedSegmentWidth, SEGMENT_ICON_LABEL_GAP, SEGMENT_PADDING_H } from './geometry'
 import { SegmentedButtonSegmentLead } from './segment-lead'
-
-/** An icon slot: a name (sized + colored here) or the caller's element, untouched. */
-function renderIconSlot(
-  spec: SegmentedButtonIcon | undefined,
-  size: number,
-  color: string,
-): JSX.Element | null {
-  if (spec === undefined)
-    return null
-  return isIconSource(spec)
-    ? <Icon name={iconName(spec)} icon={iconData(spec)} size={size} color={color} />
-    : spec
-}
 
 /** One segment's interior: the leading slot and the label, inside the segment's padding. */
 export function SegmentedButtonSegmentContent(props: {
@@ -52,6 +39,13 @@ export function SegmentedButtonSegmentContent(props: {
   const selected = () => m.isSelected(option().id)
   const disabled = () => option().disabled === true
   const iconSize = () => m.metrics().iconSize
+  const icon = (
+    <RenderIconSlot
+      slot={option().icon}
+      size={iconSize()}
+      color={colors().icon}
+    />
+  )
 
   return (
     <View
@@ -76,11 +70,9 @@ export function SegmentedButtonSegmentContent(props: {
       <SegmentedButtonSegmentLead
         selected={selected()}
         iconSize={iconSize()}
-        icon={renderIconSlot(
-          option().icon,
-          iconSize(),
-          colors().icon,
-        )}
+        icon={option().icon !== undefined
+          ? icon
+          : null}
         checkColor={colors().icon}
         disabled={disabled()}
         disabledOpacity={colors().iconOpacity}

@@ -13,7 +13,7 @@
  */
 
 import type { AnimatedNode, Bounds, JSX, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
 export type NavigationRailVariant = 'collapsed' | 'expanded'
 export type NavigationRailWidth = 'narrow' | 'wide'
@@ -24,15 +24,18 @@ export type NavigationRailAlignment = 'top' | 'center' | 'bottom'
  * itself always runs vertically (guidelines: "Don't make it horizontal").
  */
 export type NavigationRailOrientation = 'vertical' | 'horizontal'
-/** An icon slot: a name from ./icon (sized + colored by the item) or a caller-built element. */
-export type NavigationRailIcon = IconSource | JSX.Element
+/**
+ * An icon slot: an element rendered as it is, or a constructor `(props: IconProps) => JSX.Element`
+ * the item mounts with its reactive size and colour.
+ */
+export type NavigationRailIcon = IconSlot
 
 export interface NavigationRailItem {
   id: string
   label: string
   /** Spoken destination name; defaults to the visible `label`. */
   accessibilityLabel?: string
-  /** The destination icon: a name (recommended) or an element. */
+  /** The destination icon: a constructor (recommended) or an element. */
   icon: NavigationRailIcon
   /** Icon shown while SELECTED (the filled variant of the pair). Falls back to `icon`. */
   activeIcon?: NavigationRailIcon
@@ -64,14 +67,14 @@ export interface NavigationRailProps {
   header?: JSX.Element | ((state: { expanded: boolean }) => JSX.Element)
   /**
    * Built-in header menu, rendered above any caller `header`: `label` ("Menu"),
-   * `icon` ('menu'), `expandedIcon` (drawn when expanded — the icon set ships no
-   * collapse glyph) and `onClick` (reports the toggle; `variant` stays the
+   * `icon` and `expandedIcon` (the slot drawn while expanded; the house menu glyph
+   * when `icon` is omitted) and `onClick` (reports the toggle; `variant` stays the
    * caller's). It exposes `accessibilityState.expanded` from the variant.
    */
   menu?: {
     label?: string
-    icon?: IconSource
-    expandedIcon?: IconSource
+    icon?: IconSlot
+    expandedIcon?: IconSlot
     onClick?: () => void
   }
   /**

@@ -42,6 +42,7 @@ import {
   typeStyleFrom,
   useMaterialTheme,
 } from 'nsh-material'
+import { demoIcon } from './icons'
 import { PROPS_VIEW } from './launch'
 import { knobLabel } from './spec'
 
@@ -235,7 +236,7 @@ function ViewMenu(props: {
     <View style={{ position: 'relative' }} ref={node => (host = node)}>
       <IconButton
         variant="standard"
-        icon="more-vert"
+        icon={demoIcon('more-vert')}
         accessibilityLabel="Views"
         onPress={() => open.set(true)}
         testID="view-menu"
@@ -308,7 +309,7 @@ export function ControlArea(props: {
           </If>,
           <IconButton
             variant="standard"
-            icon="refresh"
+            icon={demoIcon('refresh')}
             accessibilityLabel="Reload"
             onPress={props.onReload}
             testID="reload"
@@ -316,8 +317,8 @@ export function ControlArea(props: {
           <IconButton
             variant="standard"
             icon={unfolded()
-              ? 'expand-less'
-              : 'expand-more'}
+              ? demoIcon('expand-less')
+              : demoIcon('expand-more')}
             accessibilityLabel={unfolded()
               ? 'Hide controls'
               : 'Show controls'}

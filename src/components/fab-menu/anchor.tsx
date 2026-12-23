@@ -11,7 +11,7 @@
 import type { Motion, ViewRef } from 'nsh'
 import type { FabMenuModel } from './model'
 import { createMotion, Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
@@ -116,7 +116,7 @@ export function FabMenuAnchor(props: {
       {/* The pressed ink, clipped by this view. */}
       {ripple.ink(inkLayer())}
       <View style={props.icon.style}>
-        <Icon
+        <InternalGlyph
           name="close"
           size={open()
             ? model.close().iconSize

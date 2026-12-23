@@ -38,7 +38,6 @@ import {
   DateRangePicker,
   Dialog,
   formatLongISO,
-  Icon,
   IconButton,
   isoOf,
   List,
@@ -65,7 +64,12 @@ import {
   typeStyleFrom,
   useMaterialTheme,
 } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
+
+const STAR_ICON = testIcon('star')
+const IMAGE_ICON = testIcon('image')
+const FAVORITE_ICON = testIcon('favorite')
 
 export function FixtureApp() {
   const md = useMaterialTheme()
@@ -465,8 +469,7 @@ export function FixtureApp() {
           />
           <Text testID="fx-loading-sibling-caption">Sibling: {siblingTaps()}</Text>
 
-          {/* Toggleable icon button: selected state mirrored in the caption
-              and in the icon's color. */}
+          {/* Toggleable icon button: selected state mirrored in the caption. */}
           <View class="flex-row items-center gap-3">
             <IconButton
               variant="filled"
@@ -474,17 +477,7 @@ export function FixtureApp() {
               accessibilityLabel="Star"
               selected={starred()}
               onPress={() => starred.update(s => !s)}
-              icon={(
-                <Icon
-                  name="star"
-                  size={24}
-                  color={
-                    starred()
-                      ? md.sys.color.primary()
-                      : md.sys.color.onSurfaceVariant()
-                  }
-                />
-              )}
+              icon={STAR_ICON}
             />
             <Text testID="fx-iconbutton-caption">Star: {starred()
               ? 'on'
@@ -572,9 +565,21 @@ export function FixtureApp() {
             testID="fx-buttongroup"
             expandOnPress
             options={[
-              { id: 'All', label: 'All', icon: 'image' },
-              { id: 'Starred', label: 'Starred', icon: 'star' },
-              { id: 'Shared', label: 'Shared', icon: 'share' },
+              {
+                id: 'All',
+                label: 'All',
+                icon: testIcon('image'),
+              },
+              {
+                id: 'Starred',
+                label: 'Starred',
+                icon: testIcon('star'),
+              },
+              {
+                id: 'Shared',
+                label: 'Shared',
+                icon: testIcon('share'),
+              },
             ]}
             value={group()}
             onChange={next => group.set(next)}
@@ -588,9 +593,21 @@ export function FixtureApp() {
             testID="fx-splitbutton"
             label="Save"
             items={[
-              { id: 'draft', label: 'Save as draft', icon: 'edit' },
-              { id: 'offline', label: 'Save offline', icon: 'download' },
-              { id: 'scheduled', label: 'Schedule save', icon: 'event' },
+              {
+                id: 'draft',
+                label: 'Save as draft',
+                icon: testIcon('edit'),
+              },
+              {
+                id: 'offline',
+                label: 'Save offline',
+                icon: testIcon('download'),
+              },
+              {
+                id: 'scheduled',
+                label: 'Schedule save',
+                icon: testIcon('event'),
+              },
             ]}
             onAction={() => splitTaps.update(n => n + 1)}
             onChange={id => splitPick.set(id)}
@@ -963,7 +980,7 @@ export function FixtureApp() {
           testID="fx-richtooltip"
           class="h-12 w-12 items-center justify-center"
         >
-          <Icon name="image" size={24} color={md.sys.color.onSurfaceVariant()} />
+          <IMAGE_ICON size={24} color={md.sys.color.onSurfaceVariant()} />
         </RichTooltip>
         {/* The plain variant: no action, explicit 600 ms autoHideMs — timed
             even though it has no action (the timer machinery of long-press
@@ -974,7 +991,7 @@ export function FixtureApp() {
           testID="fx-richtooltip-plain"
           class="h-12 w-12 items-center justify-center"
         >
-          <Icon name="star" size={24} color={md.sys.color.onSurfaceVariant()} />
+          <STAR_ICON size={24} color={md.sys.color.onSurfaceVariant()} />
         </RichTooltip>
         {/* The dynamic variant: BOTH `action` and `autoHideMs` read fixture
             signals, so the persistence policy flips mid-show — giving the
@@ -999,7 +1016,7 @@ export function FixtureApp() {
           testID="fx-rt-dynamic"
           class="h-12 w-12 items-center justify-center"
         >
-          <Icon name="favorite" size={24} color={md.sys.color.onSurfaceVariant()} />
+          <FAVORITE_ICON size={24} color={md.sys.color.onSurfaceVariant()} />
         </RichTooltip>
         {/* "Give action" toggles the action on/off. It stays beside the
             anchor: the tests press it while the card is open, and its hit
@@ -1223,9 +1240,21 @@ export function FixtureApp() {
         open={drawerOpen()}
         onDismiss={() => drawerOpen.set(false)}
         items={[
-          { id: 'mail', label: 'Mail', icon: 'mail' },
-          { id: 'star', label: 'Starred', icon: 'star' },
-          { id: 'settings', label: 'Settings', icon: 'settings' },
+          {
+            id: 'mail',
+            label: 'Mail',
+            icon: testIcon('mail'),
+          },
+          {
+            id: 'star',
+            label: 'Starred',
+            icon: testIcon('star'),
+          },
+          {
+            id: 'settings',
+            label: 'Settings',
+            icon: testIcon('settings'),
+          },
         ]}
         value={drawerValue()}
         onChange={id => drawerValue.set(id)}
@@ -1410,7 +1439,11 @@ export function FixtureApp() {
         <Tabs
           items={[
             { id: 'albums', label: 'Albums' },
-            { id: 'tracks', label: 'Tracks', icon: 'play' },
+            {
+              id: 'tracks',
+              label: 'Tracks',
+              icon: testIcon('play'),
+            },
             { id: 'artists', label: 'Artists' },
           ]}
           value={tab()}
@@ -1423,7 +1456,11 @@ export function FixtureApp() {
           items={[
             { id: 'overview', label: 'Overview' },
             { id: 'reviews', label: 'Reviews' },
-            { id: 'photos', label: 'Photos', icon: 'image' },
+            {
+              id: 'photos',
+              label: 'Photos',
+              icon: testIcon('image'),
+            },
           ]}
           value={secTab()}
           onChange={id => secTab.set(id)}

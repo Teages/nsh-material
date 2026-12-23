@@ -17,7 +17,7 @@ import type { TabsModel } from './model'
 import type { TabItem } from './types'
 import { Text, View } from 'nsh'
 import { tabIconSize, tabLabelType } from './data'
-import { renderTabIcon } from './icon'
+import { TabIconSlot } from './icon'
 import { badgeInlineBox, inlineIconSpacer, tabsLabelBox } from './layout'
 
 export function renderTabContent(
@@ -31,12 +31,13 @@ export function renderTabContent(
     <>
       {/* The composition: leading = a row (the icon→label gap is an explicit spacer);
           stacked/label-only = the column with the padded label. */}
-      {renderTabIcon({
-        tab: tab(),
-        leading: leading(),
-        size: tabIconSize(model.variant(), model.tokens),
-        color: colors().icon,
-      })}
+      <TabIconSlot
+        icon={tab().icon}
+        leading={leading()}
+        badge={tab().badge}
+        size={tabIconSize(model.variant(), model.tokens)}
+        color={colors().icon}
+      />
       {leading() && tab().label !== undefined
         ? (
             <View style={inlineIconSpacer()} />

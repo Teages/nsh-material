@@ -14,6 +14,7 @@
 
 import { mount, signal, Text, View } from 'nsh'
 import { List, ListItem } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function MultiActionKeyboardApp() {
@@ -37,15 +38,19 @@ function MultiActionKeyboardApp() {
           actions={[
             {
               accessibilityLabel: 'Archive report',
-              content: 'download',
+              content: testIcon('download'),
               onPress: () => picked.set('archive'),
             },
             {
               accessibilityLabel: 'Delete report',
-              content: 'delete',
+              content: testIcon('delete'),
               onPress: () => picked.set('delete'),
             },
-            { accessibilityLabel: 'Share report', content: 'share', disabled: true },
+            {
+              accessibilityLabel: 'Share report',
+              content: testIcon('share'),
+              disabled: true,
+            },
           ]}
           testID="fk-row"
         />
@@ -62,12 +67,12 @@ function MultiActionKeyboardApp() {
           actions={[
             {
               accessibilityLabel: 'Open photo',
-              content: 'image',
+              content: testIcon('image'),
               onPress: () => picked2.set('open'),
             },
             {
               accessibilityLabel: 'Delete photo',
-              content: 'delete',
+              content: testIcon('delete'),
               onPress: () => picked2.set('delete'),
             },
           ]}

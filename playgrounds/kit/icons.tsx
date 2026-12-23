@@ -1,58 +1,21 @@
 /**
- * MD3 icons for nsh — procedural stroke icons drawn on a `<Canvas>`.
+ * Demo icons for the playgrounds — procedural glyphs drawn on a `<Canvas>`.
  *
- * Every icon is defined as a drawing function on a 24×24 design grid, stroked
- * with lineWidth 2 by default and round caps/joins (no fill, except tiny
- * accents such as radio-style dots), then scaled to the requested `size`.
- * This keeps the set visually consistent without bundling any font or asset.
- * `strokeWidth` is the Canvas-only weight override (see `IconProps`).
- *
- * ## Adding an icon
- *
- * 1. Add its name to the `IconName` union below.
- * 2. Add a drawing function to `ICONS`. The function receives the 2D context
- *    with color, lineWidth (2), lineCap/lineJoin ("round") already set; the
- *    transform is already scaled so you draw in 24×24 coordinates:
- *
- *       my-icon: (cx) => {
- *         cx.beginPath();
- *         cx.moveTo(5, 19);
- *         cx.lineTo(12, 5);
- *         cx.lineTo(19, 19);
- *         cx.closePath();
- *         cx.stroke();
- *       },
- *
- * Geometry rules of thumb: keep 2–3 grid units of padding from the edges,
- * reuse the 4/8/12/16/20 coordinate lattice where possible, and prefer
- * `dot()` for filled accents so they match across icons.
- *
- * Usage: `<Icon name="check" size={24} />` — color defaults to the reactive
- * `md.sys.color.onSurface` token of the nearest MaterialThemeProvider (or the
- * app's static theme above every provider).
- *
- * ## Iconify icons
- *
- * `icon` takes the icon's content instead of a built-in name, in either form
- * Iconify delivers: a complete SVG document (the API's `/<prefix>/<name>.svg`,
- * `@iconify/utils`' `iconToHTML`, a copied icon) or an Iconify JSON icon
- * object (`{ body, width, height }`, e.g. from `@iconify/utils`'
- * `getIconData`): `<Icon icon={home} />`. It is drawn by `Image` from a
- * `data:` URI, so the native SVG renderer handles any Iconify set, not only
- * path-only ones. Content painting with `currentColor` (every monotone
- * Iconify set) is tinted with `color` like the built-in icons; content
- * without it keeps its own colors.
- *
- * Component icon slots take an `IconSource` (a name or either content form)
- * and route it with `iconName()` / `iconData()`.
+ * The library ships no public icon set: a component icon slot takes an
+ * `IconSlot` element or a `(props: IconProps) => JSX.Element` constructor, so
+ * the playgrounds supply their own glyphs. `demoIcon(name)` returns a cached
+ * constructor (same name, same function identity) that passes the slot's
+ * reactive size, colour and stroke weight to the Canvas drawing.
  */
 
-import type { CanvasRenderingContext2D } from 'nsh'
-import { Canvas, computed, Image } from 'nsh'
+import type { CanvasRenderingContext2D, JSX } from 'nsh'
+import type { IconProps } from 'nsh-material'
 
-import { useMaterialTheme } from './token/material-theme'
+import { Canvas } from 'nsh'
+import { useMaterialTheme } from 'nsh-material'
 
-export type IconName
+/** Every glyph the playground demo set draws. */
+export type DemoIconName
   = | 'check'
     | 'close'
     | 'add'
@@ -97,136 +60,6 @@ export type IconName
     | 'chevron-left'
     | 'chevron-right'
 
-/** A complete SVG document, e.g. an Iconify icon's `<svg …>…</svg>`. */
-export type IconSvg = `<svg${string}`
-
-/**
- * One icon of an Iconify JSON set: SVG content plus its box. Missing fields
- * take Iconify's icon defaults (a 16×16 box at 0,0, no rotation or flip), not
- * the set's — resolve a set entry with `@iconify/utils`' `getIconData`, or
- * copy the set's `width` / `height` onto it.
- */
-export interface IconifyIcon {
-  body: string
-  left?: number
-  top?: number
-  width?: number
-  height?: number
-  /** Quarter turns clockwise. */
-  rotate?: number
-  hFlip?: boolean
-  vFlip?: boolean
-}
-
-/** Icon content, drawn as given: an SVG document or an Iconify icon object. */
-export type IconData = IconSvg | IconifyIcon
-
-/** What an icon slot takes: a built-in name or icon content. */
-export type IconSource = IconName | IconData
-
-/** Narrows a string (a fetched or generated Iconify SVG) to `IconSvg`. */
-export function isIconSvg(value: string): value is IconSvg {
-  return value.trimStart().startsWith('<svg')
-}
-
-/** Whether a value is an Iconify JSON icon object (has a string `body`). */
-export function isIconifyIcon(value: unknown): value is IconifyIcon {
-  return typeof value === 'object' && value !== null
-    && typeof (value as { body?: unknown }).body === 'string'
-}
-
-/**
- * Whether a slot value is drawn by `Icon` (a name, an SVG or an Iconify icon)
- * rather than mounted as the caller's element.
- */
-export function isIconSource(value: unknown): value is IconSource {
-  return typeof value === 'string' || isIconifyIcon(value)
-}
-
-/** The built-in name a slot value carries, if it is one. */
-export function iconName(source: unknown): IconName | undefined {
-  return typeof source === 'string' && !isIconSvg(source)
-    ? source as IconName
-    : undefined
-}
-
-/** The icon content a slot value carries, if it is content. */
-export function iconData(source: unknown): IconData | undefined {
-  if (typeof source === 'string') {
-    return isIconSvg(source)
-      ? source
-      : undefined
-  }
-  return isIconifyIcon(source)
-    ? source
-    : undefined
-}
-
-/**
- * The SVG document of an Iconify icon object: its box as the viewBox, and its
- * rotation and flips as a transform group (as `@iconify/utils`' `iconToSVG`
- * builds them).
- */
-export function iconifySvg(icon: IconifyIcon): IconSvg {
-  let left = icon.left ?? 0
-  let top = icon.top ?? 0
-  let width = icon.width ?? 16
-  let height = icon.height ?? 16
-  const transforms: string[] = []
-  let rotation = icon.rotate ?? 0
-  if (icon.hFlip && icon.vFlip) {
-    rotation += 2
-  }
-  else if (icon.hFlip) {
-    transforms.push(`translate(${width + left} ${-top})`, 'scale(-1 1)')
-    left = top = 0
-  }
-  else if (icon.vFlip) {
-    transforms.push(`translate(${-left} ${height + top})`, 'scale(1 -1)')
-    left = top = 0
-  }
-  rotation = ((rotation % 4) + 4) % 4
-  if (rotation === 1) {
-    const c = height / 2 + top
-    transforms.unshift(`rotate(90 ${c} ${c})`)
-  }
-  else if (rotation === 2) {
-    transforms.unshift(`rotate(180 ${width / 2 + left} ${height / 2 + top})`)
-  }
-  else if (rotation === 3) {
-    const c = width / 2 + left
-    transforms.unshift(`rotate(-90 ${c} ${c})`)
-  }
-  if (rotation % 2 === 1) {
-    [left, top] = [top, left];
-    [width, height] = [height, width]
-  }
-  const body = transforms.length > 0
-    ? `<g transform="${transforms.join(' ')}">${icon.body}</g>`
-    : icon.body
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${width} ${height}">${body}</svg>`
-}
-
-export interface IconProps {
-  /** A built-in icon. */
-  name?: IconName
-  /** Icon content (an SVG document or an Iconify icon object); wins over `name`. */
-  icon?: IconData
-  /** Rendered square edge in points (default 24; the drawing grid is 24×24). */
-  size?: number
-  /** Stroke/fill color; defaults to the scoped `md.sys.color.onSurface`. */
-  color?: string
-  /**
-   * Stroke weight in 24-grid units (default 2; omitted = the 2-unit build
-   * default). This is the library's weight approximation: it applies to the
-   * procedural Canvas glyphs only. An Iconify/SVG image cannot be reweighted,
-   * so callers needing a heavier asset supply it themselves.
-   */
-  strokeWidth?: number
-  class?: string
-  testID?: string
-}
-
 type IconDrawer = (cx: CanvasRenderingContext2D) => void
 
 /** A small filled circle (dots, keyholes, badge accents). */
@@ -268,7 +101,7 @@ function starPath(cx: CanvasRenderingContext2D) {
   cx.closePath()
 }
 
-const ICONS: Record<IconName, IconDrawer> = {
+const ICONS: Record<DemoIconName, IconDrawer> = {
   'check': (cx) => {
     cx.beginPath()
     cx.moveTo(4, 12.5)
@@ -718,60 +551,59 @@ const ICONS: Record<IconName, IconDrawer> = {
   },
 }
 
-export function Icon(props: IconProps) {
+export interface DemoIconProps {
+  name: DemoIconName
+  /** Rendered square edge in points (default 24; the drawing grid is 24×24). */
+  size?: number
+  /** Stroke/fill color; defaults to the scoped `md.sys.color.onSurface`. */
+  color?: string
+  /** Stroke weight in 24-grid units (default 2). */
+  strokeWidth?: number
+  class?: string
+  testID?: string
+}
+
+export function DemoIcon(props: DemoIconProps): JSX.Element {
   const md = useMaterialTheme()
-  const svg = computed(() => {
-    const icon = props.icon
-    if (icon === undefined)
-      return null
-    const document = typeof icon === 'string'
-      ? icon.trimStart()
-      : iconifySvg(icon)
-    return {
-      uri: `data:image/svg+xml,${encodeURIComponent(document)}`,
-      tinted: /currentcolor/i.test(document),
-    }
-  })
   return (
-    <If
-      when={svg()}
-      else={(
-        <Canvas
-          testID={props.testID}
-          class={`shrink-0 ${props.class ?? ''}`}
-          style={{ width: props.size ?? 24, height: props.size ?? 24 }}
-          draw={(cx) => {
-            const scale = (props.size ?? 24) / 24
-            cx.scale(scale, scale)
-            // Read the node in the draw callback (the reactive boundary): a
-            // theme/appearance change re-resolves the default color.
-            const color = props.color ?? md.sys.color.onSurface()
-            cx.strokeStyle = color
-            cx.fillStyle = color
-            cx.lineWidth = props.strokeWidth ?? 2
-            cx.lineCap = 'round'
-            cx.lineJoin = 'round'
-            if (props.name !== undefined)
-              ICONS[props.name](cx)
-          }}
-        />
-      )}
-    >
-      {source => (
-        <Image
-          testID={props.testID}
-          class={`shrink-0 ${props.class ?? ''}`}
-          src={source().uri}
-          style={{
-            objectFit: 'contain',
-            width: props.size ?? 24,
-            height: props.size ?? 24,
-            tintColor: source().tinted
-              ? props.color ?? md.sys.color.onSurface()
-              : undefined,
-          }}
-        />
-      )}
-    </If>
+    <Canvas
+      testID={props.testID}
+      class={`shrink-0 ${props.class ?? ''}`}
+      style={{ width: props.size ?? 24, height: props.size ?? 24 }}
+      draw={(cx) => {
+        const scale = (props.size ?? 24) / 24
+        cx.scale(scale, scale)
+        const color = props.color ?? md.sys.color.onSurface()
+        cx.strokeStyle = color
+        cx.fillStyle = color
+        cx.lineWidth = props.strokeWidth ?? 2
+        cx.lineCap = 'round'
+        cx.lineJoin = 'round'
+        ICONS[props.name](cx)
+      }}
+    />
   )
+}
+
+const SLOT_ICONS = new Map<DemoIconName, (props: IconProps) => JSX.Element>()
+
+/**
+ * A cached icon constructor for one demo glyph: the component mounts it with
+ * its reactive `size`, `color` and `strokeWidth`. The cache keeps the identity
+ * stable across reads, so a re-render never swaps the slot and remounts it.
+ */
+export function demoIcon(name: DemoIconName): (props: IconProps) => JSX.Element {
+  let icon = SLOT_ICONS.get(name)
+  if (icon === undefined) {
+    icon = (props: IconProps) => (
+      <DemoIcon
+        name={name}
+        size={props.size}
+        color={props.color}
+        strokeWidth={props.strokeWidth}
+      />
+    )
+    SLOT_ICONS.set(name, icon)
+  }
+  return icon
 }

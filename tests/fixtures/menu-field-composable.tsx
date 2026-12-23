@@ -23,6 +23,7 @@ import {
   MenuSectionLabel,
   MultiAutocompleteField,
 } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 const FRUIT = ['Apple', 'Banana'] as const
@@ -117,7 +118,7 @@ function ExposedCustomDemo() {
               <MenuItem
                 label="Apple"
                 supportingText="Crisp"
-                icon="star"
+                icon={testIcon('star')}
                 selected={scope.value() === 'Apple'}
                 testID="ex-custom-apple"
                 onPress={() => scope.select('Apple')}
@@ -125,7 +126,7 @@ function ExposedCustomDemo() {
               <MenuItem
                 label="Banana"
                 supportingText="Ripe"
-                icon="check"
+                icon={testIcon('check')}
                 selected={scope.value() === 'Banana'}
                 testID="ex-custom-banana"
                 onPress={() => scope.select('Banana')}

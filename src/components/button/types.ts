@@ -10,13 +10,17 @@
  */
 
 import type { JSX, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
 export type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text' | 'elevated'
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 export type ButtonShape = 'round' | 'square'
-/** An icon slot: a name from ./icon (sized and coloured by the button) or a caller element. */
-export type ButtonIcon = IconSource | JSX.Element
+/**
+ * An icon slot: an element rendered as given, or a constructor
+ * `(props: IconProps) => JSX.Element` the button mounts with its reactive size,
+ * colour and weight hint.
+ */
+export type ButtonIcon = IconSlot
 
 export interface ButtonProps {
   /** The button's root view (focus it, measure it). */
@@ -31,14 +35,14 @@ export interface ButtonProps {
   label?: string
   /** Custom content; overrides `label` and the icon slots. */
   children?: JSX.Element
-  /** Leading icon: a name (recommended) or an element. */
+  /** Leading icon: a constructor (sized and coloured by the button) or an element. */
   icon?: ButtonIcon
   /**
-   * The leading icon while selected. Omitted, `icon` is reused; a built-in glyph
-   * gains a heavier stroke and a caller asset is used as-is.
+   * The leading icon while selected. Omitted, `icon` is reused and a constructor
+   * receives the heavier selected stroke; a caller element is used as-is.
    */
   selectedIcon?: ButtonIcon
-  /** Trailing icon: a name (recommended) or an element. */
+  /** Trailing icon: a constructor (sized and coloured by the button) or an element. */
   trailingIcon?: ButtonIcon
   /** What screen readers read instead of the label; the only name a `children`-only button has. */
   accessibilityLabel?: string
@@ -82,12 +86,11 @@ export interface IconButtonProps {
   shape?: ButtonShape
   /** The container's horizontal padding around the icon. */
   width?: IconButtonWidth
-  /** The icon: a name from ./icon (coloured by the button) or a caller element. */
+  /** The icon: a constructor (sized and coloured by the button) or a caller element. */
   icon: ButtonIcon
   /**
-   * The icon while selected. Omitted, `icon` is reused; a built-in closed shape
-   * fills, any other built-in gains a heavier stroke and a caller asset is used
-   * as-is.
+   * The icon while selected. Omitted, `icon` is reused and a constructor receives
+   * the heavier selected stroke; a caller element is used as-is.
    */
   selectedIcon?: ButtonIcon
   /** What screen readers read. Omitted, `tooltip` is the fallback name. */

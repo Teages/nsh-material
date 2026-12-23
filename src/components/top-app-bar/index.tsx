@@ -4,7 +4,7 @@
  * The family is split by layer: `types` (props + slot types), `data` (the token-tree reads and the
  * slots' spoken names), `layout`/`geometry` (pure placement and value math), `model` (the signals and
  * the reads over props/tokens), `scroll` (the scroll input) and one file per rendered layer
- * (`icon-button`, `icon-slot`, `leading`, `title`, `actions`, `overflow`, `single-row`, `two-rows`,
+ * (`icon-button`, `leading`, `title`, `actions`, `overflow`, `single-row`, `two-rows`,
  * `title-width`, `title-stack`). This file binds the context, composes those layers and owns the
  * root's surface.
  *

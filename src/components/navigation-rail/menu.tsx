@@ -10,21 +10,25 @@
  */
 
 import type { ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { NavigationRailTokenContract } from './tokens'
 
 import { View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { createRipple } from '../../foundation/ripple'
 import { navigationRailItemColors } from './data'
-import { navigationRailIconSlot } from './icons'
+
+/** The menu glyph's size (the header slot's icon row; the sets publish no menu row). */
+const MENU_ICON_SIZE = 24
 
 /** The built-in header menu affordance; it reports the toggle and never takes `variant` over. */
 export function NavigationRailMenuButton(props: {
   menu: {
     label?: string
-    icon?: IconSource
-    expandedIcon?: IconSource
+    icon?: IconSlot
+    expandedIcon?: IconSlot
     onClick?: () => void
   }
   expanded: boolean
@@ -34,6 +38,10 @@ export function NavigationRailMenuButton(props: {
 }) {
   const ripple = createRipple()
   const colors = () => navigationRailItemColors({ selected: false }, props.tokens)
+  /** The caller's slot: `expandedIcon` while expanded (when given), else `icon`; none means the house glyph. */
+  const slot = () => props.expanded && props.menu.expandedIcon !== undefined
+    ? props.menu.expandedIcon
+    : props.menu.icon
   return (
     <View
       // Always a function: the compiler writes a non-function ref back into the
@@ -59,13 +67,12 @@ export function NavigationRailMenuButton(props: {
       focusVisibleStyle={{ backgroundColor: colors().focusBackground }}
     >
       {ripple.ink(colors().pressed)}
-      {navigationRailIconSlot(
-        props.expanded && props.menu.expandedIcon !== undefined
-          ? props.menu.expandedIcon
-          : (props.menu.icon ?? 'menu'),
-        24,
-        colors().icon,
-      )}
+      <If
+        when={slot() !== undefined}
+        else={<InternalGlyph name="menu" size={MENU_ICON_SIZE} color={colors().icon} />}
+      >
+        <RenderIconSlot slot={slot()} size={MENU_ICON_SIZE} color={colors().icon} />
+      </If>
     </View>
   )
 }

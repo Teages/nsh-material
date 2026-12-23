@@ -6,6 +6,7 @@
 
 import { AnimatedFab, Fab } from 'nsh-material'
 import { choice, definePlayground, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const COMPONENTS = ['fab', 'animated'] as const
@@ -42,7 +43,7 @@ export const playground = definePlayground(entry, {
         <AnimatedFab
           variant={props.variant}
           shape={props.shape}
-          icon={props.icon}
+          icon={demoIcon(props.icon)}
           accessibilityLabel="Animated FAB"
           disabled={props.disabled}
           onPress={() => ctx.emit('onPress')}
@@ -53,7 +54,7 @@ export const playground = definePlayground(entry, {
         <Fab
           variant={props.variant}
           size={props.size}
-          icon={props.icon}
+          icon={demoIcon(props.icon)}
           accessibilityLabel="Add"
           disabled={props.disabled}
           onPress={() => ctx.emit('onPress')}

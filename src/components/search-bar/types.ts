@@ -8,7 +8,7 @@
  */
 
 import type { InputRef, JSX, KeyEvent } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { AnimatedColor, StaticColor } from '../../foundation/token/component-tokens'
 
 export type SearchBarVariant = 'contained' | 'divided'
@@ -21,12 +21,15 @@ export type SearchBarWidthMode = 'bounded' | 'adaptive'
  * 20dp icons — for a top app bar's title slot or a toolbar.
  */
 export type SearchBarDensity = 'standard' | 'compact'
-/** A built-in icon name, caller-rendered element, or empty slot (`null`). */
-export type SearchBarIcon = IconSource | JSX.Element | null
+/**
+ * An icon slot: an element rendered as given, or a constructor the bar mounts with the slot's
+ * reactive size and colour; `null` is the empty slot.
+ */
+export type SearchBarIcon = IconSlot | null
 
 /** One extra trailing icon button with a 48dp target. */
 export interface SearchBarTrailingAction {
-  /** Built-in icon name or caller-rendered icon. */
+  /** The action's icon slot: a constructor is sized and coloured by the bar, an element is placed as it is. */
   icon: Exclude<SearchBarIcon, null>
   /** Required spoken name because the action has no text label. */
   accessibilityLabel: string
@@ -56,7 +59,10 @@ export interface SearchBarProps {
   leadingIcon?: SearchBarIcon
   /** Trailing icon. Omit for auto-clear on a nonempty query, or pass `null` to suppress auto-clear. */
   trailingIcon?: SearchBarIcon
-  /** Called for built-in trailing icons. Caller-rendered icons handle their own presses. */
+  /**
+   * Called when the trailing icon is a constructor (the bar renders its button). A caller
+   * element keeps its own press.
+   */
   onTrailingIconPress?: () => void
   /** Spoken name of the trailing button. Defaults to "Search action". */
   trailingIconLabel?: string

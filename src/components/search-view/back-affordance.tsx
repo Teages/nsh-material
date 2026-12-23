@@ -7,16 +7,24 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/{SearchView,Scrim}Tokens.kt
  */
 
+import type { JSX } from 'nsh'
+import type { IconProps } from '../../foundation/icon-slot'
 import type { SearchViewModel } from './model'
 
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { SearchActionTarget } from './action-target'
+
+/** The back affordance: the house arrow-back glyph, as an icon constructor. */
+function BACK_ICON(p: IconProps): JSX.Element {
+  return <InternalGlyph name="arrow-back" size={p.size} color={p.color} />
+}
 
 export function SearchBackAffordance(props: { model: SearchViewModel }) {
   const m = props.model
   return (
     <SearchActionTarget
       ref={node => (m.nodes.back = node)}
-      icon="arrow-back"
+      icon={BACK_ICON}
       iconSize={m.barTokens.icon.size()}
       color={m.tokens.header.leadingIcon.color()}
       accessibilityLabel="Back"

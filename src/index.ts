@@ -14,7 +14,7 @@
  *
  * Usage:
  * ```tsx
- * import { Button, Card, Icon, SPRING_FAST_SPATIAL } from "nsh-material";
+ * import { Button, Card, SPRING_FAST_SPATIAL } from "nsh-material";
  * ```
  */
 
@@ -76,10 +76,10 @@ export * from './components/tooltip' // Tooltip, TOOLTIP_TOKENS
 export * from './components/top-app-bar' // TopAppBar, AppBarWithSearch + props/scroll types, TOP_APP_BAR_TOKENS
 
 // Foundation — the shared primitives, by module: the interaction layer (the focus-trap stop, the
-// silent programmatic focus, the modal layer, the ink ripple, roving focus), style, motion, shape, icon and transitions
+// silent programmatic focus, the modal layer, the ink ripple, roving focus), style, motion, shape, the icon slot contract and transitions
 export * from './foundation/focus' // focusSilently/consumeSilentFocus — a focus the library moves itself reveals no tooltip on the node it lands on
 export * from './foundation/focus-sentinel' // FocusTrapSentinel — the boxless Tab stop a modal's focus trap wraps on
-export * from './foundation/icon' // Icon, IconProps, IconName, IconSvg, IconSource, isIconSvg
+export type { IconProps, IconSlot } from './foundation/icon-slot' // what a component icon slot takes: an element, or a constructor of the slot's reactive size/color/strokeWidth (the library ships no icon set)
 export * from './foundation/modal-surface' // ModalSurface + ModalSurfaceProps/ModalPlacement/ModalDismissReason, modalDismissScope — the native modal layer with close-attempt routing
 export * from './foundation/motion' // SPRING_*/EASING_*/DURATION presets, the reduced-motion policy (springTo/timingTo/noTransitionWhenReduced/layoutAnimationAllowed), createOverlayTimeline (a modal overlay's show/hide bookkeeping), PageTransition, directional/enter-exit/container/skeleton motion data
 export * from './foundation/multi-select' // desktop multi-selection: multiSelectClick/RangeStep/Toggle/All/Clear, isPrimarySelectModifier, createMultiSelect + MultiSelect/MultiSelectState/MultiSelectItem/MultiSelectOptions types

@@ -8,6 +8,7 @@
 import type { SplitButtonItem } from 'nsh-material'
 import { SplitButton } from 'nsh-material'
 import { choice, definePlayground, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const VARIANTS = [
@@ -29,9 +30,21 @@ const ITEM_SETS = ['two', 'three', 'with-disabled'] as const
 const ALIGNS = ['bottom', 'top'] as const
 
 const SAVE: SplitButtonItem[] = [
-  { id: 'draft', label: 'Save as draft', icon: 'edit' },
-  { id: 'offline', label: 'Save offline', icon: 'download' },
-  { id: 'scheduled', label: 'Schedule save', icon: 'event' },
+  {
+    id: 'draft',
+    label: 'Save as draft',
+    icon: demoIcon('edit'),
+  },
+  {
+    id: 'offline',
+    label: 'Save offline',
+    icon: demoIcon('download'),
+  },
+  {
+    id: 'scheduled',
+    label: 'Schedule save',
+    icon: demoIcon('event'),
+  },
 ]
 
 /** One item preset: the rows the attached menu lists. */
@@ -66,7 +79,7 @@ export const playground = definePlayground(entry, {
         : props.label}
       icon={props.icon === 'none'
         ? undefined
-        : props.icon}
+        : demoIcon(props.icon)}
       menuAccessibilityLabel={`More options: ${props.label || 'Save'}`}
       actionAccessibilityLabel={props.label === ''
         ? 'Save'

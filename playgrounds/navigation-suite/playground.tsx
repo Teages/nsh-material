@@ -11,6 +11,7 @@ import type { NavigationSuiteEntry } from 'nsh-material'
 import { computed, signal, Text, View, windowSize } from 'nsh'
 import { Badge, IconButton, NavigationSuite, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 /** The M3 breakpoints the suite resolves its presentation from. */
@@ -22,10 +23,26 @@ const STAGE_PADDING = 48
 const DESTINATION_IDS = ['inbox', 'search', 'saved', 'settings'] as const
 
 const BASE: NavigationSuiteEntry[] = [
-  { id: 'inbox', label: 'Inbox', icon: 'mail' },
-  { id: 'search', label: 'Search', icon: 'search' },
-  { id: 'saved', label: 'Saved', icon: 'favorite' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+  {
+    id: 'inbox',
+    label: 'Inbox',
+    icon: demoIcon('mail'),
+  },
+  {
+    id: 'search',
+    label: 'Search',
+    icon: demoIcon('search'),
+  },
+  {
+    id: 'saved',
+    label: 'Saved',
+    icon: demoIcon('favorite'),
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: demoIcon('settings'),
+  },
 ]
 
 /** The destination presets: the suite forwards section labels and dividers to the drawer only. */
@@ -33,7 +50,11 @@ function destinationsFor(preset: string): NavigationSuiteEntry[] {
   if (preset === 'five') {
     return [
       ...BASE,
-      { id: 'alerts', label: 'Alerts', icon: 'bell' },
+      {
+        id: 'alerts',
+        label: 'Alerts',
+        icon: demoIcon('bell'),
+      },
     ]
   }
   if (preset === 'grouped') {
@@ -129,7 +150,7 @@ export const playground = definePlayground(entry, {
         header={props.header === 'menu'
           ? (
               <IconButton
-                icon="menu"
+                icon={demoIcon('menu')}
                 accessibilityLabel="Menu"
                 onPress={() => ctx.emit('onPress', 'menu')}
                 testID={`${ctx.testID}-menu`}

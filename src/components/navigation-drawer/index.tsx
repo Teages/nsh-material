@@ -9,7 +9,7 @@
  * `focus` (the modal's open pass), `motion`
  * (the dismissible dock's layout animation and the modal scrim/panel timeline) and one file per
  * rendered layer (`content`, `dock`, `overlay`, `destination`, `destination-content`,
- * `section-label`, `icon-slot`). This file preserves the family's public surface.
+ * `section-label`). This file preserves the family's public surface.
  *
  * References:
  * - .agents/skills/material-design/references/components/navigation-drawer/

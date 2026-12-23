@@ -10,14 +10,14 @@
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
 // accessibility.md "Labeling elements": a basic dialog is an alertdialog named
 // by its headline (nsh has no aria-labelledby); a full-screen dialog is a task
 // surface, so it takes the dialog role with the same label.
 
-/** An icon slot: a name (sized/colored by the withIcon.icon tokens) or a caller element. */
-export type DialogIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the dialog mounts with its reactive size and colour. */
+export type DialogIcon = IconSlot
 
 /** A dialog action button, rendered as a text button. */
 export interface DialogAction {
@@ -36,7 +36,7 @@ export interface DialogProps {
   initialFocus?: ViewRef | (() => ViewRef | undefined)
   /** Returns keyboard focus to the trigger after the dialog finishes closing. */
   returnFocus?: () => void
-  /** An icon NAME (the withIcon.icon tokens) or an element, centered above the headline. */
+  /** An icon slot (the withIcon.icon tokens) or an element, centered above the headline. */
   icon?: DialogIcon
   /** Headline-small; optional in the hub, and labels the dialog for AT. */
   headline?: string

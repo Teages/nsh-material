@@ -10,8 +10,8 @@ takes the 16dp padding in place of the legacy 24dp.
 
 A selected toggle wants a filled glyph, and where none exists the hub says to
 "increase the weight" without a number: 2.5, one step above the 2-grid build
-stroke. The set only strokes, so `favorite` and `star` are filled by name and
-any other built-in takes that stroke — unless `selectedIcon` replaces the glyph.
+stroke. An icon constructor receives that heavier selected stroke — unless
+`selectedIcon` replaces the glyph outright.
 
 The hub sets no minimum width, so androidx's `ButtonDefaults.MinWidth` supplies
 58dp. A width-bounded label wraps instead of clipping — the guidelines want a

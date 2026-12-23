@@ -12,6 +12,7 @@
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { IconButton } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 /**
@@ -38,7 +39,7 @@ function DynamicGeometryProbe() {
           variant="filled"
           size={phases[phase()].size}
           width={phases[phase()].width}
-          icon="favorite"
+          icon={testIcon('favorite')}
           accessibilityLabel="Dynamic geometry"
           testID="ib-dynamic"
           onPress={() => phase.update(v => (v + 1) % 3)}
@@ -63,7 +64,7 @@ function IconButtonDemoApp() {
         <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
           <IconButton
             variant="filled"
-            icon="favorite"
+            icon={testIcon('favorite')}
             selected={selected()}
             accessibilityLabel="Add to favorites"
             testID="ib-toggle"
@@ -80,7 +81,7 @@ function IconButtonDemoApp() {
         <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
           <IconButton
             variant="filled"
-            icon="favorite"
+            icon={testIcon('favorite')}
             selected={iconSelected()}
             selectedIcon={<Text testID="ib-selected-icon">filled</Text>}
             accessibilityLabel="Favorite icon toggle"

@@ -17,8 +17,11 @@
 import type { InputRef } from 'nsh'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { Icon, SearchBar } from '../../src/index'
+import { SearchBar } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
+
+const PERSON_ICON = testIcon('person')
 
 /** A caption line (exact-match friendly: no trailing spaces). */
 function Caption(props: { id: string, text: string }) {
@@ -92,7 +95,7 @@ function LabeledRow() {
       testID="bar-labeled"
       value=""
       placeholder="Search labeled messages"
-      trailingIcon="bell"
+      trailingIcon={testIcon('bell')}
       trailingIconLabel="Notifications"
     />
   )
@@ -120,7 +123,7 @@ function AvatarRow() {
             backgroundColor: '#e8def8',
           }}
         >
-          <Icon name="person" size={18} color="#4a4458" />
+          <PERSON_ICON size={18} color="#4a4458" />
         </View>
       )}
       onChange={({ value }) => q.set(value)}

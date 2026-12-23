@@ -1,6 +1,6 @@
 /**
- * The top app bar's trailing actions region: the actions that fit, each its own 48dp button (a
- * descriptor keeps its badge), and the overflow button that opens the rest.
+ * The top app bar's trailing actions region: the actions that fit, each its own 48dp button (an
+ * icon slot; a descriptor keeps its badge), and the overflow button that opens the rest.
  *
  * References:
  * - .agents/skills/material-design/references/components/app-bars/
@@ -15,21 +15,21 @@ import type { TopAppBarModel } from './model'
 import type { TopAppBarActionItem } from './types'
 
 import { View } from 'nsh'
-import { Icon, isIconSource } from '../../foundation/icon'
+import { isIconConstructor, RenderIconSlot } from '../../foundation/icon-slot'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { BadgeSlot } from '../badge'
 import { AppBarIconButton } from './icon-button'
-import { renderAppBarIcon } from './icon-slot'
 import { OverflowActions } from './overflow'
 import { isActionDescriptor } from './types'
 
-/** A name or descriptor renders the bar's own button; a badge's subtree is hidden from AT. */
+/** An icon slot renders the bar's own button; a descriptor keeps its badge; a badge's subtree is hidden from AT. */
 function renderAction(m: TopAppBarModel, action: TopAppBarActionItem, index: number): JSX.Element {
   if (!isActionDescriptor(action)) {
-    if (!isIconSource(action))
+    // A caller element is placed as it is: the bar adds no button and cannot invoke it from the overflow.
+    if (!isIconConstructor(action))
       return action
-    const icon = renderAppBarIcon(action, m.trailingIconColor(), m.chromeIconSize())
-    if (icon === null)
-      return <View />
+    // Made once and passed by name (see ./leading): a rebuilt element would remount the icon.
+    const icon = <RenderIconSlot slot={action} size={m.chromeIconSize()} color={m.trailingIconColor()} />
     return (
       <AppBarIconButton
         icon={icon}
@@ -41,33 +41,28 @@ function renderAction(m: TopAppBarModel, action: TopAppBarActionItem, index: num
       />
     )
   }
-  const icon = () => renderAppBarIcon(action.icon, m.trailingIconColor(), m.chromeIconSize())
-  const badgedIcon = () => {
-    if (action.badge === undefined)
-      return icon()
-    return (
-      <View
-        style={{
-          position: 'relative',
-          width: m.chromeIconSize(),
-          height: m.chromeIconSize(),
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {icon()}
+  const icon = <RenderIconSlot slot={action.icon} size={m.chromeIconSize()} color={m.trailingIconColor()} />
+  const control = action.badge === undefined
+    ? icon
+    : (
         <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
+          style={{
+            position: 'relative',
+            width: m.chromeIconSize(),
+            height: m.chromeIconSize(),
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
-          <BadgeSlot>{action.badge}</BadgeSlot>
+          {icon}
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <BadgeSlot>{action.badge}</BadgeSlot>
+          </View>
         </View>
-      </View>
-    )
-  }
-  const control = badgedIcon()
-  if (control === null)
-    return <View />
+      )
   return (
     <AppBarIconButton
       icon={control}
@@ -84,6 +79,8 @@ function renderAction(m: TopAppBarModel, action: TopAppBarActionItem, index: num
 
 /** The region, wrapped in one row (a render helper: the row re-runs with the measured count). */
 export function renderTopAppBarActions(m: TopAppBarModel): JSX.Element {
+  // Made once and passed by name (see ./leading): a rebuilt element would remount the glyph.
+  const overflowIcon = <InternalGlyph name="more-vert" size={m.chromeIconSize()} color={m.trailingIconColor()} />
   return (
     <View
       onLayout={m.props.centerAligned
@@ -123,13 +120,7 @@ export function renderTopAppBarActions(m: TopAppBarModel): JSX.Element {
               count={m.visibleActionCount()}
               actionLabel={m.actionLabel}
               onActionPress={m.props.onActionPress}
-              icon={(
-                <Icon
-                  name="more-vert"
-                  size={m.chromeIconSize()}
-                  color={m.trailingIconColor()}
-                />
-              )}
+              icon={overflowIcon}
             />
           )
         : null}

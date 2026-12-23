@@ -8,15 +8,15 @@
  */
 
 import type { ViewStyle } from 'nsh'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { BaseTheme } from '../../foundation/token/material-theme'
-import type { SearchBarIcon } from './types'
 
 import { View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { stateLayerOpacityFrom } from '../../foundation/token/read'
-import { renderIconSlot } from './icon-slot'
 
 /** NOTE: no search-bar `focus.indicator` row exists; the ring reads the sys rows. */
 function searchBarTrailingFocusRing(md: BaseTheme): ViewStyle {
@@ -33,7 +33,8 @@ function searchBarTrailingFocusRing(md: BaseTheme): ViewStyle {
 }
 
 export interface SearchBarTrailingActionProps {
-  icon: Exclude<SearchBarIcon, null>
+  /** The action's icon slot: a constructor is sized and coloured here, an element is placed as it is. */
+  icon: IconSlot
   iconSize: number
   target: number
   color: () => string
@@ -87,7 +88,7 @@ export function SearchBarTrailingAction(props: SearchBarTrailingActionProps) {
         color: layer(),
         opacity: props.pressedOpacity,
       })}
-      {renderIconSlot(props.icon, props.iconSize, layer())}
+      <RenderIconSlot slot={props.icon} size={props.iconSize} color={layer()} />
     </View>
   )
 }

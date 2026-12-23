@@ -14,25 +14,13 @@
 import type { NavigationBarItemModel } from './item-model'
 
 import { View } from 'nsh'
-import { Icon, iconData, iconName } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { Badge, BadgeSlot } from '../badge'
 import { navigationBarBadgeStyle, navigationBarIconBoxStyle } from './layout'
 
 /** The icon with its badge anchor: a 24dp relative box. */
 export function NavigationBarIconBox(props: { model: NavigationBarItemModel }) {
   const m = props.model
-  const icon = () => {
-    const state = m.iconState()
-    return (
-      <Icon
-        name={iconName(state.icon)}
-        icon={iconData(state.icon)}
-        size={m.iconSize()}
-        color={m.colors().icon}
-        strokeWidth={state.strokeWidth}
-      />
-    )
-  }
   /** The badge slot's child: the caller's element or the family-drawn value. */
   const badgeElement = () => {
     const value = m.item().badgeValue
@@ -48,9 +36,24 @@ export function NavigationBarIconBox(props: { model: NavigationBarItemModel }) {
     )
   }
   return (
-    <If when={m.badge().shown} else={icon()}>
+    <If
+      when={m.badge().shown}
+      else={(
+        <RenderIconSlot
+          slot={m.iconState().icon}
+          size={m.iconSize()}
+          color={m.colors().icon}
+          strokeWidth={m.iconState().strokeWidth}
+        />
+      )}
+    >
       <View style={navigationBarIconBoxStyle(m.iconSize())}>
-        {icon()}
+        <RenderIconSlot
+          slot={m.iconState().icon}
+          size={m.iconSize()}
+          color={m.colors().icon}
+          strokeWidth={m.iconState().strokeWidth}
+        />
         {/* The badge's text is already in the item's name: hiding the subtree keeps
             Android from exposing it as a second stop inside the tab. */}
         <View

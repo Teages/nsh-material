@@ -21,25 +21,46 @@ import type { ViewRef } from 'nsh'
 import type { NavigationDrawerEntry } from '../../src/index'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Badge, Button, NavigationDrawer } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 /** Modal destinations: presses bump per-id counters (positive control). */
 const MODAL_ITEMS: NavigationDrawerEntry[] = [
-  { id: 'inbox', label: 'Inbox', icon: 'mail' },
+  {
+    id: 'inbox',
+    label: 'Inbox',
+    icon: testIcon('mail'),
+  },
   // A destination whose visible text is ambiguous: the hub's clarified
   // a11y label rides `accessibilityLabel` ("Recent images" for "Recents").
   {
     id: 'starred',
     label: 'Starred',
-    icon: 'star',
+    icon: testIcon('star'),
     accessibilityLabel: 'Starred items',
   },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: testIcon('settings'),
+  },
 ]
 const DOCK_ITEMS: NavigationDrawerEntry[] = [
-  { id: 'inbox', label: 'Inbox', icon: 'mail' },
-  { id: 'starred', label: 'Starred', icon: 'star' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+  {
+    id: 'inbox',
+    label: 'Inbox',
+    icon: testIcon('mail'),
+  },
+  {
+    id: 'starred',
+    label: 'Starred',
+    icon: testIcon('star'),
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: testIcon('settings'),
+  },
 ]
 
 function Caption(props: { children: string }) {
@@ -58,13 +79,21 @@ function NavigationDrawerDemoApp() {
   const rovingFocus = signal('')
   let rovingBeforeNode: ViewRef | undefined
   const rovingItems: NavigationDrawerEntry[] = [
-    { id: 'alpha', label: 'Alpha', icon: 'home' },
-    { id: 'beta', label: 'Beta', icon: 'mail' },
+    {
+      id: 'alpha',
+      label: 'Alpha',
+      icon: testIcon('home'),
+    },
+    {
+      id: 'beta',
+      label: 'Beta',
+      icon: testIcon('mail'),
+    },
     // Disabled: skipped by the roving and inert to presses.
     {
       id: 'gamma',
       label: 'Gamma',
-      icon: 'settings',
+      icon: testIcon('settings'),
       disabled: true,
     },
     // The badge element is visual; badgeLabel is what the row's ONE name
@@ -72,7 +101,7 @@ function NavigationDrawerDemoApp() {
     {
       id: 'delta',
       label: 'Delta',
-      icon: 'star',
+      icon: testIcon('star'),
       badge: <Badge count={2} />,
       badgeLabel: '2 unread',
     },
@@ -85,8 +114,8 @@ function NavigationDrawerDemoApp() {
     {
       id: 'work',
       label: 'Work',
-      icon: 'star',
-      activeIcon: 'check-circle',
+      icon: testIcon('star'),
+      activeIcon: testIcon('check-circle'),
     },
     { kind: 'divider' },
     {

@@ -18,6 +18,7 @@ import type { ViewRef } from 'nsh'
 import type { NavigationDrawerEntry } from '../../src/index'
 import { keymap, mount, signal, Text, View } from 'nsh'
 import { NavigationDrawer, TextField } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 const TEXT = { fontSize: 14, lineHeight: 20, color: '#000000' }
@@ -63,9 +64,21 @@ function Row(props: {
 }
 
 const ITEMS: NavigationDrawerEntry[] = [
-  { id: 'inbox', label: 'Inbox', icon: 'mail' },
-  { id: 'starred', label: 'Starred', icon: 'star' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+  {
+    id: 'inbox',
+    label: 'Inbox',
+    icon: testIcon('mail'),
+  },
+  {
+    id: 'starred',
+    label: 'Starred',
+    icon: testIcon('star'),
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: testIcon('settings'),
+  },
 ]
 
 function NavigationDrawerModalApp() {

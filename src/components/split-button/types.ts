@@ -11,19 +11,19 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { MenuAlign } from '../menu'
 
 export type SplitButtonVariant = 'filled' | 'tonal' | 'elevated' | 'outlined'
 export type SplitButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
-/** An icon slot: a name (sized + colored here) or a caller element (caller owns both). */
-export type SplitButtonIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the button mounts with its reactive size, colour and weight hint. */
+export type SplitButtonIcon = IconSlot
 
 export interface SplitButtonItem {
   id: string
   label: string
-  /** Optional leading icon of the menu row (`IconSource`). */
-  icon?: IconSource
+  /** Optional leading icon of the menu row. */
+  icon?: IconSlot
   /**
    * A row the menu shows but cannot select (guidelines.md): it stays visible,
    * focusable and announces its disabled state.
@@ -38,7 +38,7 @@ export interface SplitButtonProps {
    * `actionAccessibilityLabel` so the action keeps a name.
    */
   label?: string
-  /** The action's icon: a name (sized + colored per variant) or an element (caller owns its color). */
+  /** The action's icon: a constructor (sized and coloured per variant) or an element (caller owns its size and colour). */
   icon?: SplitButtonIcon
   /** Accessible name of the leading action, overriding the label — the only name an icon-only action has. */
   actionAccessibilityLabel?: string

@@ -11,22 +11,22 @@
  */
 
 import type { JSX, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
 export type ButtonGroupSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 /** The two published shapes (specs.md "Default shape | Round, square"). */
 export type ButtonGroupShape = 'round' | 'square'
 /** The two published variants (overview: "Two variants: standard and connected"). */
 export type ButtonGroupVariant = 'connected' | 'standard'
-/** An icon slot: a name (sized + colored here) or a caller element (caller owns both). */
-export type ButtonGroupIcon = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor the segment mounts with its reactive size and colour. */
+export type ButtonGroupIcon = IconSlot
 
 export interface ButtonGroupOption {
   id: string
   label?: string
   /** The name an icon-only or `content` segment carries instead of visible text (icon-buttons/accessibility.md). */
   accessibilityLabel?: string
-  /** The action's icon: a name (colored per the selection and disabled states) or an element (caller owns its color). */
+  /** The action's icon: a constructor (coloured per the selection and disabled states) or an element (caller owns its colour). */
   icon?: ButtonGroupIcon
   /** Custom item (androidx `ButtonGroupScope.customItem`): a caller element as the segment's ENTIRE content. */
   content?: JSX.Element

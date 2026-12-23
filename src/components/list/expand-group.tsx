@@ -15,7 +15,7 @@ import type { ListTokenContract } from './tokens'
 import type { ListExpandGroupProps } from './types'
 
 import { computed, effect, LayoutAnimation, signal, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { layoutAnimationAllowed } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -120,7 +120,7 @@ export function ListExpandGroup(props: ListExpandGroupProps) {
                   backgroundColor: colors().chipContainer,
                 }}
               >
-                <Icon
+                <InternalGlyph
                   name={expanded()
                     ? 'expand-less'
                     : 'expand-more'}

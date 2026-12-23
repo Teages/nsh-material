@@ -11,6 +11,7 @@ import type { TabsIndicatorState } from 'nsh-material'
 import { signal, View } from 'nsh'
 import { Tabs, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const TEXT_ITEMS = [
@@ -20,28 +21,40 @@ const TEXT_ITEMS = [
 ]
 
 const ICON_ITEMS = [
-  { id: 'home', label: 'Home', icon: 'home' as const },
-  { id: 'favorites', label: 'Favorites', icon: 'favorite' as const },
-  { id: 'profile', label: 'Profile', icon: 'person' as const },
+  {
+    id: 'home',
+    label: 'Home',
+    icon: demoIcon('home'),
+  },
+  {
+    id: 'favorites',
+    label: 'Favorites',
+    icon: demoIcon('favorite'),
+  },
+  {
+    id: 'profile',
+    label: 'Profile',
+    icon: demoIcon('person'),
+  },
 ]
 
 const LEADING_ICON_ITEMS = [
   {
     id: 'home',
     label: 'Map',
-    icon: 'map' as const,
+    icon: demoIcon('map'),
     iconPosition: 'leading' as const,
   },
   {
     id: 'favorites',
     label: 'Edit',
-    icon: 'edit' as const,
+    icon: demoIcon('edit'),
     iconPosition: 'leading' as const,
   },
   {
     id: 'profile',
     label: 'Photos',
-    icon: 'camera' as const,
+    icon: demoIcon('camera'),
     iconPosition: 'leading' as const,
   },
 ]
@@ -58,17 +71,25 @@ const MANY_ITEMS = [
 ]
 
 const DISABLED_ITEMS = [
-  { id: 'home', label: 'Home', icon: 'home' as const },
+  {
+    id: 'home',
+    label: 'Home',
+    icon: demoIcon('home'),
+  },
   {
     id: 'favorites',
     label: 'Favorites',
-    icon: 'favorite' as const,
+    icon: demoIcon('favorite'),
     disabled: true,
   },
-  { id: 'profile', label: 'Profile', icon: 'person' as const },
+  {
+    id: 'profile',
+    label: 'Profile',
+    icon: demoIcon('person'),
+  },
 ]
 
-const ITEM_SETS: Record<string, typeof TEXT_ITEMS> = {
+const ITEM_SETS: Record<string, { id: string, label: string, icon?: ReturnType<typeof demoIcon>, iconPosition?: 'leading', disabled?: boolean }[]> = {
   text: TEXT_ITEMS,
   icons: ICON_ITEMS,
   leading: LEADING_ICON_ITEMS,

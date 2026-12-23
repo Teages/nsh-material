@@ -13,7 +13,13 @@
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { List, ListItem, SwipeToDismiss } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
+
+const MAIL_ICON = testIcon('mail')
+const STAR_ICON = testIcon('star')
+const PHONE_ICON = testIcon('phone')
+const CHECK_CIRCLE_ICON = testIcon('check-circle')
 
 /**
  * The long-press selection mode (hub docs/foundations/interaction/
@@ -48,13 +54,13 @@ function ModeDemo() {
     chosen.set([])
   }
 
-  const row = (id: string, headline: string, leading: 'mail' | 'star' | 'phone') => (
+  const row = (id: string, headline: string, leading: ReturnType<typeof testIcon>) => (
     <ListItem
       headline={headline}
       leading={leading}
       selected={mode() && chosen().includes(id)}
       trailing={mode() && chosen().includes(id)
-        ? 'check-circle'
+        ? CHECK_CIRCLE_ICON
         : undefined}
       onPress={() => (mode()
         ? toggleInMode(id)
@@ -79,9 +85,9 @@ function ModeDemo() {
         </View>
       </If>
       <List testID="list-mode">
-        {row('mail', 'Mail row', 'mail')}
-        {row('star', 'Star row', 'star')}
-        {row('phone', 'Phone row', 'phone')}
+        {row('mail', 'Mail row', MAIL_ICON)}
+        {row('star', 'Star row', STAR_ICON)}
+        {row('phone', 'Phone row', PHONE_ICON)}
       </List>
     </View>
   )

@@ -6,6 +6,7 @@
 
 import { IconButton } from 'nsh-material'
 import { choice, definePlayground, optionalToggle, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const VARIANTS = [
@@ -48,11 +49,11 @@ export const playground = definePlayground(entry, {
       size={props.size}
       shape={props.shape}
       width={props.width}
-      icon={props.icon}
+      icon={demoIcon(props.icon)}
       selected={props.selected}
       selectedIcon={props.selectedIcon === 'same'
         ? undefined
-        : props.selectedIcon}
+        : demoIcon(props.selectedIcon)}
       accessibilityLabel={props.icon.replace('-', ' ')}
       tooltip={props.tooltip === ''
         ? undefined

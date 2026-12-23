@@ -41,6 +41,7 @@ import {
 
   TextField,
 } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function Caption(props: { children: string }) {
@@ -247,7 +248,7 @@ function DialogDemoApp() {
           log('anatomy-dismiss')
         }}
         returnFocus={() => anatomyTrigger?.focus()}
-        icon="warning"
+        icon={testIcon('warning')}
         headline="Delete project?"
         divider
         form={(

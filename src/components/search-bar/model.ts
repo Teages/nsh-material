@@ -48,11 +48,10 @@ export function createSearchBarModel(
   const slotted = () => contained() || compact()
   const clampWidth = () => props.constrainWidth !== false
 
-  const leading = () => (props.leadingIcon === undefined
-    ? 'search'
-    : props.leadingIcon)
+  /** The leading slot's value: `undefined` is the house search glyph, `null` no leading icon. */
+  const leading = () => props.leadingIcon
   const clearActive = () => props.trailingIcon === undefined && props.value !== ''
-  const hasLeading = () => leading() !== null
+  const hasLeading = () => props.leadingIcon !== null
   // NOTE: Reserve trailing padding before clear appears so the query does not shift on the first edit.
   const hasTrailingActions = () =>
     props.trailingIcon !== null || (props.trailingActions?.length ?? 0) > 0

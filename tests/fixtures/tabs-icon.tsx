@@ -6,6 +6,7 @@
 
 import { mount, signal, Text, View } from 'nsh'
 import { Tabs } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 const selected = signal('home')
@@ -15,8 +16,16 @@ function TabsIconScreen() {
     <View style={{ padding: 24, rowGap: 12, backgroundColor: '#ffffff' }}>
       <Tabs
         items={[
-          { id: 'home', icon: 'home', accessibilityLabel: 'Home tab' },
-          { id: 'search', icon: 'search', accessibilityLabel: 'Search tab' },
+          {
+            id: 'home',
+            icon: testIcon('home'),
+            accessibilityLabel: 'Home tab',
+          },
+          {
+            id: 'search',
+            icon: testIcon('search'),
+            accessibilityLabel: 'Search tab',
+          },
         ]}
         value={selected()}
         onChange={id => selected.set(id)}

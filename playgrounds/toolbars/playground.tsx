@@ -18,19 +18,44 @@ import type { FloatingToolbarItem } from 'nsh-material'
 import { signal, View } from 'nsh'
 import { DockedToolbar, FloatingToolbar, ToolbarFab } from 'nsh-material'
 import { choice, definePlayground, number, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const FEW: FloatingToolbarItem[] = [
-  { id: 'edit', label: 'Edit', icon: 'edit' },
-  { id: 'photos', label: 'Photos', icon: 'image' },
-  { id: 'share', label: 'Share', icon: 'share' },
-  { id: 'delete', label: 'Delete', icon: 'delete' },
+  {
+    id: 'edit',
+    label: 'Edit',
+    icon: demoIcon('edit'),
+  },
+  {
+    id: 'photos',
+    label: 'Photos',
+    icon: demoIcon('image'),
+  },
+  {
+    id: 'share',
+    label: 'Share',
+    icon: demoIcon('share'),
+  },
+  {
+    id: 'delete',
+    label: 'Delete',
+    icon: demoIcon('delete'),
+  },
 ]
 
 const MANY: FloatingToolbarItem[] = [
   ...FEW,
-  { id: 'favorite', label: 'Favorite', icon: 'favorite' },
-  { id: 'star', label: 'Star', icon: 'star' },
+  {
+    id: 'favorite',
+    label: 'Favorite',
+    icon: demoIcon('favorite'),
+  },
+  {
+    id: 'star',
+    label: 'Star',
+    icon: demoIcon('star'),
+  },
 ]
 
 const ITEM_SETS: Record<string, FloatingToolbarItem[]> = {
@@ -78,7 +103,7 @@ export const playground = definePlayground(entry, {
           <ToolbarFab
             variant={props.variant}
             size="regular"
-            icon="add"
+            icon={demoIcon('add')}
             accessibilityLabel="Create"
           />
         )

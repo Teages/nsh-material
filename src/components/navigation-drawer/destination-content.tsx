@@ -13,7 +13,7 @@
 import type { NavigationDrawerDestinationModel } from './destination-model'
 
 import { Text, View } from 'nsh'
-import { navigationDrawerIconSlot } from './icon-slot'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { navigationDrawerDestinationContentBox } from './layout'
 
 /** androidx DisabledAlpha 0.38 (ColorScheme.kt:1544); no drawer disabled row. */
@@ -33,7 +33,12 @@ export function NavigationDrawerDestinationContent(props: { model: NavigationDra
         },
       ]}
     >
-      {navigationDrawerIconSlot(m.icon(), m.iconSize(), m.colors().icon, m.iconStrokeWidth())}
+      <RenderIconSlot
+        slot={m.icon()}
+        size={m.iconSize()}
+        color={m.colors().icon}
+        strokeWidth={m.iconStrokeWidth()}
+      />
       {/* The selected label rides the active weight row; single line, truncates. */}
       <Text
         style={[

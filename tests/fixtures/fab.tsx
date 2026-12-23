@@ -9,6 +9,7 @@
 
 import { mount, signal, Text, View } from 'nsh'
 import { AnimatedFab, Fab } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 /**
@@ -21,7 +22,7 @@ function ExpandCollapseRow() {
     <View style={{ flexDirection: 'row', columnGap: 8, alignItems: 'center' }}>
       <Fab
         size="small"
-        icon="add"
+        icon={testIcon('add')}
         label="Send"
         expanded={expanded()}
         testID="f-expand-collapse"
@@ -50,7 +51,7 @@ function AnimatedRow() {
         shape={cookie()
           ? 'cookie'
           : 'circle'}
-        icon="add"
+        icon={testIcon('add')}
         accessibilityLabel="Animated FAB"
         testID="f-animated"
         onPress={() => {

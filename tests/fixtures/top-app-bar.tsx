@@ -15,7 +15,10 @@
 
 import { cleanup, mount, Scroll, signal, Text, View } from 'nsh'
 import { Badge, badgeAnnouncement, Button, TopAppBar } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
+
+const MENU_ICON = testIcon('menu')
 
 const CONTROL_TEXT = { fontSize: 14, lineHeight: 20, color: '#000000' }
 
@@ -64,20 +67,20 @@ function TopAppBarDemoApp() {
         <TopAppBar
           title="Files"
           adaptiveActions
-          leading="menu"
+          leading={MENU_ICON}
           actions={[
-            'search',
-            'share',
-            'favorite',
-            'download',
-            'edit',
-            'delete',
-            'bell',
-            'settings',
-            'mail',
-            'phone',
-            'camera',
-            'image',
+            testIcon('search'),
+            testIcon('share'),
+            testIcon('favorite'),
+            testIcon('download'),
+            testIcon('edit'),
+            testIcon('delete'),
+            testIcon('bell'),
+            testIcon('settings'),
+            testIcon('mail'),
+            testIcon('phone'),
+            testIcon('camera'),
+            testIcon('image'),
           ]}
           actionLabels={[
             'Search',
@@ -108,7 +111,7 @@ function TopAppBarDemoApp() {
           title="Updates"
           actions={[
             {
-              icon: 'bell',
+              icon: testIcon('bell'),
               accessibilityLabel: 'Notifications',
               badge: <Badge count={7} pin testID="tab-badge-count-dot" />,
               badgeLabel: badgeAnnouncement({ count: 7 }),
@@ -116,7 +119,7 @@ function TopAppBarDemoApp() {
               testID: 'tab-badge-count',
             },
             {
-              icon: 'mail',
+              icon: testIcon('mail'),
               accessibilityLabel: 'Updates',
               badge: <Badge dot pin testID="tab-badge-dot-mark" />,
               badgeLabel: badgeAnnouncement({ dot: true }),
@@ -124,13 +127,13 @@ function TopAppBarDemoApp() {
               testID: 'tab-badge-dot',
             },
             {
-              icon: 'event',
+              icon: testIcon('event'),
               accessibilityLabel: 'Inbox',
               badge: <Badge count={3} pin testID="tab-badge-silent-mark" />,
               testID: 'tab-badge-silent',
             },
-            // The legacy name form still renders beside descriptors.
-            'search',
+            // The bare icon-slot action still renders beside descriptors.
+            testIcon('search'),
           ]}
           testID="tab-badge"
         />
@@ -145,18 +148,18 @@ function TopAppBarDemoApp() {
           adaptiveActions
           actions={[
             ...Array.from({ length: 6 }, (_, i) => ({
-              icon: 'edit' as const,
+              icon: testIcon('edit'),
               accessibilityLabel: `Edit ${i + 1}`,
               onPress: () => badgePress.update(n => n + 100),
             })),
             {
-              icon: 'delete' as const,
+              icon: testIcon('delete'),
               accessibilityLabel: 'Delete',
               onPress: () => badgePress.update(n => n + 1000),
               testID: 'tab-ada-delete',
             },
             {
-              icon: 'bell' as const,
+              icon: testIcon('bell'),
               accessibilityLabel: 'Notifications',
               badge: <Badge count={12} pin />,
               badgeLabel: badgeAnnouncement({ count: 12 }),
@@ -176,8 +179,11 @@ function TopAppBarDemoApp() {
             : 'Inbox'}
           size="large"
           adaptiveActions
-          leading="menu"
-          actions={['search', 'more-vert']}
+          leading={MENU_ICON}
+          actions={[
+            testIcon('search'),
+            testIcon('more-vert'),
+          ]}
           testID="tab-element"
         />
         <View style={{ flexDirection: 'row', columnGap: 8 }}>

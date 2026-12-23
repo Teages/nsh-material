@@ -271,8 +271,7 @@ test('the value indicator: the mixed type row verbatim and the 12dp bottom space
 })
 
 test('the inset icon reaches the rendered track, and the size / centered gating holds', async () => {
-  // The library's NAME path draws an <Icon> Canvas (no frame). These rows
-  // pass an ELEMENT inset icon instead: the slot returns it as-is inside
+  // These rows pass an ELEMENT inset icon: the slot returns it as-is inside
   // the library's absolute, track-height host, so its onLayout reports the
   // REAL slot geometry — its 24×24 box and, through origin.y, the size
   // row's track height centering it ((56−24)/2 = 16 on l, (96−24)/2 = 36 on

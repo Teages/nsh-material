@@ -18,6 +18,7 @@
 import type { ViewRef } from 'nsh'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, Menu, MenuItem } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function Caption(props: { children: string }) {
@@ -97,7 +98,7 @@ function MenuDemoApp() {
                 />
                 <MenuItem
                   label="Rename"
-                  icon="edit"
+                  icon={testIcon('edit')}
                   trailingText="F2"
                   testID="mx-sort-rename"
                   onPress={() => log('rename')}

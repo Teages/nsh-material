@@ -22,6 +22,7 @@ import type { ViewRef } from 'nsh'
 
 import { keymap, mount, signal, Text, View } from 'nsh'
 import { Button, IconButton, Menu, MenuItem } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function IconButtonMenuApp() {
@@ -41,7 +42,7 @@ function IconButtonMenuApp() {
             trigger = node
           }}
           variant="standard"
-          icon="more-vert"
+          icon={testIcon('more-vert')}
           accessibilityLabel="More options"
           tooltip="Open the options menu"
           expanded={menuOpen()}
@@ -70,7 +71,7 @@ function IconButtonMenuApp() {
       {/* Row B */}
       <IconButton
         variant="standard"
-        icon="star"
+        icon={testIcon('star')}
         accessibilityLabel="Starred"
         tooltip="Toggle the star"
         expanded={expanded()}

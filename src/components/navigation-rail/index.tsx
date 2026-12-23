@@ -7,7 +7,7 @@
  * `motion` (the width's layout animation and the overlay panel timeline), `keys` (the
  * focus-independent Escape binding) and one file per rendered layer (`rail`, `surface`, `overlay`,
  * `header`, `menu`, `item`, `item-horizontal`,
- * `item-vertical`, `indicator`, `badge`, `icons`). This file preserves the family's public surface.
+ * `item-vertical`, `indicator`, `badge`). This file preserves the family's public surface.
  *
  * References:
  * - .agents/skills/material-design/references/components/navigation-rail/

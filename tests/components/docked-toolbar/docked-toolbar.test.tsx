@@ -26,7 +26,6 @@
  */
 
 import { expect, open, test } from 'nsh/test'
-
 import {
   dockedToolbarJustifyContent,
   dockedToolbarOverflowCapacity,
@@ -35,9 +34,11 @@ import {
   isDockedToolbarDividerItem,
   isDockedToolbarSlotItem,
 } from '../../../src/components/docked-toolbar'
+
 import {
   TOOLBAR_TOKENS,
 } from '../../../src/components/docked-toolbar/tokens'
+import { testIcon } from '../../icon-helper'
 
 function parseRuntime(app: any, hidden: number, ids: string[]) {
   const hiddenLine
@@ -357,7 +358,10 @@ test('item kinds: the guards split a run into actions, slots and dividers', () =
   // only ACTIONS overflow, a slot is the caller's element and a divider is
   // decorative — so capacity and the roving index count actions alone.
   const items = [
-    { id: 'a', icon: 'edit' },
+    {
+      id: 'a',
+      icon: testIcon('edit'),
+    },
     { id: 'gap', divider: true },
     { id: 'slot', slot: null },
   ] as any[]

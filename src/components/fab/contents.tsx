@@ -11,14 +11,14 @@
 import type { RippleApi } from '../../foundation/ripple'
 import type { FabModel } from './model'
 import { Text } from 'nsh'
-import { renderIconSlot } from './icon-slot'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 
 export function FabContents(props: { model: FabModel, ripple: RippleApi }) {
   return (
     <>
       {/* The pressed ink, clipped by the visual container. */}
       {props.ripple.ink(props.model.pressedLayer())}
-      {renderIconSlot(props.model.props.icon, props.model.metrics().iconSize, props.model.iconColor())}
+      <RenderIconSlot slot={props.model.props.icon} size={props.model.metrics().iconSize} color={props.model.iconColor()} />
       {props.model.labelShown()
         ? (
             <Text style={[

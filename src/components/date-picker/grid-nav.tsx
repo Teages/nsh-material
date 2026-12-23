@@ -16,7 +16,7 @@ import type { DatePickerTokenContract } from './tokens'
 
 import { Text, View } from 'nsh'
 import { MONTH_NAMES } from '../../foundation/calendar'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { hitSlopForTarget, withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -61,6 +61,8 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
   const md = useMaterialTheme()
   const m = props.model
   const menu = props.menu
+  const prevIcon = <InternalGlyph name="chevron-left" />
+  const nextIcon = <InternalGlyph name="chevron-right" />
 
   return (
     <View style={{
@@ -136,7 +138,7 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
                 ],
               }}
             >
-              <Icon
+              <InternalGlyph
                 name="arrow-drop-down"
                 size={tokens.docked.menuButton.icon.size()}
                 color={tokens.docked.menuButton.icon.color() as string}
@@ -208,7 +210,7 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
                 ],
               }}
             >
-              <Icon
+              <InternalGlyph
                 name="arrow-drop-down"
                 size={tokens.docked.menuButton.icon.size()}
                 color={tokens.docked.menuButton.icon.color() as string}
@@ -220,7 +222,7 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
       <IconButton
         ref={node => (m.navPrevHost.node = node)}
         variant="standard"
-        icon="chevron-left"
+        icon={prevIcon}
         accessibilityLabel="Previous month"
         tooltip="Previous month (Page Up)"
         focusable
@@ -233,7 +235,7 @@ export function GridNav(props: { model: PickerGridModel, menu: PickerGridMenuMod
       />
       <IconButton
         variant="standard"
-        icon="chevron-right"
+        icon={nextIcon}
         accessibilityLabel="Next month"
         tooltip="Next month (Page Down)"
         focusable

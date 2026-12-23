@@ -14,6 +14,7 @@ import type { CarouselTokenContract } from './tokens'
 import type { CarouselItemContext, CarouselProps } from './types'
 
 import { Scroll, View } from 'nsh'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { Button, IconButton } from '../button'
@@ -28,6 +29,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
   const tokens = useCompTokens<CarouselTokenContract>(CAROUSEL_TOKEN_NAME, CAROUSEL_TOKENS)
   const md = useMaterialTheme()
   const model = createCarouselModel(props, tokens, md)
+  const arrowIcon = <InternalGlyph name="arrow-forward" />
 
   return (
     <View
@@ -54,7 +56,7 @@ export function Carousel<T = unknown>(props: CarouselProps<T>) {
                 ? (
                     <IconButton
                       variant="standard"
-                      icon="arrow-forward"
+                      icon={arrowIcon}
                       accessibilityLabel={props.showAll.label}
                       onPress={() => {
                         model.scrollToOffset(

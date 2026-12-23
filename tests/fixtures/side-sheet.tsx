@@ -12,7 +12,11 @@ import type { AnimatedColor, SideSheetIcon, SideSheetTokenContract } from '../..
 
 import { keymap, mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, SIDE_SHEET_TOKEN_NAME, SIDE_SHEET_TOKENS, SideSheet, useCompTokens, withAlpha } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
+
+const SETTINGS_ICON = testIcon('settings')
+const IMAGE_ICON = testIcon('image')
 
 function Caption(props: { children: string }) {
   return <Text style={{ fontSize: 14, lineHeight: 20, color: '#000000' }}>{props.children}</Text>
@@ -81,7 +85,7 @@ function SideSheetDemoApp() {
   const backgroundFocused = signal(false)
   const globalEscapes = signal(0)
   // Runtime leadingIcon toggle on ONE mounted SideSheet (never remounted):
-  // undefined → "settings" → undefined. The header onLayout caption makes
+  // undefined → settings icon → undefined. The header onLayout caption makes
   // the reactive 24/16 start-padding shift observable headlessly.
   const runtimeIcon = signal<SideSheetIcon | undefined>(undefined)
   const runtimeHeader = signal('header:unmeasured')
@@ -156,7 +160,7 @@ function SideSheetDemoApp() {
               open={standardOpen()}
               onDismiss={() => standardOpen.set(false)}
               headline="Filters"
-              leadingIcon="settings"
+              leadingIcon={SETTINGS_ICON}
               divider
               actions={[
                 {
@@ -198,7 +202,7 @@ function SideSheetDemoApp() {
             <Button
               testID="ss-rt-add"
               label="Add icon"
-              onPress={() => runtimeIcon.set('settings')}
+              onPress={() => runtimeIcon.set(SETTINGS_ICON)}
             />
             <Button
               testID="ss-rt-remove"
@@ -270,7 +274,7 @@ function SideSheetDemoApp() {
           log('dismiss')
         }}
         headline="Photo details"
-        leadingIcon="image"
+        leadingIcon={IMAGE_ICON}
         leadingIconLabel="Back"
         onLeadingPress={() => log('leading')}
         // Dismissive before confirming (side-sheets/accessibility.md focus

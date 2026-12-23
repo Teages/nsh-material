@@ -13,6 +13,7 @@ import type { SideSheetAction, SideSheetVariant } from 'nsh-material'
 import { signal, Text, View } from 'nsh'
 import { Button, SideSheet, typeStyleFrom, useMaterialTheme } from 'nsh-material'
 import { choice, definePlayground, number, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 /** The standard dock's height:100% needs a determinate host, or the body has no space. */
@@ -37,7 +38,7 @@ export const playground = definePlayground(entry, {
     }
     const leading = () => props.leadingIcon === 'none'
       ? undefined
-      : props.leadingIcon
+      : demoIcon(props.leadingIcon)
     const actions = (): SideSheetAction[] | undefined => {
       switch (props.actions) {
         case 'apply-reset':

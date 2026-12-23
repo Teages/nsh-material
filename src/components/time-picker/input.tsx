@@ -13,7 +13,7 @@ import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
 import type { TimeInputProps } from './types'
 
 import { Text, View } from 'nsh'
-import { Icon } from '../../foundation/icon'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { withAlpha } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { IconButton } from '../button'
@@ -41,6 +41,8 @@ export function TimeInput(props: TimeInputProps) {
     model.props.disabled
       ? withAlpha(pcs().inputSeparator, DISABLED_CONTENT_OPACITY)
       : pcs().inputSeparator
+  const removeIcon = <InternalGlyph name="remove" size={18} />
+  const addIcon = <InternalGlyph name="add" size={18} />
 
   return (
     <View
@@ -136,7 +138,7 @@ export function TimeInput(props: TimeInputProps) {
               >
                 <IconButton
                   variant="standard"
-                  icon={<Icon name="remove" size={18} />}
+                  icon={removeIcon}
                   accessibilityLabel={`Decrease ${model.groupLabel()} by ${model.step()} ${model.step() === 1
                     ? 'minute'
                     : 'minutes'}`}
@@ -150,7 +152,7 @@ export function TimeInput(props: TimeInputProps) {
                 <IconButton
                   variant="standard"
                   style={{ width: CONTROL_TARGET, height: CONTROL_TARGET }}
-                  icon={<Icon name="add" size={18} />}
+                  icon={addIcon}
                   accessibilityLabel={`Increase ${model.groupLabel()} by ${model.step()} ${model.step() === 1
                     ? 'minute'
                     : 'minutes'}`}

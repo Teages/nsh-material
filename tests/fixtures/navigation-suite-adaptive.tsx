@@ -8,13 +8,30 @@ import type { NavigationSuiteItem } from '../../src/index'
 
 import { mount, signal, Text, View } from 'nsh'
 import { Button, NavigationSuite } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 const ITEMS: NavigationSuiteItem[] = [
-  { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'search', label: 'Search', icon: 'search' },
-  { id: 'saved', label: 'Saved', icon: 'favorite' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
+  {
+    id: 'home',
+    label: 'Home',
+    icon: testIcon('home'),
+  },
+  {
+    id: 'search',
+    label: 'Search',
+    icon: testIcon('search'),
+  },
+  {
+    id: 'saved',
+    label: 'Saved',
+    icon: testIcon('favorite'),
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: testIcon('settings'),
+  },
 ]
 
 function AdaptiveSuiteScreen() {

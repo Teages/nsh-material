@@ -51,6 +51,7 @@ import {
 } from '../../../src/components/text-field'
 import { createTextFieldModel } from '../../../src/components/text-field/model'
 import { componentTokenTree } from '../../../src/foundation/token/component-tokens'
+import { testIcon } from '../../icon-helper'
 
 /** The baseline layers the pure token reads resolve in (light appearance). */
 const BASE = createThemeSource({ reference: materialRef, system: lightSys })
@@ -374,8 +375,8 @@ test('appearance model: the Expressive appearance reads its padding/gap rows, wh
   const props = {
     label: 'Email',
     value: '',
-    leadingIcon: 'search' as const,
-    trailingIcon: 'check' as const,
+    leadingIcon: testIcon('search'),
+    trailingIcon: testIcon('check'),
     supportingText: 'Helper',
   }
   const expressive = createTextFieldModel(props, tokens, md)

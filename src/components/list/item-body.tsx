@@ -13,9 +13,9 @@
 import type { ListItemModel } from './model'
 
 import { Text, View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { renderItemContent } from './item-content'
 import { renderSelectionMark } from './item-selection-mark'
-import { renderSlot } from './slot'
 
 export function ListItemBody(props: { model: ListItemModel }) {
   const m = props.model
@@ -39,11 +39,11 @@ export function ListItemBody(props: { model: ListItemModel }) {
       </If>
       <If when={m.props.trailing != null}>
         <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-          {renderSlot(
-            m.props.trailing,
-            m.colors().trailingIcon,
-            m.tokens.listItem.trailingIcon.expressive.size(),
-          )}
+          <RenderIconSlot
+            slot={m.props.trailing}
+            size={m.tokens.listItem.trailingIcon.expressive.size()}
+            color={m.colors().trailingIcon}
+          />
         </View>
       </If>
       {renderSelectionMark(m)}

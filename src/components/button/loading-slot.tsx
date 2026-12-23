@@ -9,18 +9,38 @@
  */
 
 import type { JSX } from 'nsh'
+import type { IconSlot } from '../../foundation/icon-slot'
+
 import { View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
+
+export interface LoadingSlotProps {
+  /** The leading icon slot, whatever form it takes (a constructor or an element); omitted, the spinner stands alone. */
+  icon: IconSlot | undefined
+  /** The icon's size, colour and weight hint, as the resting leading slot gives them. */
+  size: number
+  color: string
+  strokeWidth?: number
+  spinner: JSX.Element
+}
 
 /**
  * NOTE: with an icon the slot keeps its width (the icon stays mounted, hidden,
  * and the spinner overlays it); without one the spinner widens the button.
  */
-export function LoadingSlot(props: { icon?: JSX.Element, spinner: JSX.Element }) {
+export function LoadingSlot(props: LoadingSlotProps) {
   if (!props.icon)
     return props.spinner
   return (
     <View style={{ position: 'relative', flexShrink: 0 }}>
-      <View style={{ opacity: 0 }}>{props.icon}</View>
+      <View style={{ opacity: 0 }}>
+        <RenderIconSlot
+          slot={props.icon}
+          size={props.size}
+          color={props.color}
+          strokeWidth={props.strokeWidth}
+        />
+      </View>
       <View style={{
         position: 'absolute',
         top: 0,

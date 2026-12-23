@@ -11,10 +11,10 @@
  */
 
 import type { JSX, PressEvent, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 
-/** An icon slot: a name from ./icon (drawn at 20dp in the state's icon color) or a caller element. */
-export type ListItemSlot = IconSource | JSX.Element
+/** An icon slot: an element rendered as it is, or a constructor mounted with the list's reactive 20dp size and the state's icon colour. */
+export type ListItemSlot = IconSlot
 
 /** The selection model a list declares. */
 export type ListSelectionMode = 'single' | 'multiple'
@@ -23,7 +23,7 @@ export type ListSelectionMode = 'single' | 'multiple'
 export interface ListItemAction {
   /** The action's spoken name ("Archive", "Delete") — its icon is decorative. */
   accessibilityLabel: string
-  /** The visible slot: an icon name from ./icon, or a caller element. */
+  /** The visible slot: a constructor (sized and coloured by the action) or a caller element. */
   content: ListItemSlot
   onPress?: () => void
   disabled?: boolean
@@ -61,9 +61,9 @@ export interface ListItemProps {
   supporting?: string
   /** Small text above the headline (label-small); with `supporting` the row is three-line (88dp). */
   overline?: string
-  /** Leading element or icon name (drawn at the expressive 20dp). */
+  /** Leading slot: a constructor (drawn at the expressive 20dp in the row's icon colour) or a caller element. */
   leading?: ListItemSlot
-  /** Trailing element or icon name (drawn at 20dp). */
+  /** Trailing slot: a constructor (drawn at 20dp in the row's icon colour) or a caller element. */
   trailing?: ListItemSlot
   /** Trailing meta text (label-small, e.g. a timestamp), left of `trailing`. */
   trailingText?: string

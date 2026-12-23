@@ -22,6 +22,7 @@ import {
   useMaterialTheme,
 } from 'nsh-material'
 import { choice, definePlayground, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const ICONS = [
@@ -98,7 +99,7 @@ export const playground = definePlayground(entry, {
             returnFocus={() => trigger?.focus()}
             icon={props.icon === 'none'
               ? undefined
-              : props.icon}
+              : demoIcon(props.icon)}
             headline={props.headline}
             form={props.form === 'field'
               ? field()

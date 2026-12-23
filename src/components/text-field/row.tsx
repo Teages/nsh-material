@@ -10,11 +10,10 @@
  * - .agents/skills/material-implementation/source/androidx-material3/internal/TextFieldImpl.kt
  */
 
-import type { JSX } from 'nsh'
 import type { TextFieldModel } from './model'
 
 import { Text, View } from 'nsh'
-import { Icon, iconData, iconName, isIconSource } from '../../foundation/icon'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { ErrorIcon } from './error-icon'
 import { TextFieldInput } from './input'
 import { AFFIX_TEXT_GAP } from './layout'
@@ -31,7 +30,7 @@ function lift(px: number): { transform: Array<{ translateY: number }> } | undefi
 }
 
 /**
- * A name renders as an Icon in the state's colour; an element renders as-is in the slot box. The
+ * A slot renders in the state's colour and size; an element renders as-is in the slot box. The
  * slot is a component so the state colours update its style in place: re-evaluating a child
  * expression on the field's focus change would replace a caller control in the trailing slot and
  * drop the keyboard focus that just landed on it.
@@ -59,13 +58,6 @@ function TextFieldIconSlot(props: { model: TextFieldModel, side: 'leading' | 'tr
   const color = () => props.side === 'leading'
     ? m.colors().leadingIcon
     : m.colors().trailingIcon
-  const custom = (): JSX.Element | undefined => {
-    const value = spec()
-    return value !== undefined && !isIconSource(value)
-      ? value
-      : undefined
-  }
-
   return (
     <If when={spec() !== undefined}>
       <View
@@ -80,16 +72,7 @@ function TextFieldIconSlot(props: { model: TextFieldModel, side: 'leading' | 'tr
           ...lift(m.iconShift()),
         }}
       >
-        {isIconSource(spec())
-          ? (
-              <Icon
-                name={iconName(spec())}
-                icon={iconData(spec())}
-                size={size()}
-                color={color()}
-              />
-            )
-          : custom()}
+        <RenderIconSlot slot={spec()} size={size()} color={color()} />
       </View>
     </If>
   )

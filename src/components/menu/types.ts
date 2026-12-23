@@ -11,7 +11,7 @@
  */
 
 import type { Bounds, JSX, ViewRef } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type {
   TextFieldAppearance,
   TextFieldProps,
@@ -30,8 +30,8 @@ export type MenuGroupPosition = 'single' | 'first' | 'middle' | 'last'
 /** Where a `MenuItem` sits among its group's rows. */
 export type MenuItemPosition = 'single' | 'first' | 'middle' | 'last'
 
-/** An item icon slot: a name from ./icon (sized and coloured by the item) or a caller element. */
-export type MenuIcon = IconSource | JSX.Element
+/** An item icon slot: an element rendered as it is, or a constructor the item mounts with its reactive size and colour. */
+export type MenuIcon = IconSlot
 
 export interface MenuProps {
   open: boolean
@@ -92,7 +92,7 @@ export interface MenuItemProps {
   leading?: JSX.Element
   /** A free trailing slot (image, progress, swatch); replaces `trailingIcon`, decorative. */
   trailing?: JSX.Element
-  /** Optional leading icon (24dp): a name (coloured per state) or an element. */
+  /** Optional leading icon (24dp): a constructor (coloured per state) or an element. */
   icon?: MenuIcon
   /** Optional trailing icon; a SELECTED row draws its check first, then this. */
   trailingIcon?: MenuIcon

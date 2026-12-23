@@ -10,6 +10,8 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/MenuTokens.kt
  */
 
+import type { JSX } from 'nsh'
+import type { IconProps } from '../../foundation/icon-slot'
 import type {
   FieldMenuBoxScope,
   MultiAutocompleteFieldMenuScope,
@@ -17,11 +19,17 @@ import type {
 } from './types'
 
 import { signal, View } from 'nsh'
+import { InternalGlyph } from '../../foundation/internal-glyph'
 import { Chip } from '../chip'
 import { TextField } from '../text-field'
 import { FieldMenuBox, renderFieldSlot } from './field-menu-box'
 import { MenuItem } from './item'
 import { filterMenuOptions } from './options'
+
+/** The trailing dropdown glyph: the house expand-more, as an icon constructor. */
+function EXPAND_MORE_ICON(p: IconProps): JSX.Element {
+  return <InternalGlyph name="expand-more" size={p.size} color={p.color} />
+}
 
 /** The multi-select autocomplete: chips for the selection, a filter field, and a menu. */
 export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
@@ -111,7 +119,7 @@ export function MultiAutocompleteField(props: MultiAutocompleteFieldProps) {
               value={query()}
               variant={props.variant}
               appearance={props.appearance}
-              trailingIcon="expand-more"
+              trailingIcon={EXPAND_MORE_ICON}
               disabled={props.disabled}
               onChange={({ value: next }) => {
                 setQuery(next)

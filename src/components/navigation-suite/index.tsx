@@ -12,7 +12,7 @@
  */
 
 import type { JSX } from 'nsh'
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { NavigationRailVariant } from '../navigation-rail'
 
 import { computed, View, windowSize } from 'nsh'
@@ -29,9 +29,9 @@ export type NavigationSuiteLayout = 'auto' | NavigationSuitePresentation
 export interface NavigationSuiteItem {
   id: string
   label: string
-  icon: IconSource
+  icon: IconSlot
   /** The selected-state icon (the filled half of the pair); falls back to `icon`. */
-  activeIcon?: IconSource
+  activeIcon?: IconSlot
   badge?: JSX.Element
   accessibilityLabel?: string
   /** The badge's spoken text, composed after the destination name by the owning chrome. */

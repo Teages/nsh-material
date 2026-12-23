@@ -15,6 +15,7 @@ import type { ButtonTokenContract } from './tokens'
 import type { ButtonProps } from './types'
 
 import { computed, platform, Text, View } from 'nsh'
+import { RenderIconSlot } from '../../foundation/icon-slot'
 import { createRipple } from '../../foundation/ripple'
 import { hitSlopForTarget, stateLayerBackground } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -26,7 +27,6 @@ import { buttonAccessibilityState } from './a11y'
 import { buttonColors, buttonContainerBackground } from './colors'
 import { pressedCorner, restCorner } from './data'
 import { createButtonGesture } from './gesture'
-import { iconElement, renderIconSlot } from './icons'
 import { createInkLayer, createInteractionState } from './interaction'
 import { buttonFocusIndicator, buttonLabelStyle, buttonRootStyle } from './layout'
 import { LoadingSlot } from './loading-slot'
@@ -84,8 +84,6 @@ export function Button(props: ButtonProps) {
       selected: engaged() && props.selected === true,
     }),
   )
-  const loadingIcon = () => iconElement(leadingIcon().icon)
-
   const gesture = createButtonGesture({
     props,
     ripple,
@@ -166,7 +164,10 @@ export function Button(props: ButtonProps) {
       {props.loading
         ? (
             <LoadingSlot
-              icon={loadingIcon()}
+              icon={leadingIcon().icon}
+              size={sz.icon.size()}
+              color={colors().icon}
+              strokeWidth={leadingIcon().strokeWidth}
               spinner={(
                 <CircularProgress
                   size={18}
@@ -177,7 +178,12 @@ export function Button(props: ButtonProps) {
             />
           )
         : (
-            renderIconSlot(leadingIcon().icon, sz.icon.size(), colors().icon, leadingIcon().strokeWidth, leadingIcon().filled)
+            <RenderIconSlot
+              slot={leadingIcon().icon}
+              size={sz.icon.size()}
+              color={colors().icon}
+              strokeWidth={leadingIcon().strokeWidth}
+            />
           )}
       {props.children
         ?? (props.label != null
@@ -192,7 +198,7 @@ export function Button(props: ButtonProps) {
               </Text>
             )
           : null)}
-      {renderIconSlot(props.trailingIcon, sz.icon.size(), colors().icon)}
+      <RenderIconSlot slot={props.trailingIcon} size={sz.icon.size()} color={colors().icon} />
     </View>
   )
 }

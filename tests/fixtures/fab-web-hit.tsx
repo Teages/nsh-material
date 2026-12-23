@@ -10,6 +10,7 @@
 
 import { mount, signal, Text, View } from 'nsh'
 import { Fab } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 function HitProbe() {
@@ -32,7 +33,7 @@ function HitProbe() {
       >
         <Fab
           size="small"
-          icon="add"
+          icon={testIcon('add')}
           accessibilityLabel="Small add"
           testID="fab"
           onPress={() => fab.update(n => n + 1)}

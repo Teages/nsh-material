@@ -22,6 +22,7 @@ import type { TooltipCaretPlacement } from 'nsh-material'
 import { signal, View } from 'nsh'
 import { Button, RichTooltip, Tooltip } from 'nsh-material'
 import { choice, definePlayground, number, text, toggle } from '../kit'
+import { demoIcon } from '../kit/icons'
 import { entry } from './entry'
 
 const KINDS = ['plain', 'rich'] as const
@@ -74,7 +75,7 @@ export const playground = definePlayground(entry, {
       const button = (testID: string | undefined) => (
         <Button
           variant="tonal"
-          icon="image"
+          icon={demoIcon('image')}
           label="Show tooltip"
           onPress={controlled()
             ? press

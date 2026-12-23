@@ -12,6 +12,7 @@
 import type { ViewRef } from 'nsh'
 import { mount, signal, Text, View } from 'nsh'
 import { List, ListItem, Menu, MenuItem } from '../../src/index'
+import { testIcon } from '../icon-helper'
 import { BaselineTheme } from './test-theme'
 
 const ROW_TEXT = { fontSize: 14, lineHeight: 20, color: '#000000' }
@@ -37,7 +38,7 @@ function ActionAnchorApp() {
           actions={[
             {
               accessibilityLabel: 'More options',
-              content: 'more-vert',
+              content: testIcon('more-vert'),
               testID: 'aa-more',
               ref: node => anchor.set(node),
               expanded: open(),
@@ -45,7 +46,7 @@ function ActionAnchorApp() {
             },
             {
               accessibilityLabel: 'Archive report',
-              content: 'download',
+              content: testIcon('download'),
               onPress: () => picked.set('archive'),
             },
           ]}

@@ -5,7 +5,7 @@
  * The family is split by layer: `types` (props), `layout` (pure placement math), `data` (resolvers
  * over the token tree), `motion` (the morph spring's layout projection), `model` (signals + the
  * reads they combine with) and one file per rendered layer (`bar`, `leading`, `input`, `trailing`,
- * `trailing-action`, `avatar`, `icon-slot`, `measure`). This file binds the context, composes those
+ * `trailing-action`, `avatar`, `measure`). This file binds the context, composes those
  * layers and preserves the family's public surface.
  *
  * References:

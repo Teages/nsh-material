@@ -11,7 +11,7 @@
  *   {NavigationBar,NavigationBarVerticalItem,NavigationBarHorizontalItem}Tokens.kt
  */
 
-import type { IconSource } from '../../foundation/icon'
+import type { IconSlot } from '../../foundation/icon-slot'
 import type { PressedLayer } from '../../foundation/ripple'
 import type {
   AnimatedColor,
@@ -21,7 +21,6 @@ import type {
 import type { NavigationBarBaselineTokenContract } from './baseline-tokens'
 import type { NavigationBarTokenContract } from './tokens'
 
-import { iconName } from '../../foundation/icon'
 import { blend, withAlpha } from '../../foundation/style'
 
 /**
@@ -31,26 +30,25 @@ import { blend, withAlpha } from '../../foundation/style'
  */
 export const SELECTED_ICON_STROKE_WIDTH = 2.5
 
-/** The icon a destination paints, and the weight its Canvas glyph takes. */
+/** The icon a destination paints, and the weight hint a stroked constructor takes. */
 export interface NavigationBarIconState {
-  readonly icon: IconSource
-  /** A Canvas-only weight approximation; `undefined` leaves the icon unchanged. */
+  readonly icon: IconSlot
+  /** A weight hint for a stroked constructor; `undefined` leaves the icon unchanged. */
   readonly strokeWidth: number | undefined
 }
 
-/** The icon to paint and the stroke it takes: `activeIcon` wins, else a built-in name is reweighted. */
+/** The icon to paint and the stroke hint it takes: `activeIcon` wins; a selected constructor without `activeIcon` gets the heavier hint. */
 export function navigationBarIconState(state: {
-  icon: IconSource
-  activeIcon?: IconSource
+  icon: IconSlot
+  activeIcon?: IconSlot
   selected?: boolean
 }): NavigationBarIconState {
   const selected = state.selected === true
   const icon = selected
     ? (state.activeIcon ?? state.icon)
     : state.icon
-  const strokeWidth = selected
-    && state.activeIcon === undefined
-    && iconName(icon) !== undefined
+  // The hint is for a stroked constructor; a caller element ignores it.
+  const strokeWidth = selected && state.activeIcon === undefined
     ? SELECTED_ICON_STROKE_WIDTH
     : undefined
   return { icon, strokeWidth }
