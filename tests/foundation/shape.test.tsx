@@ -96,11 +96,6 @@ const SMOOTHED_NAMES = [
   'softBoom',
 ]
 
-/** nsh/test has no toBeCloseTo: compare the absolute difference. */
-function expectClose(actual: number, expected: number, tolerance: number): void {
-  expect(Math.abs(actual - expected)).toBeLessThan(tolerance)
-}
-
 /** A + b mod 72, for the rotational/mirror symmetry checks. */
 const at = (table: Shape, index: number): number => table[((index % 72) + 72) % 72]
 
@@ -382,8 +377,8 @@ function expectCubicsClose(actual: readonly CubicCurve[], expected: readonly Cub
   expect(actual.length).toBe(expected.length)
   for (let i = 0; i < actual.length; i++) {
     for (const key of ['p0', 'c0', 'c1', 'p1'] as const) {
-      expectClose(actual[i][key][0], expected[i][key][0], 1e-9)
-      expectClose(actual[i][key][1], expected[i][key][1], 1e-9)
+      expect(actual[i][key][0]).toBeCloseTo(expected[i][key][0], 9)
+      expect(actual[i][key][1]).toBeCloseTo(expected[i][key][1], 9)
     }
   }
 }
@@ -437,8 +432,8 @@ test('smoothing math: corner controls match an independent RoundedCorner transcr
   const outline = buildShapeOutline(def).outline
   expect(outline.length).toBe(expectedOutline.length)
   for (let i = 0; i < outline.length; i++) {
-    expectClose(outline[i][0], expectedOutline[i][0], 1e-9)
-    expectClose(outline[i][1], expectedOutline[i][1], 1e-9)
+    expect(outline[i][0]).toBeCloseTo(expectedOutline[i][0], 9)
+    expect(outline[i][1]).toBeCloseTo(expectedOutline[i][1], 9)
   }
 })
 
@@ -491,7 +486,7 @@ test('smoothing math: smoothing 0 stays on the tangent circular arc', () => {
     expect(tLen(tSub(cubics[corner * 3 + 1].p1, tAdd(v, tMul(d2, r)))) < 1e-9).toBe(true)
     for (const point of sampleCurve(cubics[corner * 3 + 1], 64)) {
       // Cubic approximation error to the true circle, well under 0.5% of r.
-      expectClose(tLen(tSub(point, center)), r, 5e-4 * r)
+      expect(Math.abs(tLen(tSub(point, center)) - r)).toBeLessThan(5e-4 * r)
     }
   }
 })
@@ -526,22 +521,22 @@ test('geometry: a sharp neighbour lets a corner round past half of the short edg
   // The flanking cubics start/end at the corner's tangent points.
   const [incoming, arc, outgoing] = cubics.slice(4, 7)
   const shortEdgeCut = outgoing.p1
-  expectClose(tLen(tSub(shortEdgeCut, topLeft)), 0.3, 1e-6)
+  expect(tLen(tSub(shortEdgeCut, topLeft))).toBeCloseTo(0.3, 6)
   expect(tLen(tSub(shortEdgeCut, topLeft)) > 0.2).toBe(true) // past half the edge
-  expectClose(tLen(tSub(shortEdgeCut, topRight)), 0.1, 1e-6) // and inside the edge
-  expectClose(tLen(tSub(incoming.p0, topLeft)), 0.3, 1e-6)
+  expect(tLen(tSub(shortEdgeCut, topRight))).toBeCloseTo(0.1, 6) // and inside the edge
+  expect(tLen(tSub(incoming.p0, topLeft))).toBeCloseTo(0.3, 6)
   // The outline buildShape actually consumes carries the same cut: the arc's
   // top-edge endpoint is the only sample on that edge from the rounded end, so
   // the edge's smallest x is 0.1 — a half-edge cap would stop it at 0.
   const outline = buildShapeOutline(def).outline
   const topEdge = outline.filter(([, y]) => Math.abs(y + 0.5) < 1e-9)
   expect(topEdge.length > 0).toBe(true)
-  expectClose(Math.min(...topEdge.map(([x]) => x)), 0.1, 1e-6)
+  expect(Math.min(...topEdge.map(([x]) => x))).toBeCloseTo(0.1, 6)
   // Effective radius = the requested 0.3: the arc is a 0.3 circle about the
   // corner's bisector point, 0.3 inside the corner on each axis here.
   const arcCenter: Vertex = [topLeft[0] + 0.3, topLeft[1] + 0.3]
   for (const point of sampleCurve(arc, 64)) {
-    expectClose(tLen(tSub(point, arcCenter)), 0.3, 5e-4 * 0.3)
+    expect(Math.abs(tLen(tSub(point, arcCenter)) - 0.3)).toBeLessThan(5e-4 * 0.3)
   }
 })
 
@@ -555,8 +550,8 @@ test('geometry: Puffy scales the rounded cubic outline vertically', () => {
   for (let i = 0; i < unscaled.length; i++) {
     for (const key of ['p0', 'c0', 'c1', 'p1'] as const) {
       const [x, y] = unscaled[i][key]
-      expectClose(scaled[i][key][0], x, 1e-12)
-      expectClose(scaled[i][key][1], center[1] + (y - center[1]) * 0.742, 1e-12)
+      expect(scaled[i][key][0]).toBeCloseTo(x, 12)
+      expect(scaled[i][key][1]).toBeCloseTo(center[1] + (y - center[1]) * 0.742, 12)
     }
   }
 })
@@ -576,10 +571,10 @@ test('smoothing math: increasing smoothing moves the corner farther from the ver
   const full = maxDistance(1)
   // smoothing 0 reaches the tangent point (r); smoothing k starts the
   // flanking curve at r*(1+k) along the edge.
-  expectClose(none, 0.1, 1e-6)
+  expect(none).toBeCloseTo(0.1, 6)
   expect(half > none + 0.02).toBe(true)
   expect(full > half + 0.02).toBe(true)
-  expectClose(full, 0.2, 1e-6)
+  expect(full).toBeCloseTo(0.2, 6)
 })
 
 test('library pin: all 35 official MaterialShapes are vendored and verified', () => {
@@ -617,7 +612,7 @@ test('expansion: every one of the 35 constructions yields a 72-vertex radius tab
     const points = toVertices(table)
     expect(points.length).toBe(VERTEX_COUNT)
     for (let i = 0; i < table.length; i++) {
-      expectClose(Math.hypot(points[i][0], points[i][1]), table[i], 1e-12)
+      expect(Math.hypot(points[i][0], points[i][1])).toBeCloseTo(table[i], 12)
     }
   }
 })
@@ -638,18 +633,18 @@ test('geometry: Square is a rounded 1x1 with the corner arc at the diagonal', ()
   // 0.2*sqrt(2) + 0.3 = 0.582843 and the edge midpoints stay at 0.5. After
   // max-radius normalization: edge/axis = 0.5 / 0.582843 = 0.857864.
   const axis = 0.5 / (0.2 * Math.SQRT2 + 0.3)
-  expectClose(at(square, 0), axis, 0.001)
+  expect(at(square, 0)).toBeCloseTo(axis, 3)
   // 4-fold rotational symmetry on the 5-degree grid (90deg = 18 samples).
   expect(symmetryError(square, 18)).toBeLessThan(1e-9)
   // The corner bisectors (45deg = 9 samples) are the farthest samples.
-  expectClose(at(square, 9), 1, 1e-12)
-  expectClose(at(square, 27), 1, 1e-12)
-  expectClose(at(square, 45), 1, 1e-12)
-  expectClose(at(square, 63), 1, 1e-12)
+  expect(at(square, 9)).toBeCloseTo(1, 12)
+  expect(at(square, 27)).toBeCloseTo(1, 12)
+  expect(at(square, 45)).toBeCloseTo(1, 12)
+  expect(at(square, 63)).toBeCloseTo(1, 12)
   // A square, not a diamond: the x/y extents agree.
   const box = bbox(square)
-  expectClose(box.xMax, box.yMax, 1e-12)
-  expectClose(box.yMax, axis, 0.001)
+  expect(box.xMax).toBeCloseTo(box.yMax, 12)
+  expect(box.yMax).toBeCloseTo(axis, 3)
 })
 
 test('geometry: Triangle is equilateral — 3-fold symmetry, side midpoints at inradius/max, apexes at 1', () => {
@@ -664,9 +659,9 @@ test('geometry: Triangle is equilateral — 3-fold symmetry, side midpoints at i
   const sideRadius = 0.5 / 0.8
   // RoundedPolygon starts at 0deg. MaterialShapes rotates by -90deg,
   // putting one apex at 270deg and the opposite side midpoint at 90deg.
-  expectClose(at(triangle, 54), 1, 1e-12)
-  expectClose(at(triangle, 18), sideRadius, 0.001)
-  expectClose(Math.min(...triangle), sideRadius, 0.001)
+  expect(at(triangle, 54)).toBeCloseTo(1, 12)
+  expect(at(triangle, 18)).toBeCloseTo(sideRadius, 3)
+  expect(Math.min(...triangle)).toBeCloseTo(sideRadius, 3)
 })
 
 test('geometry: Cookie6/7/12 carry n teeth and 2n construction vertices', () => {
@@ -706,7 +701,7 @@ test('geometry: Heart, ClamShell and Bun bounding boxes / symmetry match their c
   const heartBox = bbox(heart)
   expect(Math.abs(heartBox.yMax + heartBox.yMin)).toBeLessThan(0.02 * heartBox.yMax)
   // Left/right symmetry.
-  expectClose(heartBox.xMax, -heartBox.xMin, 1e-09)
+  expect(heartBox.xMax).toBeCloseTo(-heartBox.xMin, 9)
 
   const clamShell = buildShape(MATERIAL_SHAPES.clamShell)
   // reps 2 with no mirroring = 180deg rotational symmetry.
@@ -727,7 +722,7 @@ test('geometry: Heart, ClamShell and Bun bounding boxes / symmetry match their c
   // second thing a bun is not: sample 9 (45deg) is the farthest point while
   // sample 0 (0deg) is a valley — the sharp seam vertex sits 0.296 from the
   // center and the rounding reaches 0.591 on the diagonals (sampled 0.502).
-  expectClose(at(bun, 9), 1, 1e-12)
+  expect(at(bun, 9)).toBeCloseTo(1, 12)
   expect(at(bun, 0)).toBeLessThan(0.55)
   expect(at(bun, 0) < at(bun, 1) && at(bun, 0) < at(bun, 71)).toBe(true)
 })

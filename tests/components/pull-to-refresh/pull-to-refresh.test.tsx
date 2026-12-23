@@ -29,11 +29,6 @@ import {
   PULL_TO_REFRESH_TOKENS,
 } from '../../../src/components/pull-to-refresh/tokens'
 
-/** `toBeCloseTo(expected, digits)`: |difference| < 10^-digits / 2 (nsh/test has none). */
-function closeTo(actual: number, expected: number, digits: number) {
-  expect(Math.abs(actual - expected)).toBeLessThan(10 ** -digits / 2)
-}
-
 test('pull to refresh: progress and the convenience scale clamp at the threshold', () => {
   expect(pullRefreshProgress(0, 80)).toBe(0)
   expect(pullRefreshProgress(40, 80)).toBe(0.5)
@@ -59,10 +54,10 @@ test('pull arrow: the pinned ArrowValues table (arc angles, head scale, over-pul
     scale: number,
   ) => {
     const arrow = pullRefreshArrow(progress)
-    closeTo(arrow.rotation, rotation, 10)
-    closeTo(arrow.startAngle, startAngle, 10)
-    closeTo(arrow.endAngle, endAngle, 10)
-    closeTo(arrow.scale, scale, 10)
+    expect(arrow.rotation).toBeCloseTo(rotation, 10)
+    expect(arrow.startAngle).toBeCloseTo(startAngle, 10)
+    expect(arrow.endAngle).toBeCloseTo(endAngle, 10)
+    expect(arrow.scale).toBeCloseTo(scale, 10)
   }
   // 0..0.4: adjusted 0 → rotation -0.125 (start = end = -45°), no head.
   expectArrow(0, -0.125, -45, -45, 0)
@@ -93,21 +88,21 @@ test('pull arrow frame: the pinned translate-then-rotate-around-CENTER order', (
   // At the threshold: the path lands at the arc's edge (radius 6.75 + center
   // 8 − half arrow 5) at y = center − stroke (8 − 2.5).
   expect(frame.pivot).toEqual({ x: 8, y: 8 })
-  closeTo(frame.points[0].x, 9.75, 10)
-  closeTo(frame.points[0].y, 5.5, 10)
-  closeTo(frame.points[1].x, 14.75, 10)
-  closeTo(frame.points[1].y, 10.5, 10)
-  closeTo(frame.points[2].x, 19.75, 10)
-  closeTo(frame.points[2].y, 5.5, 10)
-  closeTo(frame.arcRadius, 6.75, 10)
-  closeTo(frame.stroke, 2.5, 10)
-  closeTo(frame.scale, 1, 10)
+  expect(frame.points[0].x).toBeCloseTo(9.75, 10)
+  expect(frame.points[0].y).toBeCloseTo(5.5, 10)
+  expect(frame.points[1].x).toBeCloseTo(14.75, 10)
+  expect(frame.points[1].y).toBeCloseTo(10.5, 10)
+  expect(frame.points[2].x).toBeCloseTo(19.75, 10)
+  expect(frame.points[2].y).toBeCloseTo(5.5, 10)
+  expect(frame.arcRadius).toBeCloseTo(6.75, 10)
+  expect(frame.stroke).toBeCloseTo(2.5, 10)
+  expect(frame.scale).toBeCloseTo(1, 10)
   // The outer rotate receives the turn FRACTION as degrees (the pinned
   // DrawScope quirk); the head adds the END angle minus the stroke.
-  closeTo(frame.outerRotation, 0.075 * Math.PI / 180, 12)
-  closeTo(frame.headRotation, (0.075 + 315 - 2.5) * Math.PI / 180, 12)
-  closeTo(frame.startAngle, 27 * Math.PI / 180, 12)
-  closeTo(frame.endAngle, 315 * Math.PI / 180, 12)
+  expect(frame.outerRotation).toBeCloseTo(0.075 * Math.PI / 180, 12)
+  expect(frame.headRotation).toBeCloseTo((0.075 + 315 - 2.5) * Math.PI / 180, 12)
+  expect(frame.startAngle).toBeCloseTo(27 * Math.PI / 180, 12)
+  expect(frame.endAngle).toBeCloseTo(315 * Math.PI / 180, 12)
   // The transform order: the points are the TRANSLATED path, then the
   // pinned DrawScope.rotate turns the CANVAS about its center (8,8) — not
   // about the arrow's local origin. Applying the rotation matrix by hand
@@ -118,12 +113,12 @@ test('pull arrow frame: the pinned translate-then-rotate-around-CENTER order', (
     x: frame.pivot.x + (p.x - frame.pivot.x) * cos - (p.y - frame.pivot.y) * sin,
     y: frame.pivot.y + (p.x - frame.pivot.x) * sin + (p.y - frame.pivot.y) * cos,
   }))
-  closeTo(rotated[0].x, 7.343, 3)
-  closeTo(rotated[0].y, 5.020, 3)
-  closeTo(rotated[1].x, 14.408, 3)
-  closeTo(rotated[1].y, 4.721, 3)
-  closeTo(rotated[2].x, 14.109, 3)
-  closeTo(rotated[2].y, -2.344, 3)
+  expect(rotated[0].x).toBeCloseTo(7.343, 3)
+  expect(rotated[0].y).toBeCloseTo(5.020, 3)
+  expect(rotated[1].x).toBeCloseTo(14.408, 3)
+  expect(rotated[1].y).toBeCloseTo(4.721, 3)
+  expect(rotated[2].x).toBeCloseTo(14.109, 3)
+  expect(rotated[2].y).toBeCloseTo(-2.344, 3)
 })
 
 test('pull to refresh: a custom indicator receives a nonzero pull value', async () => {

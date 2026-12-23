@@ -86,6 +86,23 @@ test('the remove control: every variant reports onDelete and never the body\'s o
   expect(events(app, 'onDelete')).toHaveLength(VARIANTS.length + 2)
 })
 
+test('hit slop: a press outside the remove glyph inside its 48dp target deletes without pressing the body', async () => {
+  const app = await openChips({ variant: 'filter', removable: true })
+  // The remove glyph is 18×18dp, grown to its 48dp target by a 15dp hitSlop;
+  // the expressive filter chip's 88dp minimum width keeps the two targets
+  // clear. A press 6dp above the glyph's top edge is outside the drawn box
+  // but inside the slop: it reaches onDelete only.
+  await app.press('id:subject-delete', {
+    position: { x: 9, y: -6 },
+  })
+  expect(events(app, 'onDelete')).toHaveLength(1)
+  expect(events(app, 'onPress')).toEqual([])
+  // The body still reaches onPress, with no removal from its press.
+  await app.press('id:subject')
+  expect(events(app, 'onPress')).toHaveLength(1)
+  expect(events(app, 'onDelete')).toHaveLength(1)
+})
+
 test('a11y: the selectable sets are checkboxes and the action sets are buttons', async () => {
   for (const variant of VARIANTS) {
     const app = await openChips({ variant, label: 'On sale' })

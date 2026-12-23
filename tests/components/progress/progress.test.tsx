@@ -33,14 +33,6 @@ import {
 } from '../../../src/components/progress'
 import { PROGRESS_TOKENS } from '../../../src/components/progress/tokens'
 
-/**
- * Epsilon compare (the verified nsh/test Expectation surface has no
- * closeTo matcher — toBe/toEqual/toContain/comparators only): |a − b| ≤ eps.
- */
-function closeTo(actual: number, expected: number, eps = 1e-9): boolean {
-  return Math.abs(actual - expected) <= eps
-}
-
 test('value cycle: a press re-renders the determinate linear bar live (dynamic-update smoke)', async () => {
   const app = await open('../../fixtures/progress.tsx', { clock: {} })
   expect(app.texts()).toContain('linear-det: 25%')
@@ -126,18 +118,18 @@ test('geometry helpers: the linear gap/stop math is androidx-exact (round caps, 
   expect(g.barEnd).toBe(238)
   expect(g.frac).toBe(0.25)
   // adjustedGapSize = gapSize + strokeWidth = 8 → fraction of the width.
-  expect(closeTo(g.gapFraction, 8 / 240)).toBe(true)
+  expect(g.gapFraction).toBeCloseTo(8 / 240, 9)
   expect(g.activeStart).toBe(2)
-  expect(closeTo(g.activeEnd, 2 + 236 * 0.25)).toBe(true)
+  expect(g.activeEnd).toBeCloseTo(2 + 236 * 0.25, 9)
   // androidx trackStartFraction = progress + min(progress, gapFraction).
-  expect(closeTo(g.trackStart, 2 + 236 * (0.25 + Math.min(0.25, 8 / 240)))).toBe(true)
+  expect(g.trackStart).toBeCloseTo(2 + 236 * (0.25 + Math.min(0.25, 8 / 240)), 9)
   // The stop dot: 4dp at the trailing end, 0 trailing space.
   expect(g.stopCenterX).toBe(238)
   expect(g.stopRadius).toBe(2)
   // Before the head clears the gap the track hugs the start (androidx
   // min(progress, gap) term → 0 at progress 0).
   const zero = linearSegments(240, 0, 4, true)
-  expect(closeTo(zero.trackStart, 2)).toBe(true)
+  expect(zero.trackStart).toBeCloseTo(2, 9)
   // Past ~95% the track clamps before the stop dot (never under it).
   const late = linearSegments(240, 0.95, 4, true)
   expect(late.trackStart).toBeLessThanOrEqual(late.stopCenterX - late.stopRadius - 4)
@@ -154,7 +146,7 @@ test('geometry helpers: the token rows are parameters, so an override reaches th
     stopSize: 8,
     trailingSpace: 6,
   })
-  expect(closeTo(themed.gapFraction, (12 + 4) / 240)).toBe(true)
+  expect(themed.gapFraction).toBeCloseTo((12 + 4) / 240, 9)
   expect(themed.stopRadius).toBe(4)
   expect(themed.stopCenterX).toBe(240 - 4 - 6)
   expect(themed.trackStart).toBeLessThanOrEqual(themed.stopCenterX - themed.stopRadius - 12)
@@ -173,15 +165,15 @@ test('geometry helpers: the circular gap sweep is androidx-exact (270° start, g
   expect(a.sweepDeg).toBe(90)
   // gapSweep = (gap + stroke)/(π·diameter)·360°.
   const gapDeg = ((4 + 4) / (Math.PI * 40)) * 360
-  expect(closeTo(a.trackStartDeg, 270 + 90 + Math.min(90, gapDeg))).toBe(true)
-  expect(closeTo(a.trackSweepDeg, 360 - 90 - Math.min(90, gapDeg) * 2)).toBe(true)
+  expect(a.trackStartDeg).toBeCloseTo(270 + 90 + Math.min(90, gapDeg), 9)
+  expect(a.trackSweepDeg).toBeCloseTo(360 - 90 - Math.min(90, gapDeg) * 2, 9)
   // Full circle: no track remains.
   const full = circularArcGeometry(40, 1, 4)
   expect(full.trackSweepDeg).toBeLessThanOrEqual(0)
   // Zero: the full track (the gap term vanishes with the sweep).
   const zero = circularArcGeometry(40, 0, 4)
   expect(zero.trackStartDeg).toBe(270)
-  expect(closeTo(zero.trackSweepDeg, 360)).toBe(true)
+  expect(zero.trackSweepDeg).toBeCloseTo(360, 9)
 })
 
 test('geometry helpers: wavy defaults resolve from the token rows; the invalid-input policy holds', () => {
@@ -200,7 +192,7 @@ test('geometry helpers: wavy defaults resolve from the token rows; the invalid-i
   expect(ring.size).toBe(48)
   expect(ring.strokeWidth).toBe(4)
   expect(ring.amplitude).toBe(1.6)
-  expect(closeTo(ring.radius, 20.4)).toBe(true)
+  expect(ring.radius).toBeCloseTo(20.4, 9)
   expect(ring.waves).toBe(9)
   // An explicit `waves` override stays (clamped 3..24); a NaN input takes
   // the documented default.
@@ -223,14 +215,14 @@ test('wavy arc topology: the sample grid + boundary gate are the draw\'s exact s
   const t = wavyArcTopology(9)
   expect(t.samples).toBe(72)
   expect(t.samplesPerWave).toBe(8)
-  expect(closeTo(t.fadeTurns, 2.5 / 72)).toBe(true)
+  expect(t.fadeTurns).toBeCloseTo(2.5 / 72, 9)
   // The gate (pure spec of the draw's sub/div/interpolate globalAlpha
   // chain): 0 beyond the arc end, 1 one fade in, linear between.
   expect(wavyArcGate(0.87, 0.5, t.fadeTurns)).toBe(1)
   expect(wavyArcGate(0.1, 0.2, t.fadeTurns)).toBe(0)
-  expect(closeTo(wavyArcGate(0.3, 0.3, t.fadeTurns), 0)).toBe(true)
-  expect(closeTo(wavyArcGate(0.3, 0.3 - t.fadeTurns / 2, t.fadeTurns), 0.5)).toBe(true)
-  expect(closeTo(wavyArcGate(0.3, 0.3 - t.fadeTurns, t.fadeTurns), 1)).toBe(true)
+  expect(wavyArcGate(0.3, 0.3, t.fadeTurns)).toBeCloseTo(0, 9)
+  expect(wavyArcGate(0.3, 0.3 - t.fadeTurns / 2, t.fadeTurns)).toBeCloseTo(0.5, 9)
+  expect(wavyArcGate(0.3, 0.3 - t.fadeTurns, t.fadeTurns)).toBeCloseTo(1, 9)
   // The wrap seam (d just under 1 turn) is always gated off — the arc
   // progress peaks at 0.87 (motion.circularIndeterminate.progressMax).
   expect(wavyArcGate(0.87, 0.99, t.fadeTurns)).toBe(0)
