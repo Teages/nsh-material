@@ -68,9 +68,18 @@ export interface MenuProps {
   class?: string
   /** Style passthrough for the panel. */
   style?: any
-  /** Scrolls the entries once they no longer fit (cap: `maxHeight` or `menuMaxHeight`). */
+  /**
+   * Scrolls the entries once they no longer fit; a menu that fits mounts no Scroll and
+   * stays unclipped. For an anchored menu the cap is the room the Overlay has on the
+   * panel's side (reported by `onPosition`, further clamped to `maxHeight` when given,
+   * so the panel never runs past the window); for an in-place menu it is `maxHeight` or
+   * `menuMaxHeight(windowHeight)`.
+   */
   scrollable?: boolean
-  /** Overrides the scrollable height cap, in points (default `menuMaxHeight(windowHeight)`). */
+  /**
+   * Overrides the scrollable height cap, in points; an anchored menu is still held to
+   * the room on its side (default `menuMaxHeight(windowHeight)`).
+   */
   maxHeight?: number
   /**
    * Moves the screen reader's focus to the first row on open (default true); a menu
@@ -244,11 +253,18 @@ export interface FieldMenuBoxProps {
   tokenScope?: FieldMenuTokenScope
   /** Field variant used by `tokenScope` (`"outlined"` default, or `"filled"`). */
   fieldVariant?: TextFieldVariant
-  /** Field appearance used by `tokenScope` (`"baseline"` default, or `"expressive"`). */
+  /**
+   * Field appearance used by `tokenScope`: `"expressive"` (default, the field a sibling
+   * `TextField` draws) or `"baseline"` (the option field's own set).
+   */
   fieldAppearance?: TextFieldAppearance
   /** Default `focusOnOpen` for the anchored `<Menu>` (overridden by `menu.focusOnOpen`). */
   focusOnOpen?: boolean
-  /** Presentation and behavior overrides forwarded to the anchored `<Menu>`. */
+  /**
+   * Presentation and behavior overrides forwarded to the anchored `<Menu>`. Its
+   * `scrollable` defaults to `true` here (a field's menu scrolls under a short viewport;
+   * pass `false` to opt out), unlike the standalone `Menu`.
+   */
   menu?: FieldMenuOptions
   /** The menu panel's `testID`. */
   menuTestID?: string

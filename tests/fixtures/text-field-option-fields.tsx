@@ -1,14 +1,16 @@
 /**
  * Test fixture for tests/components/menu/menu-autocomplete-tokens.test.tsx —
  * the option fields' variant and appearance rows: filled vs outlined, and the
- * baseline default vs the Expressive field. Each row keeps its own value signal
- * and echoes it as `<id>-echo: <value>` so assertions cannot cross rows.
+ * default Expressive field (no underline in either variant) against the
+ * explicit appearance="baseline" opt-in, with a sibling plain TextField of each
+ * as the control. Each row keeps its own value signal and echoes it as
+ * `<id>-echo: <value>` so assertions cannot cross rows.
  */
 
 import type { JSX } from 'nsh'
 
 import { mount, Scroll, signal, Text, View } from 'nsh'
-import { AutocompleteField, ExposedDropdown } from '../../src/index'
+import { AutocompleteField, ExposedDropdown, TextField } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
 const FRUIT = ['Apple', 'Banana', 'Cherry']
@@ -43,7 +45,11 @@ function AutocompleteRow(props: {
   )
 }
 
-function SelectRow(props: { id: string, variant: 'filled' | 'outlined' }): JSX.Element {
+function SelectRow(props: {
+  id: string
+  variant: 'filled' | 'outlined'
+  appearance?: 'baseline' | 'expressive'
+}): JSX.Element {
   const value = signal('')
   return (
     <View style={{ flexDirection: 'column', rowGap: 6 }}>
@@ -51,9 +57,30 @@ function SelectRow(props: { id: string, variant: 'filled' | 'outlined' }): JSX.E
         testID={props.id}
         label="Fruit"
         variant={props.variant}
+        appearance={props.appearance}
         value={value()}
         options={FRUIT}
         onChange={next => value.set(next)}
+      />
+      <Echo id={`${props.id}-echo`} value={value()} />
+    </View>
+  )
+}
+
+function TextFieldRow(props: {
+  id: string
+  appearance?: 'baseline' | 'expressive'
+}): JSX.Element {
+  const value = signal('')
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <TextField
+        testID={props.id}
+        label="Fruit"
+        variant="filled"
+        appearance={props.appearance}
+        value={value()}
+        onChange={({ value: next }) => value.set(next)}
       />
       <Echo id={`${props.id}-echo`} value={value()} />
     </View>
@@ -66,9 +93,14 @@ function OptionFieldsDemo() {
       <View style={{ flexDirection: 'column', rowGap: 12, padding: 16 }}>
         <AutocompleteRow id="ac-filled" variant="filled" />
         <AutocompleteRow id="ac-outlined" variant="outlined" />
-        <AutocompleteRow id="ac-expressive" variant="filled" appearance="expressive" />
+        <AutocompleteRow id="ac-baseline-filled" variant="filled" appearance="baseline" />
+        <AutocompleteRow id="ac-baseline-outlined" variant="outlined" appearance="baseline" />
         <SelectRow id="dd-filled" variant="filled" />
         <SelectRow id="dd-outlined" variant="outlined" />
+        <SelectRow id="dd-baseline-filled" variant="filled" appearance="baseline" />
+        <SelectRow id="dd-baseline-outlined" variant="outlined" appearance="baseline" />
+        <TextFieldRow id="tf-filled" />
+        <TextFieldRow id="tf-baseline-filled" appearance="baseline" />
       </View>
     </Scroll>
   )

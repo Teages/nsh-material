@@ -10,8 +10,10 @@
  * - .agents/skills/material-design/tokens/data/text-fields-2.json
  *
  * DESIGN: the field and its anchored menu live in `FieldMenuBox`; `tokenScope="select"`
- * projects the chosen select set onto the shared TextField and Menu namespaces. The
- * built-in `options` rows and custom `children` compose on the same anchored panel.
+ * projects the chosen select set's menu rows onto the shared Menu namespace (and, on
+ * `appearance="baseline"`, its field set onto TextField's) — the field itself is the same
+ * Expressive field a sibling `TextField` draws. The built-in `options` rows and custom
+ * `children` compose on the same anchored panel.
  */
 
 import type { JSX } from 'nsh'
@@ -34,13 +36,13 @@ function EXPAND_MORE_ICON(p: IconProps): JSX.Element {
   return <InternalGlyph name="expand-more" size={p.size} color={p.color} />
 }
 
-/** The option-field knobs: the field variant and the baseline/Expressive appearance. */
+/** The option-field knobs: the field variant and the Expressive/baseline appearance. */
 export interface ExposedDropdownTokensProps {
   /** `"outlined"` (default) or `"filled"`. */
   variant?: TextFieldVariant
   /**
-   * `"baseline"` (default, the hub's select sets) or `"expressive"` (the
-   * shared Expressive field; only the menu rows are projected then).
+   * `"expressive"` (default: the field a sibling `TextField` draws; only the menu rows
+   * take the select set) or `"baseline"` (the hub's select set, field and menu rows).
    */
   appearance?: TextFieldAppearance
 }
@@ -51,7 +53,7 @@ export type ExposedDropdownWithTokensProps
 /** The exposed dropdown: a read-only field + a value menu. */
 export function ExposedDropdown(props: ExposedDropdownWithTokensProps) {
   const variant = (): TextFieldVariant => props.variant ?? 'outlined'
-  const appearance = (): TextFieldAppearance => props.appearance ?? 'baseline'
+  const appearance = (): TextFieldAppearance => props.appearance ?? 'expressive'
   return (
     <FieldMenuBox
       tokenScope="select"

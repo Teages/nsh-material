@@ -248,12 +248,15 @@ test('FieldMenuBox direct: custom trigger/group, menu passthrough, expanded stat
   await app.waitFor('id:box-menu')
   expect(app.accessibility('id:box-trigger')?.expanded).toBe(true)
   expect(app.texts()).toContain('box open')
-  // menu options pass through: panelLabel names the landmark and scrollable wraps the rows.
+  // menu options pass through: panelLabel names the landmark. `scrollable` is passed
+  // too, but two rows fit this viewport: a menu that fits mounts no Scroll, so
+  // nothing clips its group's shadow (the overflow gate is
+  // ./menu-field-scroll.test.tsx's).
   expect(app.shows('role:menu[Composable menu]')).toBe(true)
   expect(app.shows('id:box-group')).toBe(true)
   expect(app.shows('id:box-one')).toBe(true)
   expect(app.shows('id:box-two')).toBe(true)
-  expect(hasScrollAncestor(app.layoutTree(), 'box-one')).toBe(true)
+  expect(hasScrollAncestor(app.layoutTree(), 'box-one')).toBe(false)
 
   await app.press('id:box-one')
   await app.waitFor('id:box-menu', { state: 'gone' })

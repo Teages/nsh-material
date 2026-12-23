@@ -62,7 +62,18 @@ export function MenuSurface(props: MenuSurfaceProps) {
             : 'bottom'}
           align="start"
           offset={menuAnchorGap(props.gap)}
-          onPosition={e => placed.set(e.placement)}
+          onPosition={(e) => {
+            placed.set(e.placement)
+            model.availableHeight.set(e.available.height)
+          }}
+          // A menu whose entries overflow is held to the room on its side: the core still
+          // picks the side at the panel's uncapped height, and tells the new room through
+          // `onPosition`. One that fits takes no cap, and nothing of the overlay's clips it.
+          style={model.scrolling()
+            ? {
+                maxHeight: model.capHeight(),
+              }
+            : undefined}
           onPressOutside={() => {
             if (props.open)
               dismiss()
