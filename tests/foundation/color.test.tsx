@@ -40,11 +40,6 @@ import {
 } from '../../src/foundation/theme/color-scheme'
 import { ROLE_NAMES } from '../../src/foundation/token/keys'
 
-/** Absolute tolerance check (nsh/test has no toBeCloseTo). */
-function close(actual: number, expected: number, tolerance: number) {
-  expect(Math.abs(actual - expected) <= tolerance).toBe(true)
-}
-
 /** Upstream palette test: TonalPalette.fromInt(0xff0000ff).tone(t). */
 const BLUE_TONES: Array<[number, number]> = [
   [100, 0xFFFFFFFF],
@@ -66,20 +61,20 @@ describe('color algorithm (official pins)', () => {
     const green = Hct.fromInt(0xFF00FF00)
     expect(green.toInt()).toBe(0xFF00FF00)
     // hct_test.ts: HCT.fromInt(GREEN).
-    close(green.hue, 142.139, 0.005)
-    close(green.chroma, 108.41, 0.005)
-    close(green.tone, 87.737, 0.005)
+    expect(green.hue).toBeCloseTo(142.139, 2)
+    expect(green.chroma).toBeCloseTo(108.41, 2)
+    expect(green.tone).toBeCloseTo(87.737, 2)
 
     const blue = Hct.fromInt(0xFF0000FF)
     expect(blue.toInt()).toBe(0xFF0000FF)
-    close(blue.hue, 282.788, 0.005)
-    close(blue.chroma, 87.23, 0.005)
-    close(blue.tone, 32.302, 0.005)
+    expect(blue.hue).toBeCloseTo(282.788, 2)
+    expect(blue.chroma).toBeCloseTo(87.23, 2)
+    expect(blue.tone).toBeCloseTo(32.302, 2)
 
     // Every toned color round-trips too (HCT → ARGB → HCT tone).
     for (const tone of [0, 10, 20, 40, 50, 80, 90, 100]) {
       const hct = Hct.from(280, 60, tone)
-      close(Hct.fromInt(hct.toInt()).tone, tone, 1.5)
+      expect(Math.abs(Hct.fromInt(hct.toInt()).tone - tone)).toBeLessThanOrEqual(1.5)
     }
   })
 

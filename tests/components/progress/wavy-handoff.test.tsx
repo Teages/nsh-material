@@ -24,10 +24,6 @@ import {
   wavyHandoffGoal,
 } from '../../../src/components/progress'
 
-function closeTo(actual: number, expected: number, eps = 1e-9): boolean {
-  return Math.abs(actual - expected) <= eps
-}
-
 test('resolveWavyProgress: undefined and non-finite values are indeterminate; finite values clamp to 0..1', () => {
   expect(resolveWavyProgress(undefined)).toBe(null)
   expect(resolveWavyProgress(Number.NaN)).toBe(null)
@@ -117,13 +113,13 @@ test('linearHandoffFrame: indeterminate spans blend into [0, target] over the ha
   })
 
   const half = linearHandoffFrame({ ...base, fraction: 0.5 })
-  expect(closeTo(half.tail1, 0.05)).toBe(true)
-  expect(closeTo(half.head1, 0.375)).toBe(true)
-  expect(closeTo(half.tail2, 0.45)).toBe(true)
-  expect(closeTo(half.head2, 0.6)).toBe(true)
-  expect(closeTo(half.secondLine, 0.5)).toBe(true)
-  expect(closeTo(half.amplitude, 0.8)).toBe(true)
-  expect(closeTo(half.wavelength, 30)).toBe(true)
+  expect(half.tail1).toBeCloseTo(0.05, 9)
+  expect(half.head1).toBeCloseTo(0.375, 9)
+  expect(half.tail2).toBeCloseTo(0.45, 9)
+  expect(half.head2).toBeCloseTo(0.6, 9)
+  expect(half.secondLine).toBeCloseTo(0.5, 9)
+  expect(half.amplitude).toBeCloseTo(0.8, 9)
+  expect(half.wavelength).toBeCloseTo(30, 9)
   expect(half.done).toBe(false)
 
   const end = linearHandoffFrame({ ...base, fraction: 1 })
@@ -132,7 +128,7 @@ test('linearHandoffFrame: indeterminate spans blend into [0, target] over the ha
   expect(end.tail2).toBe(0.4)
   expect(end.head2).toBe(0.4)
   expect(end.secondLine).toBe(0)
-  expect(closeTo(end.amplitude, 0.6)).toBe(true)
+  expect(end.amplitude).toBeCloseTo(0.6, 9)
   expect(end.wavelength).toBe(40)
   expect(end.fraction).toBe(1)
   expect(end.done).toBe(true)
@@ -152,30 +148,30 @@ test('circularHandoffFrame: rotation runs forward to 12 o\'clock while sweep ble
     amplitudeScale: 0.6,
   }
   const start = circularHandoffFrame({ ...base, startAngleDeg: 360, fraction: 0 })
-  expect(closeTo(start.rotationDeg, 90)).toBe(true)
-  expect(closeTo(start.startAngleDeg, 360)).toBe(true)
-  expect(closeTo(start.sweepDeg, 180)).toBe(true)
-  expect(closeTo(start.amplitude, 1)).toBe(true)
+  expect(start.rotationDeg).toBeCloseTo(90, 9)
+  expect(start.startAngleDeg).toBeCloseTo(360, 9)
+  expect(start.sweepDeg).toBeCloseTo(180, 9)
+  expect(start.amplitude).toBeCloseTo(1, 9)
   expect(start.done).toBe(false)
 
   const half = circularHandoffFrame({ ...base, startAngleDeg: 360, fraction: 0.5 })
-  expect(closeTo(half.rotationDeg, 225)).toBe(true)
-  expect(closeTo(half.startAngleDeg, 495)).toBe(true)
-  expect(closeTo(half.sweepDeg, 162)).toBe(true)
-  expect(closeTo(half.amplitude, 0.8)).toBe(true)
+  expect(half.rotationDeg).toBeCloseTo(225, 9)
+  expect(half.startAngleDeg).toBeCloseTo(495, 9)
+  expect(half.sweepDeg).toBeCloseTo(162, 9)
+  expect(half.amplitude).toBeCloseTo(0.8, 9)
   expect(half.done).toBe(false)
 
   const end = circularHandoffFrame({ ...base, startAngleDeg: 360, fraction: 1 })
-  expect(closeTo(end.rotationDeg, 0)).toBe(true)
-  expect(closeTo(end.startAngleDeg, 270)).toBe(true)
-  expect(closeTo(end.sweepDeg, 144)).toBe(true)
-  expect(closeTo(end.amplitude, 0.6)).toBe(true)
+  expect(end.rotationDeg).toBeCloseTo(0, 9)
+  expect(end.startAngleDeg).toBeCloseTo(270, 9)
+  expect(end.sweepDeg).toBeCloseTo(144, 9)
+  expect(end.amplitude).toBeCloseTo(0.6, 9)
   expect(end.done).toBe(true)
 
   // 0° rotation is treated as a full turn so the forward path lands at 12 o'clock.
   const atBase = circularHandoffFrame({ ...base, startAngleDeg: 270, fraction: 0.5 })
-  expect(closeTo(atBase.rotationDeg, 0)).toBe(true)
-  expect(closeTo(atBase.startAngleDeg, 270)).toBe(true)
+  expect(atBase.rotationDeg).toBeCloseTo(0, 9)
+  expect(atBase.startAngleDeg).toBeCloseTo(270, 9)
 
   // Out-of-range sweeps/targets clamp.
   const clamped = circularHandoffFrame({
@@ -185,7 +181,7 @@ test('circularHandoffFrame: rotation runs forward to 12 o\'clock while sweep ble
     target: 1.5,
     fraction: 1,
   })
-  expect(closeTo(clamped.sweepDeg, 360)).toBe(true)
+  expect(clamped.sweepDeg).toBeCloseTo(360, 9)
 })
 
 test('wavyHandoffCycleAction: freeze on determinate handoff, restart from settled determinate, finish-then-restart on mid-flight reversal', () => {
@@ -259,11 +255,11 @@ test('linearHandoffFrame: a frozen snapshot stays monotonic across the 1,750 ms 
 })
 
 test('circularForwardRotation: 350° sweeps forward through 360°/0° without a 180° jump', () => {
-  expect(closeTo(circularForwardRotation(350, 0), 350)).toBe(true)
-  expect(closeTo(circularForwardRotation(350, 0.25), 352.5)).toBe(true)
-  expect(closeTo(circularForwardRotation(350, 0.5), 355)).toBe(true)
-  expect(closeTo(circularForwardRotation(350, 0.75), 357.5)).toBe(true)
-  expect(closeTo(circularForwardRotation(350, 1), 360)).toBe(true)
+  expect(circularForwardRotation(350, 0)).toBeCloseTo(350, 9)
+  expect(circularForwardRotation(350, 0.25)).toBeCloseTo(352.5, 9)
+  expect(circularForwardRotation(350, 0.5)).toBeCloseTo(355, 9)
+  expect(circularForwardRotation(350, 0.75)).toBeCloseTo(357.5, 9)
+  expect(circularForwardRotation(350, 1)).toBeCloseTo(360, 9)
 
   const base = {
     startAngleDeg: 270 + 350,
@@ -273,7 +269,7 @@ test('circularForwardRotation: 350° sweeps forward through 360°/0° without a 
   }
   const mid = circularHandoffFrame({ ...base, fraction: 0.5 })
   // The old live-rotation renderer jumped 180° → 0° at fraction 0.5.
-  expect(closeTo(mid.rotationDeg, 355)).toBe(true)
+  expect(mid.rotationDeg).toBeCloseTo(355, 9)
   let prev = circularHandoffFrame({ ...base, fraction: 0 }).rotationDeg
   for (let i = 1; i <= 100; i++) {
     const cur = circularHandoffFrame({ ...base, fraction: i / 100 }).rotationDeg
@@ -294,8 +290,8 @@ test('circularHandoffDurationMs: interpolates medium2..long4 by the remaining ro
   expect(circularHandoffDurationMs(540, 300, 600)).toBe(375)
   // Angles wrap; equivalent rotations give the same duration.
   expect(circularHandoffDurationMs(360, 300, 600)).toBe(circularHandoffDurationMs(720, 300, 600))
-  expect(closeTo(circularHandoffDurationMs(620, 300, 600), 300 + 300 * (10 / 360))).toBe(true)
-  expect(closeTo(circularHandoffDurationMs(100, 300, 600), 300 + 300 * (170 / 360))).toBe(true)
+  expect(circularHandoffDurationMs(620, 300, 600)).toBeCloseTo(300 + 300 * (10 / 360), 9)
+  expect(circularHandoffDurationMs(100, 300, 600)).toBeCloseTo(300 + 300 * (170 / 360), 9)
 })
 
 test('mounted wavy linear: undefined/NaN/Infinity are busy; finite handoff reports determinate on one progressbar', async () => {
