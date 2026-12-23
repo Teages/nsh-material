@@ -104,7 +104,7 @@ export function sliderEndBounds(
 
 /** The step-grid fractions: one dot per grid value, minus the ends the end stops own. */
 export function sliderStopGrid(
-  state: { range: boolean, step?: number } & SliderRange,
+  state: { range: boolean, centered?: boolean, step?: number } & SliderRange,
 ): number[] {
   const { min, max } = state
   const step = sliderStepSize(state.step)
@@ -116,7 +116,7 @@ export function sliderStopGrid(
     const g = (i * step) / (max - min)
     if (g >= 1)
       break
-    if (state.range && g <= 0)
+    if ((state.range || state.centered) && g <= 0)
       continue
     if (all.length >= MAX_STOPS)
       break

@@ -1,10 +1,12 @@
 /**
  * The Slider family's behavior half: the keyboard contract — the range
  * thumbs' per-thumb stepping and clamping, the PageUp/PageDown delta and its
- * pure table, and keyboard activation not seeking to the track origin.
+ * pure table, keyboard activation not seeking to the track origin, and the
+ * pure track-segment visibility and stop-grid rules.
  *
  * SPLIT: the family's suite is two files so the runner can parallelize
- * them. This file owns the keyboard walk; slider-b.test.tsx owns the
+ * them. This file owns the keyboard walk and pure placement/grid math;
+ * slider-b.test.tsx owns the
  * Expressive centers/vertical orientations (including the topToBottom flip),
  * the thumb/track render slots, the inset-icon slot and the token
  * definitions. No declaration is repeated across the two files.
@@ -25,6 +27,80 @@
 
 import { expect, open, test } from 'nsh/test'
 import { sliderClampValue, sliderPageDelta } from '../../../src/components/slider'
+import { sliderStopGrid } from '../../../src/components/slider/geometry'
+import { sliderSegmentVisible } from '../../../src/components/slider/layout'
+
+function segmentVisible(span: number, axisLength: number, gap: number, threshold: number): boolean {
+  return sliderSegmentVisible({
+    span,
+    axisLength,
+    gap,
+    threshold,
+  })
+}
+
+test('segment visibility: empty spans never render, pre-layout non-empty spans do', () => {
+  expect(segmentVisible(0, 0, 0, 0)).toBe(false)
+  expect(segmentVisible(-0.1, 100, 0, 8)).toBe(false)
+  expect(segmentVisible(0.1, 0, 12, 8)).toBe(true)
+  expect(segmentVisible(0.1, -1, 12, 8)).toBe(true)
+})
+
+test('segment visibility: strict threshold boundary per corner and gap', () => {
+  // Trailing outer corner rows: XS 8dp, XL 28dp with the standard 12px thumb gap at a 100px axis.
+  expect(segmentVisible(0.2, 100, 12, 8)).toBe(false)
+  expect(segmentVisible(0.21, 100, 12, 8)).toBe(true)
+  expect(segmentVisible(0.4, 100, 12, 28)).toBe(false)
+  expect(segmentVisible(0.41, 100, 12, 28)).toBe(true)
+  // Leading outer corner row (XS 8dp) at a 200px axis.
+  expect(segmentVisible(0.1, 200, 12, 8)).toBe(false)
+  expect(segmentVisible(0.101, 200, 12, 8)).toBe(true)
+  // A widened custom thumb gap pushes the corner threshold out with it.
+  expect(segmentVisible(0.32, 100, 24, 8)).toBe(false)
+  expect(segmentVisible(0.33, 100, 24, 8)).toBe(true)
+  expect(segmentVisible(0.52, 100, 24, 28)).toBe(false)
+  expect(segmentVisible(0.53, 100, 24, 28)).toBe(true)
+  // Active span in range/centered mode compares against its 2dp inner corner.
+  expect(segmentVisible(0.25, 100, 23, 2)).toBe(false)
+  expect(segmentVisible(0.26, 100, 23, 2)).toBe(true)
+  // A standard single-mode active span instead compares against its outer corner.
+  expect(segmentVisible(0.125, 100, 4.5, 8)).toBe(false)
+  expect(segmentVisible(0.13, 100, 4.5, 8)).toBe(true)
+})
+
+test('stop grid: leading zero is owned by the end stop in range and centered modes', () => {
+  const grid = (state: { range: boolean, centered?: boolean }) =>
+    sliderStopGrid({
+      min: 0,
+      max: 100,
+      step: 10,
+      ...state,
+    })
+  expect(grid({ range: false })[0]).toBe(0)
+  expect(grid({ range: false })).toEqual([
+    0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+  ])
+  expect(grid({ range: true })[0]).toBe(0.1)
+  expect(grid({ range: false, centered: true })[0]).toBe(0.1)
+  // The max end is always the trailing end stop's.
+  const stepped = sliderStopGrid({
+    min: 0,
+    max: 100,
+    step: 20,
+    range: false,
+  })
+  expect(stepped).toEqual([0, 0.2, 0.4, 0.6, 0.8])
+  expect(stepped).not.toContain(1)
+})
 
 test('range keyboard: the focused thumb steps alone and clamps at the other end', async () => {
   // `increment`/`decrement` cannot be fired headlessly; they call the SAME

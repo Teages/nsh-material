@@ -52,6 +52,28 @@ export function sliderStopInCenterSeam(
     && Math.abs(g - 0.5) * filter.axisLength < filter.seam
 }
 
+/**
+ * Whether a track segment survives androidx's pixel threshold: its visible length after the gaps
+ * must exceed its corner (or inner corner) threshold. Before layout (`axisLength` 0) a non-empty
+ * span still renders; an empty span never does.
+ */
+export function sliderSegmentVisible(input: {
+  /** The segment's span along the track, in fractions (0..1). */
+  span: number
+  /** The track's length in px; 0 before `onLayout` fires. */
+  axisLength: number
+  /** The segment's total gap along the track, in px. */
+  gap: number
+  /** The corner threshold, in px. */
+  threshold: number
+}): boolean {
+  if (input.span <= 0)
+    return false
+  if (input.axisLength <= 0)
+    return true
+  return input.span * input.axisLength - input.gap > input.threshold
+}
+
 /** The four margins that hold a segment off the handle and its neighbour. */
 export interface SliderSegmentGaps {
   leading: number
