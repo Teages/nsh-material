@@ -15,6 +15,7 @@ import { View } from 'nsh'
 import {
   sliderScreenSpan,
   sliderSegmentGaps,
+  sliderSegmentVisible,
   sliderVerticalGaps,
   sliderVerticalOuter,
 } from './layout'
@@ -79,7 +80,13 @@ export function SliderTrack(props: { model: SliderModel }) {
 
       {/* The leading inactive segment (range mode, or a centered value past the start): outer
           corners round, the leading end stop sits inset by the corner. */}
-      <If when={!m.trackSlotted() && horizontal() && (m.isRange() || m.centered()) && m.drawnLo() > 0}>
+      <If when={!m.trackSlotted() && horizontal() && (m.isRange() || m.centered()) && sliderSegmentVisible({
+        span: m.drawnLo(),
+        axisLength: m.axisLength(),
+        gap: gaps().leading,
+        threshold: row().trackCornerLeading,
+      })}
+      >
         <SliderSegment
           model={m}
           endStop={{ axis: 'horizontal', edge: 'leading' }}
@@ -103,7 +110,15 @@ export function SliderTrack(props: { model: SliderModel }) {
       </If>
 
       {/* The horizontal active span: corners round only on a standard single-mode end. */}
-      <If when={!m.trackSlotted() && horizontal()}>
+      <If when={!m.trackSlotted() && horizontal() && sliderSegmentVisible({
+        span: m.drawnHi() - m.drawnLo(),
+        axisLength: m.axisLength(),
+        gap: gaps().activeLeading + gaps().activeTrailing,
+        threshold: m.isRange() || m.centered()
+          ? m.innerCorner()
+          : row().trackCornerLeading,
+      })}
+      >
         <SliderSegment
           model={m}
           box={{
@@ -132,7 +147,13 @@ export function SliderTrack(props: { model: SliderModel }) {
 
       {/* The trailing inactive segment: its end stop is the guidelines' contrast anchor, and
           it exists only below the max (segment and stop disappear together). */}
-      <If when={!m.trackSlotted() && horizontal() && m.drawnHi() < 1}>
+      <If when={!m.trackSlotted() && horizontal() && sliderSegmentVisible({
+        span: 1 - m.drawnHi(),
+        axisLength: m.axisLength(),
+        gap: gaps().trailing,
+        threshold: row().trackCornerTrailing,
+      })}
+      >
         <SliderSegment
           model={m}
           endStop={{ axis: 'horizontal', edge: 'trailing' }}
@@ -157,7 +178,13 @@ export function SliderTrack(props: { model: SliderModel }) {
 
       {/* The vertical track: the same segments transposed, each with its outer corners and
           end stop at its outer end. */}
-      <If when={!m.trackSlotted() && !horizontal() && span().top > 0}>
+      <If when={!m.trackSlotted() && !horizontal() && sliderSegmentVisible({
+        span: span().top,
+        axisLength: m.axisLength(),
+        gap: vGaps().above,
+        threshold: row().trackCornerLeading,
+      })}
+      >
         <SliderSegment
           model={m}
           endStop={{ axis: 'vertical', edge: 'leading' }}
@@ -181,7 +208,17 @@ export function SliderTrack(props: { model: SliderModel }) {
           }}
         />
       </If>
-      <If when={!m.trackSlotted() && !horizontal()}>
+      <If when={!m.trackSlotted() && !horizontal() && sliderSegmentVisible({
+        span: span().bottom - span().top,
+        axisLength: m.axisLength(),
+        gap: vGaps().activeTop + vGaps().activeBottom,
+        threshold: outer().top
+          ? row().trackCornerLeading
+          : outer().bottom
+            ? row().trackCornerTrailing
+            : m.innerCorner(),
+      })}
+      >
         <SliderSegment
           model={m}
           box={{
@@ -213,7 +250,13 @@ export function SliderTrack(props: { model: SliderModel }) {
           }}
         />
       </If>
-      <If when={!m.trackSlotted() && !horizontal() && span().bottom < 1}>
+      <If when={!m.trackSlotted() && !horizontal() && sliderSegmentVisible({
+        span: 1 - span().bottom,
+        axisLength: m.axisLength(),
+        gap: vGaps().below,
+        threshold: row().trackCornerTrailing,
+      })}
+      >
         <SliderSegment
           model={m}
           endStop={{ axis: 'vertical', edge: 'trailing' }}

@@ -178,6 +178,7 @@ export function createSliderModel(
   const stopGrid = () => sliderStopGrid({
     ...range(),
     range: isRange(),
+    centered: centered(),
     step: props.step,
   })
 
