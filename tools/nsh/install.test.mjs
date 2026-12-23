@@ -196,6 +196,6 @@ test('the root nsh.json range resolves to the expected stable tag', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'nsh.json'), 'utf8'))
   assert.equal(
     selectReleaseTag(['v0.10.0', 'v0.10.1', 'v0.11.0'], manifest.nsh),
-    'v0.10.1',
+    'v0.11.0',
   )
 })

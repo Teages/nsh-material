@@ -11,7 +11,7 @@ Material Design 3 **Expressive** component library and reactive token system for
 
 ## Install
 
-Requires nsh CLI `^0.10`.
+Requires nsh CLI `>=0.11.0`.
 
 ```sh
 nsh add github:Teages/nsh-material          # latest tag

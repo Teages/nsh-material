@@ -1,6 +1,6 @@
 /**
- * The root `nsh.json` is the module's contract: `nsh-material`, the nsh minor
- * it builds against, and the one public entry. Also checks that root
+ * The root `nsh.json` is the module's contract: `nsh-material`, the nsh
+ * version requirement it builds against, and the one public entry. Also checks that root
  * `package.json` stays tooling-only and app manifests carry their identity.
  * Run by `pnpm -C tools/manifest check` (part of `pnpm typecheck`).
  */
@@ -11,7 +11,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 const NAME = 'nsh-material'
-const NSH_RANGE = '^0.10'
+const NSH_RANGE = '>=0.11.0'
 const EXPORTS = { 'nsh-material': 'src/index.ts' }
 const APP_KEYS = new Set([
   'name',
@@ -21,6 +21,7 @@ const APP_KEYS = new Set([
   'entry',
   'capabilities',
   'dependencies',
+  'assets',
 ])
 const MODULE_KEYS = new Set([
   'name',
@@ -48,7 +49,7 @@ export function manifestProblems(manifest) {
   if (manifest.name !== NAME)
     problems.push(`nsh.json names the module \`${NAME}\`: it says \`${manifest.name}\`.`)
   const range = manifest.nsh
-  if (typeof range !== 'string' || !range.startsWith(NSH_RANGE))
+  if (typeof range !== 'string' || range !== NSH_RANGE)
     problems.push(`nsh.json requires \`nsh ${NSH_RANGE}\`: it says \`${range}\`.`)
   if (!sameExports(manifest.exports))
     problems.push(`nsh.json exports exactly \`${JSON.stringify(EXPORTS)}\`: it says \`${JSON.stringify(manifest.exports)}\`.`)
