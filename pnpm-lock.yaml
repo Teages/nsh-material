@@ -216,6 +216,8 @@ importers:
 
   tools/manifest: {}
 
+  tools/nsh: {}
+
   tools/screenshots: {}
 
 packages:

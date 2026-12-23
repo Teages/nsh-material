@@ -1,0 +1,10 @@
+{
+  "name": "@nsh-material/nsh",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "setup": "node install.mjs",
+    "docs:build": "node install.mjs --component web -- pnpm -C docs build",
+    "test": "node --test install.test.mjs"
+  }
+}
