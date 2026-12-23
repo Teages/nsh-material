@@ -5,9 +5,12 @@ layout: home
 hero:
   name: "NSH Material"
   text: "Material 3 Expressive for nsh"
-  tagline: "A component library for nsh apps: every component, style and foundation, each with a playground you can drive without writing code."
+  tagline: "A pure-TSX Material Design 3 Expressive component library and reactive token system for nsh apps, with live native-identical playgrounds."
   actions:
     - theme: brand
+      text: Get Started
+      link: /guide/
+    - theme: alt
       text: Components
       link: /components/
     - theme: alt
@@ -18,10 +21,10 @@ hero:
       link: /foundations/
 
 features:
-  - title: Live playgrounds
-    details: Every entry embeds its component behind knobs, a seed color and the stage's surface, in the browser.
-  - title: Same code as native
-    details: The embedded app is the nsh app itself, compiled for the web; what you see is what iOS, Android and the desktops render.
-  - title: Addressable state
-    details: Every knob is a URL parameter, so a person, a test or an agent can open any state directly.
+  - title: Pure TSX nshm
+    details: No build step, zero runtime dependencies, no bundled fonts or assets, and no capabilities required. Side-effect-free modules are tree-shakeable, so apps bundle only what they import.
+  - title: Reactive md.* tokens & dynamic color
+    details: Full md.ref, md.sys and md.comp token tree with HCT/CAM16 color schemes, contrast layers, baseline and emphasized typescale roles, morphable shapes, and expressive springs.
+  - title: Live native-identical playgrounds
+    details: Every entry embeds the same nsh app compiled for the web, behind knobs and URL-addressable state, so what you see is what iOS, Android and the desktops render.
 ---
