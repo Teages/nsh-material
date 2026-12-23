@@ -1,21 +1,36 @@
-The hub sizes the handle 16dp off, 24dp on or with an icon, and 28dp pressed, but
-nsh cannot animate width or height, so one 24dp box carries every diameter as a
-scale (16/24, 28/24) — two animating sizes let the release overshoot the 28dp
-maximum. The slide runs 20dp: androidx's 24dp `maxBound` less a 4dp inset.
+`Switch` toggles one setting on or off. It supports press and horizontal drag, optional state icons and controlled `checked` state.
 
-The hub grows the handle "when tapped or dragged", androidx on tap alone, so the
-drag is this library's: a horizontal pan claimed past the 6pt axis lock, whose
-grant cancels the press, released past the midpoint of the travel to select.
-Velocity is never consulted — the hub publishes no rule for it.
+## Usage
 
-The hub files the hover and focus state layers under the track, but the drawn
-hover feedback is androidx's unbounded 40dp circle on the handle, so the circle
-rides the handle and no blend touches the track. Focus paints no circle: the
-hub's states figure rings the focused track alone. The pressed ink stays clipped
-to the track's rounded frame while that circle extends past it: nsh clips only
-through a style's `overflow`, never through a corner radius.
+```tsx
+import { signal } from 'nsh'
+import { Switch } from 'nsh-material'
 
-A press snaps, androidx's `SnapSpec` landing the 28dp diameter and the offset at
-once, so a flip under the finger only re-snaps the slide. Disabled applies the
-hub's single 0.12 track opacity to the outline as well and draws no glyph at
-all. The accessibility label defaults to "Switch", the track holding no text.
+function WifiToggle() {
+  const enabled = signal(false)
+
+  return (
+    <Switch
+      checked={enabled()}
+      onChange={next => enabled.set(next)}
+      icons="selected"
+      accessibilityLabel="Wi-Fi"
+    />
+  )
+}
+```
+
+## Behavior
+
+- `checked` is controlled (default `false`); pressing or dragging past the midpoint calls `onChange(next)`.
+- The handle rests at 16dp off, 24dp on or with an icon, and grows to 28dp while pressed. It is drawn as one 24dp box carrying those diameters as a scale (`16/24`, `28/24`), because width and height cannot animate here; this also keeps the release from overshooting the 28dp maximum. The slide travel is 20dp (24dp bound less a 4dp inset).
+- Drag is part of the control: a horizontal pan claimed past the 6pt axis lock cancels the press, follows the finger, and selects on release past the midpoint of the travel. Velocity is never consulted. A press snaps the state and handle at once, so a flip under the finger only re-snaps the slide.
+- `icons` picks the glyph configuration: omitted or `false` draws none, `"selected"` draws a check on the on-handle only, and `true` draws a check on and a close glyph off. No glyph is drawn while `disabled`.
+- Hover draws an unbounded 40dp circle on the handle without blending the track; focus paints no circle and rings the track instead. Pressed ink stays clipped to the track's rounded frame while the hover circle extends past it.
+- Disabled applies a single 0.12 opacity to the track fill and outline and takes no presses or drags.
+
+## Accessibility
+
+- The control is a `switch` reporting checked and disabled state.
+- Its accessible name comes from `accessibilityLabel` and defaults to "Switch", since the track draws no text. Pass the visible row label when composing a row.
+- Press and drag both toggle through the same press host; the control activates on press, so keyboard and assistive-tech activation work without dragging.

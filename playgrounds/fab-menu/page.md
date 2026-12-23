@@ -1,17 +1,42 @@
-The menu hangs above its FAB anchor. The anchor is part of the component: closed
-it is the FAB (icon-only, or the extended form when a `label` is set) and open it
-transforms into the close button, while the rows stagger in above it. Guidelines
-put two to six entries in the menu; the column scrolls when the window cannot
-hold them.
+`FabMenu` attaches a menu of related actions to a FAB anchor: closed it is the FAB, open it becomes a close button with the menu rows staggered above it.
 
-`open` is controlled. The anchor toggles it, and an item press reports its id
-and then closes the menu — `onChange(false)` — as do Escape, the Android back
-button and a press outside.
+## Usage
 
-Closed, the anchor's accessible name describes the menu it opens
-(`anchorLabel`); open, it reads as the close button with its expanded state.
-The anchor's colorway picks the menu's color set: a `surface` FAB opens the
-primary set.
+```tsx
+import type { FabMenuItem } from 'nsh-material'
+import { signal } from 'nsh'
+import { FabMenu } from 'nsh-material'
 
-A list row can be disabled (`itemDisabled`): it stays visible, announces its
-disabled state and takes no press.
+// `editIcon` and `imageIcon` are IconSlot constructors from your icon set.
+const items: FabMenuItem[] = [
+  { id: 'post', label: 'New post', icon: editIcon },
+  { id: 'photo', label: 'Add photo', icon: imageIcon },
+]
+
+function CreateMenu() {
+  const open = signal(false)
+  return (
+    <FabMenu
+      items={items}
+      open={open()}
+      anchorLabel="Create"
+      fabVariant="primary"
+      onChange={next => open.set(next)}
+      onAction={id => console.log('selected', id)}
+    />
+  )
+}
+```
+
+## Behavior
+
+- **Controlled open**: `open` is owned by the caller. The anchor toggles it, an item press reports the pressed id through `onAction` and then closes the menu with `onChange(false)`, and Escape, the Android back button and a press outside also request `onChange(false)`.
+- **Anchor**: closed, it is the FAB — icon-only, or the extended form when `label` is set. Open, it transforms into a 56dp close button while the rows stagger in above it. `size` sets the anchor's closed size.
+- **Layout**: guidelines put two to six entries in the menu. The column scrolls when the window cannot hold all entries.
+- **Color**: the anchor's `fabVariant` picks the menu's color set; a `surface` FAB opens the primary set.
+- **Disabled states**: `disabled` disables the anchor so no menu can open. `itemDisabled(id)` keeps a row visible, announces it as disabled and makes it take no press.
+
+## Accessibility
+
+- Closed, the anchor's accessible name describes the menu it opens; `anchorLabel` sets it (default `"Toggle menu"`). Open, it reads as the close button and reports its expanded state.
+- While open, focus starts on the close button; Escape and the Android back button return focus to it. A disabled row reports its disabled state.
