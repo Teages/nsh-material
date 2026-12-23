@@ -13,17 +13,18 @@
  *
  * The barrel is read, not imported: the tree is only as good as the types, so
  * the checker resolves every JSDoc comment, inherited member and union the
- * compiler sees. The catalog registry is imported (TypeScript, through Node's
- * own type stripping); it is data, and its extensionless imports need a
- * resolve hook. A name the map lists that the barrel does not export, a
- * component or `*_TOKENS` constant no page lists, fail the build.
+ * compiler sees. The catalog registry is pure data transpiled through
+ * `ts.transpileModule` so this script runs on any Node version without
+ * experimental loader hooks or native `.ts` type-stripping. A name the map
+ * lists that the barrel does not export, or a component or `*_TOKENS` constant
+ * no page lists, fails the build.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
-import { join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
 import ts from 'typescript'
 
 import { CATALOG_API, FAMILIES, GUIDE_PAGES } from './catalog-api-map.mjs'
@@ -46,26 +47,45 @@ const warnings = []
 const exportsByName = new Map()
 
 // ---------------------------------------------------------------------------
-// The registry: extensionless relative imports resolve to `.ts`.
+// The registry: transpile & load pure TypeScript data modules via `typescript`
+// so this script runs on any Node version (no `registerHooks` or native `.ts`
+// type-stripping required).
 
-/**
- * The registry and its entries import each other without extensions (the
- * app's bundler resolves them); Node's ESM loader does not, so relative
- * specifiers without an extension get `.ts` under `playgrounds/`.
- */
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    try {
-      return nextResolve(specifier, context)
-    }
-    catch (error) {
-      const parent = context.parentURL ?? ''
-      if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier) && parent.includes('/playgrounds/'))
-        return nextResolve(`${specifier}.ts`, context)
-      throw error
-    }
-  },
-})
+const tsModuleCache = new Map()
+
+/** Loads a pure-TS module graph (relative `.ts` imports only) using `ts.transpileModule`. */
+function loadTsModule(filePath) {
+  const resolved = existsSync(filePath)
+    ? filePath
+    : (existsSync(`${filePath}.ts`)
+        ? `${filePath}.ts`
+        : join(filePath, 'index.ts'))
+  if (tsModuleCache.has(resolved))
+    return tsModuleCache.get(resolved).exports
+
+  const source = readFileSync(resolved, 'utf8')
+  const { outputText } = ts.transpileModule(source, {
+    fileName: resolved,
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+  })
+  const mod = { exports: {} }
+  tsModuleCache.set(resolved, mod)
+  const dir = dirname(resolved)
+  const localRequire = (specifier) => {
+    if (!specifier.startsWith('.'))
+      throw new Error(`loadTsModule: unsupported bare import "${specifier}" from ${resolved}`)
+    return loadTsModule(resolve(dir, specifier))
+  }
+  const wrapper = vm.runInThisContext(`(function(exports, require, module) {\n${outputText}\n})`, {
+    filename: resolved,
+  })
+  wrapper(mod.exports, localRequire, mod)
+  return mod.exports
+}
 
 // ---------------------------------------------------------------------------
 // The checker.
@@ -811,8 +831,8 @@ function symbolsOf(pageId) {
 // The documents, the self-check and the report.
 
 /** Reads the registry, builds both documents, writes them and reports. */
-async function main() {
-  const registry = await import('../../playgrounds/registry/index.ts')
+function main() {
+  const registry = loadTsModule(join(root, 'playgrounds/registry/index.ts'))
   const { ALL_ENTRIES, SECTIONS } = registry
   const sectionTitles = new Map(SECTIONS.map(section => [section.id, section.title]))
   const api = { entries: {} }
@@ -954,7 +974,4 @@ async function main() {
     process.exitCode = 1
 }
 
-main().catch((error) => {
-  console.error(error)
-  process.exitCode = 1
-})
+main()

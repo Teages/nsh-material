@@ -1,7 +1,19 @@
 import type { DefaultTheme, MarkdownRenderer, Plugin } from 'vitepress'
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import { defineConfig } from 'vitepress'
 import { groupsOf, SECTIONS } from '../../playgrounds/registry'
+
+// Ensure generated API & search artifacts exist even when VitePress is invoked
+// directly (without running `pnpm api:build` beforehand).
+const apiJsonPath = fileURLToPath(new URL('./generated/api.json', import.meta.url))
+const searchIndexPath = fileURLToPath(new URL('./generated/search-index.json', import.meta.url))
+const apiGenPath = fileURLToPath(new URL('./api-gen.mjs', import.meta.url))
+if (!existsSync(apiJsonPath) || !existsSync(searchIndexPath))
+  execFileSync(process.execPath, [apiGenPath], { stdio: 'inherit' })
 
 // https://vitepress.dev/reference/site-config
 /** One sidebar per section, in the registry's order: a group per m3 left-nav item. */
