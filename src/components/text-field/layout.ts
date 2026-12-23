@@ -189,26 +189,32 @@ export function outlinePath(
   const x1 = width - inset
   const y0 = inset
   const y1 = height - inset
+  const tr = corners.borderTopRightRadius
+  const br = corners.borderBottomRightRadius
+  const bl = corners.borderBottomLeftRadius
+  const tl = corners.borderTopLeftRadius
   cx.beginPath()
   // From the gap's right edge clockwise back to its left: at t = 0 the edges meet
-  // and the path is the complete border.
+  // and the path is the complete border. Draw each quarter-circle with explicit
+  // `arc(...)` centres/angles rather than `arcTo(...)`: Android's CanvasPainter
+  // flips the normal sign in `arcTo`, skewing outlined borders into parallelograms.
   cx.moveTo(sweepEnd, y0)
-  cx.lineTo(x1 - corners.borderTopRightRadius, y0)
-  if (corners.borderTopRightRadius > 0)
-    cx.arcTo(x1, y0, x1, y0 + corners.borderTopRightRadius, corners.borderTopRightRadius)
-  cx.lineTo(x1, y1 - corners.borderBottomRightRadius)
-  if (corners.borderBottomRightRadius > 0)
-    cx.arcTo(x1, y1, x1 - corners.borderBottomRightRadius, y1, corners.borderBottomRightRadius)
-  cx.lineTo(x0 + corners.borderBottomLeftRadius, y1)
-  if (corners.borderBottomLeftRadius > 0)
-    cx.arcTo(x0, y1, x0, y1 - corners.borderBottomLeftRadius, corners.borderBottomLeftRadius)
+  cx.lineTo(x1 - tr, y0)
+  if (tr > 0)
+    cx.arc(x1 - tr, y0 + tr, tr, -Math.PI / 2, 0)
+  cx.lineTo(x1, y1 - br)
+  if (br > 0)
+    cx.arc(x1 - br, y1 - br, br, 0, Math.PI / 2)
+  cx.lineTo(x0 + bl, y1)
+  if (bl > 0)
+    cx.arc(x0 + bl, y1 - bl, bl, Math.PI / 2, Math.PI)
   // A seam edge breaks the path here: the bottom stroke ends at the seam and the top one resumes
   // there, leaving the divider to the field on the left.
   if (leftEdge)
-    cx.lineTo(x0, y0 + corners.borderTopLeftRadius)
+    cx.lineTo(x0, y0 + tl)
   else
-    cx.moveTo(x0, y0 + corners.borderTopLeftRadius)
-  if (corners.borderTopLeftRadius > 0)
-    cx.arcTo(x0, y0, x0 + corners.borderTopLeftRadius, y0, corners.borderTopLeftRadius)
+    cx.moveTo(x0, y0 + tl)
+  if (tl > 0)
+    cx.arc(x0 + tl, y0 + tl, tl, Math.PI, Math.PI * 1.5)
   cx.lineTo(gapStart, y0)
 }
