@@ -378,6 +378,11 @@ function resolve(
     const key = path[path.length - 1]
     const parentDef = ns.defaults.at(path.slice(0, -1))
     if (parentDef !== undefined && parentDef.kind !== 'group') {
+      // A literal object-valued parent can be indexed directly: re-resolving
+      // it would re-enter any `derive(...)` field on it (and an absent
+      // optional child read inside such a derive would recurse forever).
+      if (parentDef.kind === 'value')
+        return indexInto(parentDef.value, key)
       const parent = resolve(ns, path.slice(0, -1), undefined)
       return indexInto(parent, key)
     }

@@ -375,4 +375,25 @@ test('typography aggregate: textStyleFromColumns composes the five hub columns o
       font: () => 'Fixture Sans',
     }).fontFamily,
   ).toBe('Fixture Sans')
+  // The base style's fontVariationSettings is inherited when the columns omit
+  // the channel, overridden by a column, and cleared by an explicit null.
+  const withVariation: TextStyle = {
+    ...base,
+    fontVariationSettings: '\'GRAD\' 0, \'opsz\' 16',
+  }
+  expect(textStyleFromColumns(withVariation, columns).fontVariationSettings).toBe(
+    '\'GRAD\' 0, \'opsz\' 16',
+  )
+  expect(
+    textStyleFromColumns(withVariation, {
+      ...columns,
+      fontVariationSettings: () => '\'GRAD\' 200, \'opsz\' 24',
+    }).fontVariationSettings,
+  ).toBe('\'GRAD\' 200, \'opsz\' 24')
+  const cleared = textStyleFromColumns(withVariation, {
+    ...columns,
+    fontVariationSettings: () => null,
+  })
+  expect(cleared.fontVariationSettings).toBe(undefined)
+  expect('fontVariationSettings' in cleared).toBe(false)
 })
