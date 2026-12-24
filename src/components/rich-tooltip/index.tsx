@@ -32,7 +32,7 @@ export * from './placement'
 export * from './tokens'
 export type { RichTooltipAction, RichTooltipLink, RichTooltipProps } from './types'
 
-/** A rich tooltip anchored to wrapped content, below and to the right (bottom-right) by default. */
+/** A rich tooltip anchored to wrapped content, below and leading-aligned by default. */
 export function RichTooltip(props: RichTooltipProps) {
   const model = createRichTooltipModel(props)
   const outsideStrips = computed(() => richTooltipOutsideStrips({
@@ -83,7 +83,7 @@ export function RichTooltip(props: RichTooltipProps) {
         />
       ))}
       {/* Caret pills stay in the anchor's box; the caret-less pill is an Overlay (no clipping),
-          anchored to the trailing edge strip so its default is the parent's bottom-right corner. */}
+          anchored to the wrapper below with leading-edge alignment. */}
       <If when={model.mounted() && props.caret != null}>
         <RichTooltipPill
           {...props}
@@ -102,9 +102,9 @@ export function RichTooltip(props: RichTooltipProps) {
           onExited={() => model.mounted.set(false)}
         />
       </If>
-      <If when={model.mounted() && props.caret == null && model.cornerRef() != null}>
+      <If when={model.mounted() && props.caret == null && model.anchorRef() != null}>
         <Overlay
-          anchor={model.cornerRef() ?? null}
+          anchor={model.anchorRef() ?? null}
           placement="bottom"
           align="start"
           offset={RICH_TOOLTIP_ANCHOR_GAP}

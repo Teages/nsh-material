@@ -566,9 +566,9 @@ test('`trigger="hover"`: a press on the control inside fires the control and hid
 
 /* ─── R21: link, two buttons, outside press, one-at-a-time, placement ─── */
 
-test('placement: default is below and to the right of the parent (bottom-right), shifts left / flips above at edges, and snaps clamps to 8dp', () => {
-  // Free space: the pill's left edge sits at the parent's right edge — the design page's
-  // bottom-right default — below with the 4dp anchor gap.
+test('placement: default is below and extends right, flips above at the bottom edge, and snaps clamps to 8dp', () => {
+  // Free space: leading edge aligned so the card extends to the right of
+  // the parent, below with the 4dp anchor gap.
   const free = richTooltipPlacement({
     anchor: {
       x: 300,
@@ -577,13 +577,13 @@ test('placement: default is below and to the right of the parent (bottom-right),
       height: 40,
     },
     pill: { width: 280, height: 120 },
-    window: { width: 800, height: 800 },
+    window: { width: 600, height: 800 },
   })
   expect(free.side).toBe('below')
-  expect(free.x).toBe(380)
+  expect(free.x).toBe(300)
   expect(free.y).toBe(144)
-  expect(free.x).toBe(300 + 80)
-  // Right window edge: it shifts to the left side of the parent instead of leaving the window.
+  expect(free.x + 280).toBe(580)
+  // Right window edge: the clamp lands on the 8dp grid and stays on-screen.
   const right = richTooltipPlacement({
     anchor: {
       x: 350,
@@ -594,7 +594,8 @@ test('placement: default is below and to the right of the parent (bottom-right),
     pill: { width: 280, height: 120 },
     window: { width: 390, height: 800 },
   })
-  expect(right.x).toBe(350 - 280)
+  expect(right.x).toBe(96)
+  expect(right.x % 8).toBe(0)
   expect(right.x + 280).toBeLessThanOrEqual(390 - 8)
   // Bottom edge: flip above, never covering the anchor.
   const above = richTooltipPlacement({

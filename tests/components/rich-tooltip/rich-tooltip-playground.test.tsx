@@ -36,13 +36,13 @@ function openTooltips(params: Record<string, unknown> = {}, options: { height?: 
   return openPlayground('tooltips', { kind: 'rich', ...params }, options)
 }
 
-test('default placement: the caret-less card sits below and to the right of its anchor (bottom-right, web)', async () => {
+test('default placement: the caret-less card sits below and is leading-aligned with its anchor (web)', async () => {
   const app = await openTooltips({ trigger: 'controlled', open: true }, { platform: 'web', width: 1200, height: 900 })
   await app.waitFor(PILL)
   const pill = app.layout(PILL)!
   const anchor = app.layout('id:subject')!
-  // The design page's default: the pill's left edge at the parent's right edge, below the parent.
-  expect(pill.x).toBe(anchor.x + anchor.width)
+  // Leading-aligned below the anchor.
+  expect(pill.x).toBe(anchor.x)
   expect(pill.y).toBeGreaterThanOrEqual(anchor.y + anchor.height)
   expect(pill.clipped).toBe(false)
 })
