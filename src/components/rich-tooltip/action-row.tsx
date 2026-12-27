@@ -80,7 +80,8 @@ export function RichTooltipActionRow(props: {
         paddingRight: ACTION_PADDING_H,
         // corner-full on the 36dp min side; no hub action-shape row.
         borderRadius: cornerRadiusFrom(md, 'full', ACTION_MIN_HEIGHT),
-        overflow: 'hidden',
+        // NOTE: no `overflow: hidden` here — a host that clips cuts its own web
+        // `hitSlop`; the ink draws in its own clipped overlay below.
       }}
       hoverStyle={{ backgroundColor: props.layers().hover }}
       // The focus layer and ring both follow `focus-visible:`: the focus a press
@@ -90,8 +91,17 @@ export function RichTooltipActionRow(props: {
         ...richTooltipFocusRing(md),
       }}
     >
-      {/* The pressed ink, clipped by this view's `overflow: hidden`. */}
-      {ripple.ink(props.layers().pressed)}
+      {/* The pressed ink, clipped by its own overlay. */}
+      {ripple.ink(props.layers().pressed, {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderRadius: cornerRadiusFrom(md, 'full', ACTION_MIN_HEIGHT),
+        overflow: 'hidden',
+        pointerEvents: 'none',
+      })}
       <Text style={[
         props.tokens.action.labelText.type(),
         {

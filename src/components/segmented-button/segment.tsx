@@ -142,8 +142,8 @@ export function SegmentedButtonSegment(props: {
           backgroundColor: colors().container ?? undefined,
           transitionProperty: 'backgroundColor',
           ...springTransition(springFrom(md, 'fastEffects'), bezierFrom(md, 'standard')),
-          // Clips this segment's ink; the group's clip finishes the pill.
-          overflow: 'hidden',
+          // NOTE: no `overflow: hidden` here — a host that clips cuts its own web
+          // `hitSlop`; the ink draws in its own clipped overlay below.
           ...segmentCornerRadii(at, m.count(), m.metrics().innerRadius),
         },
       ]}
@@ -157,8 +157,17 @@ export function SegmentedButtonSegment(props: {
         backgroundColor: layered(colors().focus),
       }}
     >
-      {/* The pressed ink, clipped by this segment's own frame. */}
-      {ripple.ink(colors().pressed)}
+      {/* The pressed ink, clipped by this segment's own face. */}
+      {ripple.ink(colors().pressed, {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        overflow: 'hidden',
+        pointerEvents: 'none',
+        ...segmentCornerRadii(at, m.count(), m.metrics().innerRadius),
+      })}
       {at > 0
         ? (
             <View

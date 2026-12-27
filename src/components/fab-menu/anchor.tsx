@@ -17,7 +17,7 @@ import { hitSlopForTarget } from '../../foundation/style'
 import { bezierFrom, cornerRadiusFrom, springFrom } from '../../foundation/token/read'
 import { fabMenuLayer } from './colors'
 import { createFabMenuAnchorGesture } from './gesture'
-import { fabMenuAnchorStyle, fabMenuFocusRing, fabMenuShadowStyle } from './layout'
+import { fabMenuAnchorInkClip, fabMenuAnchorStyle, fabMenuFocusRing, fabMenuShadowStyle } from './layout'
 
 /** The anchor: the FAB while closed, the menu's close button while open. */
 export function FabMenuAnchor(props: {
@@ -43,6 +43,10 @@ export function FabMenuAnchor(props: {
   const height = () => open()
     ? model.close().height
     : model.closed().height
+  /** The current form's corner radius: the close button's while open, the closed row's otherwise. */
+  const corner = () => open()
+    ? cornerRadiusFrom(md, model.close().shape, model.close().height)
+    : cornerRadiusFrom(md, model.closed().shape, model.closed().height)
   const face = () => fabMenuAnchorStyle({
     height: height(),
     // The labeled closed form hugs its content; the icon-only one takes the row's width.
@@ -60,9 +64,7 @@ export function FabMenuAnchor(props: {
     columnGap: !open() && labeled()
       ? model.closed().iconLabelSpace
       : null,
-    corner: open()
-      ? cornerRadiusFrom(md, model.close().shape, model.close().height)
-      : cornerRadiusFrom(md, model.closed().shape, model.closed().height),
+    corner: corner(),
     background: model.anchorColors().container,
     shadow: fabMenuShadowStyle(model.anchorShadow().rest),
     spring: springFrom(md, 'fastEffects'),
@@ -113,8 +115,12 @@ export function FabMenuAnchor(props: {
         model.props.style,
       ]}
     >
-      {/* The pressed ink, clipped by this view. */}
-      {ripple.ink(inkLayer())}
+      {/* The pressed ink, clipped by this face's overlay. */}
+      {ripple.ink(inkLayer(), fabMenuAnchorInkClip({
+        corner: corner(),
+        spring: springFrom(md, 'fastEffects'),
+        standard: bezierFrom(md, 'standard'),
+      }))}
       <View style={props.icon.style}>
         <InternalGlyph
           name="close"

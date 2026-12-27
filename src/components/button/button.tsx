@@ -28,7 +28,7 @@ import { buttonColors, buttonContainerBackground } from './colors'
 import { pressedCorner, restCorner } from './data'
 import { createButtonGesture } from './gesture'
 import { createInkLayer, createInteractionState } from './interaction'
-import { buttonFocusIndicator, buttonLabelStyle, buttonRootStyle } from './layout'
+import { buttonFocusIndicator, buttonInkFaceStyle, buttonLabelStyle, buttonRootStyle } from './layout'
 import { LoadingSlot } from './loading-slot'
 import { toggleIconState } from './toggle'
 import { BUTTON_SIZE_TOKENS, BUTTON_TOKENS } from './tokens'
@@ -160,7 +160,14 @@ export function Button(props: ButtonProps) {
         boxShadow: 'none',
       }}
     >
-      {ripple.ink(ink.layer())}
+      {ripple.ink(ink.layer(), buttonInkFaceStyle({
+        corner: state.pressed()
+          ? pressedCorner(sz)
+          : restCorner(sz, shape, engaged() && props.selected === true),
+        spring: sz.pressed.container.cornerSize.motion.spring(),
+        standard: bezierFrom(md, 'standard'),
+        android: IS_ANDROID,
+      }))}
       {props.loading
         ? (
             <LoadingSlot

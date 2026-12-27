@@ -9,6 +9,7 @@
  *   {TimePicker,TimePickerDialog,ScrollField}.kt, tokens/{TimePicker,TimeInput}Tokens.kt
  */
 
+import type { ViewStyle } from 'nsh'
 import type { AmPm } from '../../foundation/time'
 import type { TimeInputModel } from './input-model'
 
@@ -29,6 +30,7 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
   const m = props.model
   const pcs = () => m.pcs()
   const periodRadius = () => cornerRadiusFrom(md, m.pm().periodShape, m.pm().periodH)
+  const innerRadius = () => Math.max(0, periodRadius() - m.tokens.periodSelector.outline.width())
   const periodHalfHeight = () => m.pm().periodH / 2
 
   // The period selector halves are the ripple hosts — one stable ink per half.
@@ -64,6 +66,16 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
         : selected()
           ? pcs().inputPeriodSelectedLabel
           : pcs().inputPeriodUnselectedLabel
+    /** The outer edge of this half rounds with the selector (minus its border). */
+    const corners = (): ViewStyle => half === 'AM'
+      ? {
+          borderTopLeftRadius: innerRadius(),
+          borderTopRightRadius: innerRadius(),
+        }
+      : {
+          borderBottomLeftRadius: innerRadius(),
+          borderBottomRightRadius: innerRadius(),
+        }
     const ripple = ripples[half]
     return (
       <View
@@ -101,6 +113,7 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: container() ?? undefined,
+          ...corners(),
         }}
         hoverStyle={
           m.props.disabled
@@ -117,9 +130,17 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
               }
         }
       >
-        {/* The pressed ink, clipped by the selector's rounded
-         * frame (overflow:hidden below); color = the state layer's color. */}
-        {ripple.ink(inkLayer())}
+        {/* The pressed ink, clipped by this half's rounded frame. */}
+        {ripple.ink(inkLayer(), {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          ...corners(),
+        })}
         <Text style={[
           m.tokens.periodSelector.labelText.type(),
           {
@@ -150,7 +171,6 @@ export function TimeInputPeriod(props: { model: TimeInputModel }) {
           : pcs().inputPeriodOutline,
         marginLeft: PERIOD_GAP,
         flexDirection: 'column',
-        overflow: 'hidden',
       }}
     >
       {renderPeriodHalf('AM')}

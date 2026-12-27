@@ -71,8 +71,7 @@ export function SegmentedButton(props: SegmentedButtonProps) {
           {
             flexDirection: 'row',
             alignItems: 'stretch',
-            // Clips the end segments' ink; the focus ring is a sibling outside it.
-            overflow: 'hidden',
+            // The end segments round their own corners; the focus ring is a sibling outside it.
             borderRadius: tokens.container.shape(),
             borderWidth: tokens.outline.width(),
             borderColor: model.outlineColor(),

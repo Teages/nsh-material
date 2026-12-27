@@ -12,7 +12,7 @@
  *   {TimePicker,TimePickerDialog,ScrollField}.kt, tokens/{TimePicker,TimeInput}Tokens.kt
  */
 
-import type { TextStyle } from 'nsh'
+import type { TextStyle, ViewStyle } from 'nsh'
 import type { AmPm } from '../../foundation/time'
 import type { StaticColor } from '../../foundation/token/component-tokens'
 import type { CornerToken } from '../../foundation/token/keys'
@@ -61,6 +61,7 @@ export function PeriodSelector(props: {
   const radius = () => cornerRadiusFrom(md, props.shape, props.height)
   const halfWidth = () => props.width / 2
   const outlineWidth = () => props.outlineWidth ?? 0
+  const innerRadius = () => Math.max(0, radius() - outlineWidth())
   const outline = () =>
     props.disabled
       ? withAlpha(props.colors.outline, DISABLED_OUTLINE_OPACITY)
@@ -86,6 +87,26 @@ export function PeriodSelector(props: {
         : selected()
           ? props.colors.selectedLabel
           : props.colors.unselectedLabel
+    /** The outer edge of this half rounds with the selector (minus its border). */
+    const corners = (): ViewStyle => props.horizontal
+      ? half === 'AM'
+        ? {
+            borderTopLeftRadius: innerRadius(),
+            borderBottomLeftRadius: innerRadius(),
+          }
+        : {
+            borderTopRightRadius: innerRadius(),
+            borderBottomRightRadius: innerRadius(),
+          }
+      : half === 'AM'
+        ? {
+            borderTopLeftRadius: innerRadius(),
+            borderTopRightRadius: innerRadius(),
+          }
+        : {
+            borderBottomLeftRadius: innerRadius(),
+            borderBottomRightRadius: innerRadius(),
+          }
     const ripple = ripples[half]
     /** The press feedback's one layer: this half's label at the pressed rate. */
     const inkLayer = () => ({
@@ -135,6 +156,7 @@ export function PeriodSelector(props: {
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: container() ?? undefined,
+          ...corners(),
         }}
         hoverStyle={
           props.disabled
@@ -153,7 +175,16 @@ export function PeriodSelector(props: {
               }
         }
       >
-        {ripple.ink(inkLayer())}
+        {ripple.ink(inkLayer(), {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          ...corners(),
+        })}
         <Text style={[
           props.labelType(),
           {
@@ -184,7 +215,6 @@ export function PeriodSelector(props: {
         flexDirection: props.horizontal
           ? 'row'
           : 'column',
-        overflow: 'hidden',
       }}
     >
       {renderHalf('AM')}
