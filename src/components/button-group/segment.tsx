@@ -12,12 +12,12 @@
 import type { Bounds, ViewStyle } from 'nsh'
 import type { ButtonGroupModel } from './model'
 import type { ButtonGroupOption } from './types'
-import { View } from 'nsh'
+import { signal, View } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
-import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupPressSize, buttonGroupStretchedRow } from './chrome'
+import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupFace, buttonGroupInkClip, buttonGroupPressSize, buttonGroupStretchedRow } from './chrome'
 import { segmentGrow, segmentPosition } from './geometry'
 import { buttonGroupFocusRing, buttonGroupSegmentMask } from './layout'
 import { ButtonGroupSegmentContent } from './segment-content'
@@ -37,6 +37,7 @@ export function ButtonGroupSegment(props: {
   const index = props.index
   const ripple = createRipple()
   const rovingItem = m.itemProps(index())
+  const pressed = signal(false)
 
   const disabled = () => option().disabled === true
   const selected = () => m.isSelected(option().id)
@@ -64,6 +65,8 @@ export function ButtonGroupSegment(props: {
     squareRadius: cornerRadiusFrom(md, m.s().squareCorner, m.s().height),
     height: m.s().height,
   })
+  /** Whether this segment is the held one (its pressed corner mask). */
+  const held = () => pressed()
   /** The stretched row's segments fill their weight shell; a hug group's size comes from the press model. */
   const width = (): ViewStyle['width'] => m.shells()
     ? '100%'
@@ -94,6 +97,7 @@ export function ButtonGroupSegment(props: {
         m.setPressed(disabled()
           ? null
           : option().id)
+        pressed.set(!disabled())
         if (!disabled())
           ripple.touchProps.onPressDown(e)
       }}
@@ -102,6 +106,7 @@ export function ButtonGroupSegment(props: {
           ripple.touchProps.onTouchStart(e)
       }}
       onPressUp={() => {
+        pressed.set(false)
         m.setPressed(null)
         if (!disabled())
           ripple.touchProps.onPressUp()
@@ -113,6 +118,7 @@ export function ButtonGroupSegment(props: {
       onPress={disabled()
         ? undefined
         : ripple.wrapOnPress(() => {
+            pressed.set(false)
             m.setPressed(null)
             m.pressOption(option())
           })}
@@ -154,22 +160,33 @@ export function ButtonGroupSegment(props: {
       }}
       activeStyle={mask(true)}
     >
-      {/* The pressed ink, clipped by this segment's own frame. */}
-      {ripple.ink(inkLayer())}
-      <View
-        style={buttonGroupContentRow({
-          leadingSpace: m.s().leadingSpace,
-          trailingSpace: m.s().trailingSpace,
-          gap: m.s().iconLabelSpace,
-          stretched: buttonGroupStretchedRow(m.shells(), m.vertical()),
-        })}
+      {/* The pressed ink, clipped by this segment's own face. */}
+      {ripple.ink(inkLayer(), buttonGroupInkClip({
+        corners: mask(held()),
+        spring: m.s().pressSpring,
+        standard: bezierFrom(md, 'standard'),
+      }))}
+      <View style={buttonGroupFace({
+        corners: mask(held()),
+        spring: m.s().pressSpring,
+        standard: bezierFrom(md, 'standard'),
+      })}
       >
-        <ButtonGroupSegmentContent
-          model={m}
-          option={option}
-          colors={colors}
-          disabled={disabled}
-        />
+        <View
+          style={buttonGroupContentRow({
+            leadingSpace: m.s().leadingSpace,
+            trailingSpace: m.s().trailingSpace,
+            gap: m.s().iconLabelSpace,
+            stretched: buttonGroupStretchedRow(m.shells(), m.vertical()),
+          })}
+        >
+          <ButtonGroupSegmentContent
+            model={m}
+            option={option}
+            colors={colors}
+            disabled={disabled}
+          />
+        </View>
       </View>
     </View>
   )

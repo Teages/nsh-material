@@ -6,11 +6,16 @@
  * prefix/suffix names the caller spells, the appearance rows (the indicator
  * anatomy), and the supporting text read as the input's description. The prop combinations are driven through the playground
  * (tests/components/text-field/text-field-playground.test.tsx).
+ *
+ * `host.params.screen = "click"` mounts the click-to-focus screen alone (the Tab walk starts on
+ * its first stop): a button, one field per shape the box takes, the secure field (a pressable
+ * INSIDE the box), a disabled field, a button, and the caption each field's focus and the caller's
+ * `onPress` write.
  */
 
 import type { InputRef, JSX } from 'nsh'
 
-import { mount, Scroll, signal, Text, View } from 'nsh'
+import { host, mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, SecureTextField, TextField } from '../../src/index'
 import { BaselineTheme } from './test-theme'
 
@@ -269,8 +274,87 @@ function TextFieldDemoApp() {
   )
 }
 
+/**
+ * The click-to-focus screen: the box around the input is the input's press target. A button
+ * before the fields and one after frame the Tab walk; each field reports its focus as one letter
+ * (`o` outlined, `f` filled, `b` baseline, `s` secure) and the caller's `onPress` presses are
+ * listed in order, so a press on a box, on the input itself and on the toggle inside the box each
+ * leave their own trace.
+ */
+function ClickApp() {
+  const outlined = signal(false)
+  const filled = signal(false)
+  const baseline = signal(false)
+  const secure = signal(false)
+  const visible = signal(false)
+  const presses = signal<string[]>([])
+  const press = (name: string) => presses.update(all => [...all, name])
+  const yn = (on: boolean) => (on ? 'yes' : 'no')
+  const buttonStyle = { padding: 8, backgroundColor: '#eeeeee' } as const
+  const buttonText = { fontSize: 14, lineHeight: 20, color: '#000000' } as const
+  return (
+    <Scroll style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <View style={{ flexDirection: 'column', rowGap: 14, padding: 16 }}>
+        <View role="button" testID="tf-click-before" accessibilityLabel="Before" onPress={() => press('before')} style={buttonStyle}>
+          <Text style={buttonText}>Before</Text>
+        </View>
+        <TextField
+          testID="tf-click-outlined"
+          label="Outlined"
+          value=""
+          onFocusChange={next => outlined.set(next)}
+          onPress={() => press('outlined')}
+        />
+        <TextField
+          testID="tf-click-filled"
+          variant="filled"
+          label="Filled"
+          value=""
+          onFocusChange={next => filled.set(next)}
+          onPress={() => press('filled')}
+        />
+        <TextField
+          testID="tf-click-baseline"
+          appearance="baseline"
+          label="Baseline"
+          value=""
+          onFocusChange={next => baseline.set(next)}
+          onPress={() => press('baseline')}
+        />
+        <SecureTextField
+          testID="tf-click-secure"
+          label="Password"
+          value="secret"
+          visible={visible()}
+          onVisibleChange={next => visible.set(next)}
+          onFocusChange={next => secure.set(next)}
+          onPress={() => press('secure')}
+        />
+        <TextField
+          testID="tf-click-disabled"
+          label="Disabled"
+          value=""
+          disabled
+          onPress={() => press('disabled')}
+        />
+        <View role="button" testID="tf-click-after" accessibilityLabel="After" onPress={() => press('after')} style={buttonStyle}>
+          <Text style={buttonText}>After</Text>
+        </View>
+        <Text testID="caption-click" style={buttonText}>
+          {`o:${yn(outlined())} f:${yn(filled())} b:${yn(baseline())} s:${yn(secure())} v:${yn(visible())} presses:${presses().join('|') || 'none'}`}
+        </Text>
+      </View>
+    </Scroll>
+  )
+}
+
+/** Which screen a test opens: the catalog of rows, or the click-to-focus screen alone. */
+const screen = String(host.params.screen ?? 'all')
+
 mount(() => (
   <BaselineTheme>
-    <TextFieldDemoApp />
+    {screen === 'click'
+      ? <ClickApp />
+      : <TextFieldDemoApp />}
   </BaselineTheme>
 ))

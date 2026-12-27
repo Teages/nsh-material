@@ -124,7 +124,8 @@ export function DayCell(props: {
           justifyContent: 'center',
           transitionProperty: 'backgroundColor, borderColor',
           ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),
-          overflow: 'hidden',
+          // NOTE: no `overflow: hidden` here — a host that clips cuts its own web
+          // `hitSlop`; the ink draws in its own clipped overlay below.
         },
       ]}
       hoverStyle={{
@@ -137,7 +138,16 @@ export function DayCell(props: {
         ...dateCellFocusRing(md),
       }}
     >
-      {ripple.ink(inkLayer())}
+      {ripple.ink(inkLayer(), {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderRadius: cornerRadiusFrom(md, date.container.shape(), size()),
+        overflow: 'hidden',
+        pointerEvents: 'none',
+      })}
       <Text
         // The cell already carries the full date name, so the bare number must not be a second stop.
         accessibilityElementsHidden

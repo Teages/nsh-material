@@ -94,7 +94,14 @@ export function ScrollFieldField(props: {
       disabled={p.disabled}
       // TODO(nsh): non-pressable views miss Tab focus — remove when adjustable views are keyboard focusable by default.
       focusable={!inputMode() && m.enabled()}
-      // In `input` mode the entry inside is the one named, focusable element.
+      // In `input` mode the entry inside is the one named, focusable element: the box around it
+      // is the press target that focuses it, not a Tab stop or an element of its own.
+      accessible={inputMode()
+        ? false
+        : undefined}
+      onPress={inputMode() && m.enabled()
+        ? () => m.inputNode.node?.focus()
+        : undefined}
       accessibilityLabel={inputMode()
         ? undefined
         : p.accessibilityLabel}
@@ -168,6 +175,9 @@ export function ScrollFieldField(props: {
         inputMode()
           ? {
               // The entry sits centred in the box, framed by the spec's `active.container.outline`.
+              cursor: m.enabled()
+                ? 'text'
+                : undefined,
               borderWidth: active().outline.width,
               borderColor: active().outline.color,
               alignItems: 'center',

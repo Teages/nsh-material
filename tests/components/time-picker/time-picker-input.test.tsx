@@ -69,3 +69,22 @@ test('dialog surface: a press inside the card does not dismiss; the scrim tap di
   await app.waitFor('id:fx-timedialog', { state: 'gone' })
   expect(app.texts()).toContain('Time committed: none')
 })
+
+test('click to focus: the hour box focuses its input so a digit lands; a disabled box takes no press', async () => {
+  const app = await open('../../fixtures/library.tsx', { clock: {} })
+  expect(app.value('id:fx-timeinput-hour')).toBe('')
+  // 2pt inside the box's top-left corner: the box's own padding, not the Input inside.
+  await app.press('id:fx-timeinput-hour-box', {
+    position: { x: 2, y: 2 },
+  })
+  await app.keyboard.press('1')
+  await app.waitUntil(() => app.value('id:fx-timeinput-hour') === '1')
+  // The digit reached the model: the half-filled pair reports invalid through the caption.
+  await app.waitFor('text:Time: none · Valid: no · Step: default')
+  // The disabled box is no press target: neither the fields nor the caption change.
+  expect(app.texts()).toContain('Frozen time: 09:05 · 0')
+  await expect(() => app.press('id:fx-timedisabled-hour-box', {
+    position: { x: 2, y: 2 },
+  })).rejects.toMatchObject({ code: 'ERR_NSH_TEST_DISABLED' })
+  await app.waitFor('text:Frozen time: 09:05 · 0')
+})

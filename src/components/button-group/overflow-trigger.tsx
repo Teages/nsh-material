@@ -16,7 +16,7 @@ import { createRipple } from '../../foundation/ripple'
 import { stateLayerBackground } from '../../foundation/style'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, cornerRadiusFrom, stateLayerOpacityFrom } from '../../foundation/token/read'
-import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupStretchedRow } from './chrome'
+import { axisSlop, buttonGroupChrome, buttonGroupContentRow, buttonGroupFace, buttonGroupInkClip, buttonGroupStretchedRow } from './chrome'
 import { segmentPosition } from './geometry'
 import { buttonGroupFocusRing, buttonGroupSegmentMask } from './layout'
 import { ButtonGroupWeightShell } from './weight-shell'
@@ -34,6 +34,18 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
   const inkLayer = () => ({
     color: colors().stateLayer,
     opacity: stateLayerOpacityFrom(md, 'pressed'),
+  })
+  /** The trigger's corner mask: the end row of the group's silhouette. */
+  const corners = () => buttonGroupSegmentMask({
+    standard: m.isStandard(),
+    shape: m.shape(),
+    selected: false,
+    pressed: false,
+    position: segmentPosition(at(), m.groupItems()),
+    vertical: m.vertical(),
+    rows: m.connectedRows(),
+    squareRadius: cornerRadiusFrom(md, m.s().squareCorner, m.s().height),
+    height: m.s().height,
   })
 
   const segment = (
@@ -78,17 +90,7 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
             ? '100%'
             : undefined,
         },
-        buttonGroupSegmentMask({
-          standard: m.isStandard(),
-          shape: m.shape(),
-          selected: false,
-          pressed: false,
-          position: segmentPosition(at(), m.groupItems()),
-          vertical: m.vertical(),
-          rows: m.connectedRows(),
-          squareRadius: cornerRadiusFrom(md, m.s().squareCorner, m.s().height),
-          height: m.s().height,
-        }),
+        corners(),
       ]}
       hoverStyle={{
         backgroundColor: stateLayerBackground(
@@ -109,16 +111,27 @@ export function ButtonGroupOverflowTrigger(props: { model: ButtonGroupModel }) {
         ...buttonGroupFocusRing(md),
       }}
     >
-      {ripple.ink(inkLayer())}
-      <View
-        style={buttonGroupContentRow({
-          leadingSpace: m.s().leadingSpace,
-          trailingSpace: m.s().trailingSpace,
-          gap: m.s().iconLabelSpace,
-          stretched: buttonGroupStretchedRow(m.shells(), m.vertical()),
-        })}
+      {ripple.ink(inkLayer(), buttonGroupInkClip({
+        corners: corners(),
+        spring: m.s().pressSpring,
+        standard: bezierFrom(md, 'standard'),
+      }))}
+      <View style={buttonGroupFace({
+        corners: corners(),
+        spring: m.s().pressSpring,
+        standard: bezierFrom(md, 'standard'),
+      })}
       >
-        <InternalGlyph name="more-vert" size={m.s().iconSize} color={colors().icon} />
+        <View
+          style={buttonGroupContentRow({
+            leadingSpace: m.s().leadingSpace,
+            trailingSpace: m.s().trailingSpace,
+            gap: m.s().iconLabelSpace,
+            stretched: buttonGroupStretchedRow(m.shells(), m.vertical()),
+          })}
+        >
+          <InternalGlyph name="more-vert" size={m.s().iconSize} color={colors().icon} />
+        </View>
       </View>
     </View>
   )

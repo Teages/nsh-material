@@ -110,7 +110,52 @@ export function buttonGroupChrome(input: ButtonGroupChromeInput): ViewStyle {
     ...containerOutline(input.outline),
     transitionProperty: input.transitionProperty,
     ...buttonGroupMorph(input.spring, input.standard),
+    // NOTE: no `overflow: hidden` here — a host that clips cuts its own web
+    // `hitSlop`; the ink and content draw in clipped inner faces instead.
+  }
+}
+
+/**
+ * The ink overlay's clip: fills the press host and is cut to its current corner mask. The host
+ * itself must not clip, or a web `hitSlop` (a child of the view on that backend) is cut with it.
+ */
+export function buttonGroupInkClip(input: {
+  corners: ViewStyle
+  spring: SpringSpec
+  standard: ButtonGroupEasing
+}): ViewStyle {
+  return {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    pointerEvents: 'none',
     overflow: 'hidden',
+    transitionProperty: 'borderRadius',
+    ...buttonGroupMorph(input.spring, input.standard),
+    ...input.corners,
+  }
+}
+
+/** The clipped face inside a segment: the stretched content stays inside its rounded frame. */
+export function buttonGroupFace(input: {
+  corners: ViewStyle
+  spring: SpringSpec
+  standard: ButtonGroupEasing
+}): ViewStyle {
+  return {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    transitionProperty: 'borderRadius',
+    ...buttonGroupMorph(input.spring, input.standard),
+    ...input.corners,
   }
 }
 

@@ -279,3 +279,89 @@ test('FieldMenuBox direct: custom trigger/group, menu passthrough, expanded stat
   await app.waitFor('id:box-none-menu', { state: 'gone' })
   expect(app.accessibility('id:box-none-trigger')?.expanded).toBe(false)
 })
+
+/* ─── click to focus: the field box is the innermost pressable and opens the menu ─── */
+
+test('option fields: a press on the field box opens the menu on all three forms', async () => {
+  const app = await openApp()
+  const forms = [
+    { box: 'id:ex-static-field', menu: 'id:ex-static-menu' },
+    { box: 'id:ac-builtin-field-field', menu: 'id:ac-builtin-menu' },
+    { box: 'id:multi-field-field', menu: 'id:multi-menu' },
+  ]
+  for (const form of forms) {
+    // 4pt inside the box: its padding, outside the input row.
+    await app.press(form.box, {
+      position: { x: 4, y: 4 },
+    })
+    await app.waitFor(form.menu)
+    expect(app.shows(form.menu)).toBe(true)
+    await app.keyboard.press('escape')
+    await app.waitFor(form.menu, { state: 'gone' })
+  }
+})
+
+test('option fields: Escape closes, then a press on the input itself reopens the menu', async () => {
+  const forms = [
+    { box: 'id:ex-static-field', input: 'id:ex-static-input', menu: 'id:ex-static-menu' },
+    { box: 'id:ac-builtin-field-field', input: 'id:ac-builtin-field-input', menu: 'id:ac-builtin-menu' },
+  ]
+  for (const form of forms) {
+    const app = await openApp()
+    await app.press(form.box, {
+      position: { x: 4, y: 4 },
+    })
+    await app.waitFor(form.menu)
+    await app.keyboard.press('escape')
+    await app.waitFor(form.menu, { state: 'gone' })
+    // The input's own press is forwarded to the menu's openMenu (before the wiring nsh routed
+    // it to the input alone).
+    await app.press(form.input)
+    await app.waitFor(form.menu)
+    expect(app.shows(form.menu)).toBe(true)
+  }
+})
+
+test('controlled option fields: a press on the already-focused input reopens the externally closed menu', async () => {
+  const app = await openApp()
+  const countIn = (captionText: string, token: string) => captionText.split(token).length - 1
+
+  // Box press opens ExposedDropdown, external close closes it without dismissing the keyboard.
+  await app.press('id:ctrl-ex-field', {
+    position: { x: 4, y: 4 },
+  })
+  await app.waitFor('id:ctrl-ex-menu')
+  await app.press('id:ctrl-ex-close')
+  await app.waitFor('id:ctrl-ex-menu', { state: 'gone' })
+  const exClosed = caption(app.texts(), 'ctrl events:')
+  await app.press('id:ctrl-ex-input')
+  await app.waitFor('id:ctrl-ex-menu')
+  const exReopened = caption(app.texts(), 'ctrl events:')
+  expect(countIn(exReopened, 'ex:true')).toBe(countIn(exClosed, 'ex:true') + 1)
+  await app.keyboard.press('escape')
+  await app.waitFor('id:ctrl-ex-menu', { state: 'gone' })
+
+  // Same for AutocompleteField: the focused input's press reopens the closed menu.
+  await app.press('id:ctrl-ac-field-field', {
+    position: { x: 4, y: 4 },
+  })
+  await app.waitFor('id:ctrl-ac-menu')
+  await app.press('id:ctrl-ac-close')
+  await app.waitFor('id:ctrl-ac-menu', { state: 'gone' })
+  const acClosed = caption(app.texts(), 'ctrl events:')
+  await app.press('id:ctrl-ac-field-input')
+  await app.waitFor('id:ctrl-ac-menu')
+  const acReopened = caption(app.texts(), 'ctrl events:')
+  expect(countIn(acReopened, 'ac:true')).toBe(countIn(acClosed, 'ac:true') + 1)
+})
+
+test('option fields: the disabled field box rejects a press and stays closed', async () => {
+  const app = await openApp()
+  await expect(() => app.press('id:ctrl-dis-field', {
+    position: { x: 4, y: 4 },
+  }))
+    .rejects
+    .toMatchObject({ code: 'ERR_NSH_TEST_DISABLED' })
+  expect(app.shows('id:ctrl-dis-menu')).toBe(false)
+  expect(caption(app.texts(), 'ctrl events:')).not.toContain('dis:')
+})

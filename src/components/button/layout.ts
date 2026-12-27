@@ -125,10 +125,37 @@ export function buttonRootStyle(input: ButtonRootStyleInput): any[] {
         : 'backgroundColor, borderRadius, borderColor',
       ...shellTransition(input.spring, input.standard, input.android),
       ...noTransitionWhenReduced(),
-      overflow: 'hidden',
+      // NOTE: no `overflow: hidden` here — a host that clips cuts its own web
+      // `hitSlop`; the ink draws in `buttonInkFaceStyle`'s overlay instead.
     },
     input.style,
   ]
+}
+
+/**
+ * The face the pressed ink draws in: the container's box, clipped to its rounded frame and taking no
+ * pointer. An overlay, so the host's own box (padding, border, content) is untouched; the host
+ * itself must not clip, or a web `hitSlop` (a child of the view on that backend) is cut with it.
+ */
+export function buttonInkFaceStyle(input: {
+  corner: number
+  spring: SpringSpec
+  standard: ButtonEasing
+  android: boolean
+}): ViewStyle {
+  return {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: input.corner,
+    transitionProperty: 'borderRadius',
+    ...shellTransition(input.spring, input.standard, input.android),
+    ...noTransitionWhenReduced(),
+    overflow: 'hidden',
+    pointerEvents: 'none',
+  }
 }
 
 /** Everything the label takes from the size row, the live state and the theme's curve. */

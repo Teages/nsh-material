@@ -505,6 +505,48 @@ test('keyboard: Escape is scoped to the focused text entry and leaves another co
   expect(app.count('id:subject-input')).toBe(0)
 })
 
+test('click to focus: a press on the input-mode box keeps the entry mounted and its edits landing; an unfocused entry regains focus from the box', async () => {
+  const app = await open(FIXTURE, {
+    clock: {},
+    platform: 'macos',
+    host: {
+      params: { screen: 'keyboard' },
+    },
+  })
+  expect(app.texts()).toContain('entry:9 mode:scroll')
+  // Tab lands on the wheel; Space swaps it for the entry, which takes the focus.
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor('text:entry:9 mode:input')
+  // 4pt inside the box's top-left corner: its padding around the entry. Headless never blurs an
+  // input when a press lands elsewhere, so the mode/input check guards the box handler itself (no
+  // mode exit, no blur-commit); the focus call is proven by the next key and submit landing.
+  await app.press('id:sf-kb-entry', {
+    position: { x: 4, y: 4 },
+  })
+  expect(app.texts()).toContain('entry:9 mode:input')
+  expect(app.count('id:sf-kb-entry-input')).toBe(1)
+  await app.keyboard.press('5')
+  await app.submit('id:sf-kb-entry-input')
+  await app.waitFor('text:entry:5 mode:input')
+
+  // The entry behind a caller's toggle: blur it onto the toggle, then press the box to regain it.
+  const other = await openPlayground(
+    'scroll-field',
+    { count: 10, value: 3, textInput: true },
+    { platform: 'macos' },
+  )
+  await other.press('id:subject-keyboard')
+  await other.waitFor('id:subject-input')
+  await other.keyboard.press('tab')
+  expect(other.value('id:subject-input')).toBe('03')
+  await other.press('id:subject', {
+    position: { x: 4, y: 4 },
+  })
+  await other.keyboard.press('5')
+  await other.waitUntil(() => other.value('id:subject-input') !== '03')
+})
+
 test('keyboard: Home/End jump to a finite list\'s first and last option, where the arrows stop; Page keys step a page', async () => {
   const app = await open(FIXTURE, {
     clock: {},

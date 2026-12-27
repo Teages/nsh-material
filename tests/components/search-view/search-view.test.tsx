@@ -90,3 +90,25 @@ test('focus return: Escape and the docked scrim return focus to the trigger, so 
   await app.keyboard.press('enter')
   await app.waitFor('id:dk')
 })
+
+test('click to focus: the divided header row focuses its input, while the back affordance keeps its own press', async () => {
+  const app = await open(FIXTURE, { clock: {}, platform: 'macos' })
+  await app.press('id:dv-open')
+  await app.waitFor('id:dv-surface')
+  // The open view focuses its field itself; Tab moves the focus onto the back affordance, so the
+  // row press below has a focus to give back.
+  await app.waitFor('text:dv field:yes')
+  await app.keyboard.press('tab')
+  await app.waitFor('text:dv field:no')
+  // 4pt inside the row's top-left corner: its padding, before the back affordance and the input.
+  await app.press('id:dv-bar', {
+    position: { x: 4, y: 4 },
+  })
+  await app.waitFor('text:dv field:yes')
+  // The focus is real: the next key lands in the query field.
+  await app.keyboard.press('x')
+  await app.waitUntil(() => app.value('id:dv-input') === 'x')
+  // The back affordance is a pressable inside the row: it takes its own press and closes the view.
+  await app.press('id:dv-back')
+  await app.waitFor('id:dv-surface', { state: 'gone' })
+})

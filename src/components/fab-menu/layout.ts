@@ -94,7 +94,29 @@ export function fabMenuAnchorStyle(input: FabMenuAnchorStyleInput): ViewStyle {
     transitionProperty: 'backgroundColor, boxShadow, borderRadius',
     ...springTransition(input.spring, input.standard),
     ...noTransitionWhenReduced(),
+    // NOTE: no `overflow: hidden` here — a host that clips cuts its own web
+    // `hitSlop`; the ink draws in `fabMenuAnchorInkClip`'s overlay instead.
+  }
+}
+
+/**
+ * The anchor's ink overlay clip: fills the face and follows its corner radius on the same spring.
+ * The host itself must not clip, or a web `hitSlop` (a child of the view on that backend) is cut
+ * with it.
+ */
+export function fabMenuAnchorInkClip(input: { corner: number } & FabMenuSurfaceTransition): ViewStyle {
+  return {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: input.corner,
+    transitionProperty: 'borderRadius',
+    ...springTransition(input.spring, input.standard),
+    ...noTransitionWhenReduced(),
     overflow: 'hidden',
+    pointerEvents: 'none',
   }
 }
 

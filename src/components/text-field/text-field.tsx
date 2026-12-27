@@ -73,6 +73,20 @@ export function TextField(props: TextFieldProps) {
         testID={props.testID != null
           ? `${props.testID}-field`
           : undefined}
+        // The whole box takes the press as the input's: the padding, the label and the icons
+        // around the input land the caret in it (a disabled field takes no press). The box is
+        // neither a focus stop nor an element (the Input inside is both), so the Tab walk and the
+        // reading order gain nothing; `focusable={false}` also keeps a press on the box from
+        // blurring an input that already holds the focus (nsh's web rule). A press on the input
+        // itself is the input's own (`./input` forwards it to `onPress`).
+        accessible={false}
+        focusable={false}
+        onPress={props.disabled
+          ? undefined
+          : () => {
+              model.focusInput()
+              props.onPress?.()
+            }}
         onMouseEnter={() => {
           if (!props.disabled)
             model.hovered.set(true)
@@ -108,6 +122,10 @@ export function TextField(props: TextFieldProps) {
             // The field box is no focus stop (the <Input> inside is), so the Expressive focus
             // indicator follows the `focused` signal here rather than `focusVisibleStyle`.
             ...model.focusIndicatorStyle(),
+            // The desktop/web pointer over the whole box is the text caret's, as over the input.
+            cursor: props.disabled
+              ? undefined
+              : 'text',
           },
         ]}
       >

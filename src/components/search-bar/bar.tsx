@@ -38,9 +38,21 @@ export function SearchBarBar(props: { model: SearchBarModel }) {
       class={m.clampWidth()
         ? undefined
         : p.class}
+      // The pill is the input's press target: a press on its padding or its leading icon lands
+      // the caret in the query field. It is neither a focus stop nor an element (the Input
+      // inside is both), and `focusable={false}` keeps a press from blurring a focused input.
+      accessible={false}
+      focusable={false}
+      disabled={p.disabled}
+      onPress={p.disabled
+        ? undefined
+        : () => m.input.node?.focus()}
       style={[
         {
           height: m.barHeight(),
+          cursor: p.disabled
+            ? undefined
+            : 'text',
           borderRadius: m.barRadius(),
           backgroundColor: m.containerColor(),
           ...box(),

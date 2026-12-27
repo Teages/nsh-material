@@ -22,6 +22,8 @@ export function DateInputField(props: {
   autoFocus?: boolean
   inputRef?: (node: InputRef) => void
   onFocusChange?: (focused: boolean) => void
+  /** A press anywhere on the field after it focused the input. */
+  onPress?: () => void
   testID?: string
 }) {
   const label = props.label ?? 'Date'
@@ -49,6 +51,7 @@ export function DateInputField(props: {
           props.state.canonicalize()
         props.onFocusChange?.(focused)
       }}
+      onPress={props.onPress}
       testID={props.testID}
     />
   )

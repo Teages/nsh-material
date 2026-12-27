@@ -69,6 +69,20 @@ function dockedState() {
 type DockedState = ReturnType<typeof dockedState>
 
 /**
+ * The divided docked view: its header row (`<id>-bar`) is the field's press target; the caption
+ * echoes the field's focus so a press on the row's padding is seen to focus it.
+ */
+function dividedState() {
+  return {
+    open: signal(false),
+    fieldFocused: signal(false),
+    q: signal(''),
+    trigger: undefined as ViewRef | undefined,
+  }
+}
+type DividedState = ReturnType<typeof dividedState>
+
+/**
  * The hub's focused-search flow, in-flow part: an entry SearchBar whose
  * focus opens the view ("selecting the entry point opens focused
  * search"); the view's back affordance closes it ("releases focus…
@@ -199,6 +213,28 @@ function DockedControls(props: { s: DockedState }) {
   )
 }
 
+/** The divided docked view's in-flow trigger and focus caption. */
+function DividedControls(props: { s: DividedState }) {
+  const s = props.s
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <Button
+        ref={node => (s.trigger = node)}
+        variant="tonal"
+        label="Open divided docked search"
+        onPress={() => s.open.set(true)}
+        testID="dv-open"
+      />
+      <Caption
+        id="caption-dv-field"
+        text={`dv field:${s.fieldFocused()
+          ? 'yes'
+          : 'no'}`}
+      />
+    </View>
+  )
+}
+
 function DockedSurface(props: { s: DockedState }) {
   const s = props.s
   return (
@@ -214,12 +250,32 @@ function DockedSurface(props: { s: DockedState }) {
   )
 }
 
+/** The divided docked surface (root-hosted; see the header): the flat header row over a divider. */
+function DividedSurface(props: { s: DividedState }) {
+  const s = props.s
+  return (
+    <SearchView
+      testID="dv"
+      open={s.open()}
+      onOpenChange={o => s.open.set(o)}
+      returnFocus={() => s.trigger?.focus()}
+      layout="docked"
+      variant="divided"
+      query={s.q()}
+      onChange={({ value }) => s.q.set(value)}
+      onFocusChange={f => s.fieldFocused.set(f)}
+      placeholder="Divided docked search"
+    />
+  )
+}
+
 function SearchViewDemoApp() {
   // Per-row state: the in-flow controls and the root-hosted surfaces share
   // one record per mount (see the header's root-host ruling).
   const pair = pairingState()
   const tx = trailingState()
   const dk = dockedState()
+  const dv = dividedState()
   // The native modal focus scope probe: a background Tab stop that must
   // never gain focus while a surface is open.
   const bgFocused = signal(false)
@@ -236,6 +292,7 @@ function SearchViewDemoApp() {
           <PairingControls s={pair} />
           <TrailingControls s={tx} />
           <DockedControls s={dk} />
+          <DividedControls s={dv} />
 
           {/* The focus-scope probe (a background control outside any modal). */}
           <View
@@ -268,6 +325,7 @@ function SearchViewDemoApp() {
       <PairingSurface s={pair} />
       <TrailingSurface s={tx} />
       <DockedSurface s={dk} />
+      <DividedSurface s={dv} />
     </View>
   )
 }

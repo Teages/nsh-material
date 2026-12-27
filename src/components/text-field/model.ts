@@ -18,7 +18,7 @@
  * - .agents/skills/material-implementation/source/androidx-material3/internal/TextFieldImpl.kt
  */
 
-import type { ViewRef } from 'nsh'
+import type { InputRef, ViewRef } from 'nsh'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TextFieldColors, TextFieldTokenSet } from './colors'
 import type { TextFieldProps, TextFieldVariant } from './types'
@@ -58,6 +58,13 @@ export function createTextFieldModel(
   // one (accessibility.md §Supporting text: "included as helper text description, like the
   // aria-describedby field on web").
   const describedByNode = signal<ViewRef | null>(null)
+  // The input's node, written by `./input`'s ref callback: the field box's own press focuses it.
+  const inputNode: { node: InputRef | null } = { node: null }
+  /** Moves the keyboard focus onto the input, as a press on the field box does; a disabled field keeps none. */
+  const focusInput = () => {
+    if (props.disabled !== true)
+      inputNode.node?.focus()
+  }
 
   // Floating = focused or populated: focus shows the populated form.
   const floating = () => focused() || props.value !== ''
@@ -280,6 +287,8 @@ export function createTextFieldModel(
     hovered,
     labelWidth,
     describedByNode,
+    inputNode,
+    focusInput,
     describedBy,
     floating,
     outlined,

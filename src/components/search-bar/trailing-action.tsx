@@ -68,8 +68,8 @@ export function SearchBarTrailingAction(props: SearchBarTrailingActionProps) {
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: props.target / 2,
-        // The round target clips the ink to its own circle.
-        overflow: 'hidden',
+        // NOTE: no `overflow: hidden` here — a host that clips cuts its own web
+        // `hitSlop`; the ink draws in its own clipped overlay below.
       }}
       activeStyle={{
         backgroundColor: withAlpha(layer(), props.pressedOpacity),
@@ -87,6 +87,15 @@ export function SearchBarTrailingAction(props: SearchBarTrailingActionProps) {
       {ripple.ink({
         color: layer(),
         opacity: props.pressedOpacity,
+      }, {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderRadius: props.target / 2,
+        overflow: 'hidden',
+        pointerEvents: 'none',
       })}
       <RenderIconSlot slot={props.icon} size={props.iconSize} color={layer()} />
     </View>
