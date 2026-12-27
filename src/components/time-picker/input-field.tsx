@@ -45,8 +45,23 @@ export function TimeInputField(props: TimeInputFieldProps) {
   let fieldNode: InputRef | null = null
   return (
     <View
+      testID={props.testID != null
+        ? `${props.testID}-box`
+        : undefined}
+      // The box is the field's press target: a press on it focuses the Input inside. It is neither
+      // a focus stop nor an element (the Input inside is both), and `focusable={false}` keeps a
+      // press from blurring an input that already holds the focus.
+      accessible={false}
+      focusable={false}
+      disabled={m.props.disabled}
+      onPress={m.props.disabled
+        ? undefined
+        : () => fieldNode?.focus()}
       style={{
         width: m.pm().fieldW,
+        cursor: m.props.disabled
+          ? undefined
+          : 'text',
         height: m.pm().fieldH,
         borderRadius: fieldRadius(),
         borderWidth: m.tokens.timeInputField.focus.outline.width(),

@@ -78,3 +78,22 @@ test('focusOnClear: by default the clear hands the focus back to the field; `fal
   await app.keyboard.press('e')
   await app.waitUntil(() => app.value('id:bar-clear-again-input') === 'e')
 })
+
+test('click to focus: a press on the pill\'s padding focuses the input; a disabled bar takes no press', async () => {
+  const app = await open('../../fixtures/search-bar.tsx', { clock: {} })
+  expect(app.texts()).toContain('ref-focused:no')
+  // 4pt inside the pill's top-left corner: the padding around the input, not the input itself.
+  await app.press('id:bar-ref', {
+    position: { x: 4, y: 4 },
+  })
+  await app.waitFor('text:ref-focused:yes')
+  // The focus is real: the next key lands in the query field.
+  await app.keyboard.press('a')
+  await app.waitUntil(() => app.value('id:bar-ref-input') === 'a')
+  // A disabled bar's pill is no press target: it stays unfocused and reports nothing.
+  expect(app.texts()).toContain('disabled-focused:no')
+  await expect(() => app.press('id:bar-disabled', {
+    position: { x: 4, y: 4 },
+  })).rejects.toMatchObject({ code: 'ERR_NSH_TEST_DISABLED' })
+  expect(app.texts()).toContain('disabled-focused:no')
+})

@@ -181,6 +181,9 @@ export function DatePicker(props: DatePickerProps) {
                   if (!focused)
                     commitField()
                 }}
+                onPress={props.field.onFocusChange
+                  ? () => props.field?.onFocusChange?.(true)
+                  : undefined}
                 testID={props.testID
                   ? `${props.testID}-field`
                   : undefined}

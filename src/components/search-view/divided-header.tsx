@@ -30,11 +30,20 @@ export function SearchDividedHeader(props: { model: SearchViewModel }) {
   return (
     <View
       testID={m.testIDOf('bar')}
-      style={searchHeaderRowBox({
-        height: m.headerHeight(),
-        leadingSpace: tokens.leadingSpace(),
-        trailingSpace: tokens.trailingSpace(),
-      })}
+      // The row is the field's press target: a press on its padding lands the caret in the query
+      // input. It is neither a focus stop nor an element (the Input inside is both), and
+      // `focusable={false}` keeps a press from blurring a focused input.
+      accessible={false}
+      focusable={false}
+      onPress={() => m.nodes.field?.focus()}
+      style={[
+        searchHeaderRowBox({
+          height: m.headerHeight(),
+          leadingSpace: tokens.leadingSpace(),
+          trailingSpace: tokens.trailingSpace(),
+        }),
+        { cursor: 'text' },
+      ]}
     >
       <SearchBackAffordance model={m} />
       <View style={{

@@ -403,3 +403,92 @@ test('a11y: the supporting text is the input\'s description; without it none; in
   await app.press('id:tf-described-next')
   await app.waitUntil(() => app.accessibility('id:tf-described-input')?.description === undefined)
 })
+
+/* ─── click to focus: the box around the input is the input's press target ─── */
+
+/** The fixture's click-to-focus screen, alone so the Tab walk starts on its first stop. */
+function openClick(platform?: 'macos') {
+  return open('../../fixtures/text-field.tsx', {
+    clock: {},
+    ...(platform
+      ? { platform }
+      : {}),
+    host: {
+      params: { screen: 'click' },
+    },
+  })
+}
+
+/** The caption with no field focused, no visibility and the presses heard so far. */
+const REST = 'o:no f:no b:no s:no v:no'
+
+test('click to focus: a press on the box\'s padding or label lands the caret in the input, on every shape the box takes; a press on the input itself is the caller\'s press too', async () => {
+  const app = await openClick()
+  expect(app.texts()).toContain(`${REST} presses:none`)
+  // 4pt inside the box's top-left corner: the padding, outside the input row, the label and the
+  // outline Canvas. The box takes the press, focuses the input and reports the press to the caller.
+  await app.press('id:tf-click-outlined-field', {
+    position: { x: 4, y: 4 },
+  })
+  await app.waitFor(`text:${REST.replace('o:no', 'o:yes')} presses:outlined`)
+  // The focus is real: the next key lands in the input.
+  await app.keyboard.press('a')
+  await app.waitUntil(() => app.value('id:tf-click-outlined-input') === 'a')
+  // The filled box, pressed on its label line above the input row: the focus moves, the old field
+  // reports its blur.
+  await app.press('id:tf-click-filled-field', {
+    position: { x: 40, y: 10 },
+  })
+  await app.waitFor('text:o:no f:yes b:no s:no v:no presses:outlined|filled')
+  // The baseline outlined box, on its padding.
+  await app.press('id:tf-click-baseline-field', {
+    position: { x: 4, y: 4 },
+  })
+  await app.waitFor('text:o:no f:no b:yes s:no v:no presses:outlined|filled|baseline')
+  // The input itself, already focused: nsh routes a field's press to the field alone, so the
+  // caller hears this one through the input's own forwarding, never through the box.
+  await app.press('id:tf-click-baseline-input')
+  await app.waitFor('text:o:no f:no b:yes s:no v:no presses:outlined|filled|baseline|baseline')
+})
+
+test('click to focus: the box is no Tab stop of its own — Tab walks button, input, input, input and skips the boxes between', async () => {
+  const app = await openClick('macos')
+  // The first stop is the button before the fields; Space activates it (the control).
+  await app.keyboard.press('tab')
+  await app.keyboard.press('space')
+  await app.waitFor(`text:${REST} presses:before`)
+  // Each Tab lands on the next INPUT, never on the box around one (a box that took the focus
+  // would report no field and the walk would stall there).
+  await app.keyboard.press('tab')
+  await app.waitFor(`text:${REST.replace('o:no', 'o:yes')} presses:before`)
+  await app.keyboard.press('tab')
+  await app.waitFor(`text:${REST.replace('f:no', 'f:yes')} presses:before`)
+  await app.keyboard.press('tab')
+  await app.waitFor(`text:${REST.replace('b:no', 'b:yes')} presses:before`)
+  await app.keyboard.press('tab')
+  await app.waitFor(`text:${REST.replace('s:no', 's:yes')} presses:before`)
+})
+
+test('click to focus: the secure field\'s toggle is a pressable inside the box — it takes its own press, and a press on the box around it still focuses', async () => {
+  const app = await openClick()
+  // The eye toggle: innermost pressable wins; the box's press (and the caller's `onPress`) never
+  // fires for it, and the field is not focused by it.
+  await app.press('id:tf-click-secure-visibility')
+  await app.waitFor(`text:${REST.replace('v:no', 'v:yes')} presses:none`)
+  await app.press('id:tf-click-secure-visibility')
+  await app.waitFor(`text:${REST} presses:none`)
+  // The box's padding, beside the toggle: the input takes the focus and the caller hears it.
+  await app.press('id:tf-click-secure-field', {
+    position: { x: 4, y: 4 },
+  })
+  await app.waitFor(`text:${REST.replace('s:no', 's:yes')} presses:secure`)
+})
+
+test('click to focus: a disabled field takes no press — neither its box nor its input is pressable, focuses anything or reaches onPress', async () => {
+  const app = await openClick()
+  await expect(() => app.press('id:tf-click-disabled-field', {
+    position: { x: 4, y: 4 },
+  })).rejects.toMatchObject({ code: 'ERR_NSH_TEST_DISABLED' })
+  await expect(() => app.press('id:tf-click-disabled-input')).rejects.toMatchObject({ code: 'ERR_NSH_TEST_DISABLED' })
+  expect(app.texts()).toContain(`${REST} presses:none`)
+})

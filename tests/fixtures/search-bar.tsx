@@ -170,6 +170,30 @@ function RefRow() {
   )
 }
 
+/**
+ * A disabled bar: a press on its pill takes nothing and focuses nothing.
+ */
+function DisabledRow() {
+  const focused = signal(false)
+  return (
+    <View style={{ flexDirection: 'column', rowGap: 6 }}>
+      <SearchBar
+        testID="bar-disabled"
+        value=""
+        placeholder="Search disabled"
+        disabled
+        onFocusChange={f => focused.set(f)}
+      />
+      <Caption
+        id="caption-disabled-focused"
+        text={`disabled-focused:${focused()
+          ? 'yes'
+          : 'no'}`}
+      />
+    </View>
+  )
+}
+
 /** The fixture page's padding: a flush bar's edge sits exactly this far in from the window's. */
 const HOST_INSET = 16
 
@@ -226,6 +250,7 @@ function SearchBarDemoApp() {
         <AvatarRow />
         <RefRow />
         <ClearRow />
+        <DisabledRow />
       </View>
     </Scroll>
   )

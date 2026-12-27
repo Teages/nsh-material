@@ -221,3 +221,24 @@ test('docked field card hugs the field row and clears the floating label in both
     expect(host.y - card.y).toBeGreaterThanOrEqual(8)
   }
 })
+
+test('docked field click to focus: the box focuses the input and reports focus; the input press reports focus again', async () => {
+  const app = await openDatePicker({ value: '', field: true }, 'macos')
+  const reported = () => events(app, 'onFocusChange').map(event => event.detail)
+  const box = 'id:subject-field-field'
+  const input = 'id:subject-field-input'
+  // 4pt inside the box: its padding. The box focuses the input (its onFocusChange reports true)
+  // and then DatePicker's onPress reports true through the same callback: two events.
+  await app.press(box, {
+    position: { x: 4, y: 4 },
+  })
+  await app.waitUntil(() => reported().length === 2)
+  expect(reported()).toEqual([true, true])
+  // The focus is real: the next key lands in the input.
+  await app.keyboard.press('1')
+  await app.waitUntil(() => app.value(input) === '1')
+  // Already focused: the input's own press adds exactly one more focus report.
+  await app.press(input)
+  await app.waitUntil(() => reported().length === 3)
+  expect(reported()).toEqual([true, true, true])
+})

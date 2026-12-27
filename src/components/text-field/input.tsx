@@ -27,8 +27,11 @@ export function TextFieldInput(props: { model: TextFieldModel }) {
     >
       <Input
         // Always a function: the compiler writes a non-ref value back into `props`, which is
-        // read-only.
-        ref={node => m.props.inputRef?.(node)}
+        // read-only. The node stays on the model too: the field box's press focuses it.
+        ref={(node) => {
+          m.inputNode.node = node
+          m.props.inputRef?.(node)
+        }}
         autoFocus={m.props.autoFocus}
         testID={m.props.testID != null
           ? `${m.props.testID}-input`
@@ -64,6 +67,11 @@ export function TextFieldInput(props: { model: TextFieldModel }) {
           m.focused.set(false)
           m.props.onFocusChange?.(false)
         }}
+        // A press on the input itself is the caller's too (a menu reopens from a focused field):
+        // nsh routes a field's press to the field alone, so the box around it never hears this one.
+        onPress={m.props.disabled || m.props.onPress === undefined
+          ? undefined
+          : () => m.props.onPress?.()}
         style={[
           m.colors().inputType,
           {

@@ -97,6 +97,10 @@ export function ExposedDropdown(props: ExposedDropdownWithTokensProps) {
             readOnly
             disabled={props.disabled}
             trailingIcon={EXPAND_MORE_ICON}
+            // The field box is now the innermost pressable: the outer combobox no longer hears
+            // presses inside the field, and the input's own press reopens a closed menu from
+            // an already-focused field.
+            onPress={() => box.openMenu()}
             onFocusChange={(focused) => {
               if (focused)
                 box.openMenu()

@@ -89,6 +89,11 @@ export interface TextFieldProps {
   masked?: boolean
   /** Mirrors the field's focus; a connected group uses it to coordinate the shared outline. */
   onFocusChange?: (focused: boolean) => void
+  /**
+   * A press anywhere on the field box (its padding, label, icons — or the input itself) after it
+   * focused the input; a field-anchored menu opens from here. Disabled fields take no press.
+   */
+  onPress?: () => void
   /** Which slice of a joined group this field draws; undefined = a standalone field. */
   connected?: ConnectedEdge
   /**
