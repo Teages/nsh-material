@@ -1,6 +1,6 @@
 {
   "name": "nsh-material",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "nsh": ">=0.12.0",
   "exports": {
     "nsh-material": "src/index.ts"
