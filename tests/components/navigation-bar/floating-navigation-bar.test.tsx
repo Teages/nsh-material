@@ -7,6 +7,7 @@
  * accessibility and structure only (no colours, geometry or pixels).
  */
 import { expect, open, test } from 'nsh/test'
+import { hasViewInside } from '../../layout-query'
 
 const FIXTURE = '../../fixtures/floating-navigation-bar.tsx'
 
@@ -108,17 +109,19 @@ test('a11y: tablist/tab roles, selected/disabled states and the badge value name
 test('anatomy: the pill indicator lives inside the tab host that also wraps the icon and label', async () => {
   const app = await open(FIXTURE, { clock: {} })
   // The role=tab host contains the visible label and the indicator layer: the
-  // full-content pill encloses BOTH the icon and the label.
+  // full-content pill encloses BOTH the icon and the label. An unselected
+  // indicator is scaled to zero, so 0.12's drawn selector cannot see it; the
+  // layout tree still proves the structural containment.
   expect(app.count('id:fnb-home >> text:Home')).toBe(1)
-  expect(app.count('id:fnb-home >> id:fnb-home-indicator')).toBe(1)
+  expect(hasViewInside(app, 'fnb-home', 'fnb-home-indicator')).toBe(true)
   expect(app.count('id:fnb-search >> text:Search')).toBe(1)
-  expect(app.count('id:fnb-search >> id:fnb-search-indicator')).toBe(1)
+  expect(hasViewInside(app, 'fnb-search', 'fnb-search-indicator')).toBe(true)
 
   // The standalone FloatingNavigationBarItem renders the same full indicator and host.
   expect(app.accessibility('id:fnb-st-home')?.role).toBe('tab')
   expect(app.accessibility('id:fnb-st-home')?.selected).toBe(false)
   expect(app.count('id:fnb-st-home >> text:Home')).toBe(1)
-  expect(app.count('id:fnb-st-home >> id:fnb-st-home-indicator')).toBe(1)
+  expect(hasViewInside(app, 'fnb-st-home', 'fnb-st-home-indicator')).toBe(true)
   await app.press('id:fnb-st-home')
   await app.waitFor('text:standalone: true presses: 1')
   expect(app.accessibility('id:fnb-st-home')?.selected).toBe(true)

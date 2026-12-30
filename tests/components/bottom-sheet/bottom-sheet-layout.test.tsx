@@ -19,6 +19,7 @@
 
 import type { App, ViewLayout } from 'nsh/test'
 import { expect, open, test } from 'nsh/test'
+import { hasView, layoutNode } from '../../layout-query'
 
 const FIXTURE = '../../fixtures/bottom-sheet-layout.tsx'
 /** The standard dock's shrink-wrapped context (the knob-view layout). */
@@ -37,12 +38,20 @@ function events(app: App): string {
   return app.texts().find(text => text.includes('dismiss')) ?? 'no events'
 }
 
-/** A view's frame; a missing one fails the test naming the id. */
+/**
+ * A view's layout frame; a missing one fails the test naming the id. Read from
+ * the layout tree: 0.12 `app.layout` resolves only views that show where they
+ * are drawn, and the partial sheet's footer is translated below the window.
+ */
 function frame(app: App, id: string): ViewLayout {
-  const layout = app.layout(`id:${id}`)
-  if (layout === null)
-    throw new Error(`no view on screen matches id:${id}`)
-  return layout
+  const node = layoutNode(app, id)
+  if (node === undefined)
+    throw new Error(`no view matches id:${id}`)
+  return {
+    ...node.frame,
+    hidden: node.hidden,
+    clipped: node.clipped,
+  }
 }
 
 test('skipPartiallyExpanded: a tall modal rests expanded — Escape, the handle, the scrim and a drag each dismiss it in one step', async () => {
@@ -105,9 +114,10 @@ test('header and footer: pinned around the body inside the capped card, unmoved 
   const footer = frame(app, 'pin-footer')
   // The house cap still holds the card: 80% of the window, under content taller than it.
   expect(Math.abs(card.height - WINDOW_HEIGHT * 0.8)).toBeLessThan(0.5)
-  // Header above the body, footer below it, both on screen at their own height (a 24pt text
+  // Header above the body, footer below it, both mounted at their own height (a 24pt text
   // row: neither gives anything up), and the footer ending flush on the card's bottom edge
-  // (this run has no bottom inset).
+  // (this run has no bottom inset). The sheet rests at its partial anchor, so the footer is
+  // below the fold until expanded; the layout tree still holds the whole card.
   expect(header.height).toBe(ROW_HEIGHT)
   expect(footer.height).toBe(ROW_HEIGHT)
   expect(body.height).toBe(card.height - HANDLE_BLOCK - ROW_HEIGHT * 2)
@@ -115,7 +125,7 @@ test('header and footer: pinned around the body inside the capped card, unmoved 
   expect(body.y + body.height).toBeLessThanOrEqual(footer.y)
   expect(Math.abs(footer.y + footer.height - (card.y + card.height))).toBeLessThan(0.5)
   expect(app.shows('id:pin-header')).toBe(true)
-  expect(app.shows('id:pin-footer')).toBe(true)
+  expect(hasView(app, 'pin-footer')).toBe(true)
   // The body is what gives: its last row starts clipped…
   expect(frame(app, 'pin-last').clipped).toBe(true)
   // …and scrolling it brings that row into view…
@@ -146,9 +156,9 @@ test('the home indicator: the modal card ends flush above the surface\'s bottom 
   // …its surface still reaches the bottom edge, and the footer ends one inset above it…
   expect(card.y + card.height).toBe(WINDOW_HEIGHT)
   expect(Math.abs(card.y + card.height - (footer.y + footer.height) - 34)).toBeLessThan(0.5)
-  // …on screen and whole: the body is what gave up the inset's height.
+  // …mounted and whole: the body is what gave up the inset's height.
   expect(footer.clipped).toBe(false)
-  expect(app.shows('id:pin-footer')).toBe(true)
+  expect(hasView(app, 'pin-footer')).toBe(true)
 })
 
 test('maxHeight: caps the modal card from above, still docked to the bottom, and the body scrolls inside the cap', async () => {
