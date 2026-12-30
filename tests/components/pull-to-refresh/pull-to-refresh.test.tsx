@@ -9,6 +9,7 @@
 // spinner's pixels and the resistance curve are platform-side and excluded.
 // ---------------------------------------------------------------------------
 
+import type { App } from 'nsh/test'
 import { expect, open, test } from 'nsh/test'
 
 import { createThemeSource, lightSys, materialRef, themeOf } from '../../../src'
@@ -28,6 +29,7 @@ import {
   PULL_TO_REFRESH_TOKEN_NAME,
   PULL_TO_REFRESH_TOKENS,
 } from '../../../src/components/pull-to-refresh/tokens'
+import { layoutNode } from '../../layout-query'
 
 test('pull to refresh: progress and the convenience scale clamp at the threshold', () => {
   expect(pullRefreshProgress(0, 80)).toBe(0)
@@ -121,10 +123,21 @@ test('pull arrow frame: the pinned translate-then-rotate-around-CENTER order', (
   expect(rotated[2].y).toBeCloseTo(-2.344, 3)
 })
 
+/** A view's untransformed layout frame, including a view clipped at rest. */
+function frameOf(app: App, id: string) {
+  const node = layoutNode(app, id)
+  if (node === undefined)
+    throw new Error(`no view matches id:${id}`)
+  return node.frame
+}
+
 test('pull to refresh: a custom indicator receives a nonzero pull value', async () => {
   const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {} })
   await app.waitFor('id:pull-custom-caption')
-  expect(app.texts()).toContain('pull:0')
+  // The indicator sits clipped above the strip at rest, so 0.12's drawn texts
+  // do not list its readout until a pull brings it in.
+  expect(app.texts()).toContain('custom:0 refreshing:no')
+  expect(layoutNode(app, 'pull-custom-indicator-content')).toBeDefined()
 
   await app.drag('id:pull-custom-scroll', { y: 400 })
   expect(app.texts()).toContain('custom:1 refreshing:yes')
@@ -142,7 +155,8 @@ test('pull to refresh: a custom indicator receives a nonzero pull value', async 
 test('pull to refresh: the scaling demo\'s indicator receives the pull', async () => {
   const app = await open('../../fixtures/pull-to-refresh.tsx', { clock: {} })
   await app.waitFor('id:pull-scale-caption')
-  expect(app.texts()).toContain('pull:0')
+  expect(app.texts()).toContain('scaling:0 refreshing:no')
+  expect(layoutNode(app, 'pull-scale-indicator-content')).toBeDefined()
   await app.drag('id:pull-scale-scroll', { y: 400 })
   expect(app.texts()).toContain('scaling:1 refreshing:yes')
   // The scaling indicator binds its transform to the same pull value; the
@@ -201,10 +215,10 @@ test('scroll host: named as a group, and the custom slot clips a threshold-tall 
     role: 'group',
     label: 'Scrollable content',
   })
-  const root = app.layout('id:pull-custom')!
-  const strip = app.layout('id:pull-custom-indicator')!
-  const box = app.layout('id:pull-custom-indicator-box')!
-  const indicator = app.layout('id:pull-custom-indicator-box >> id:pull-custom-indicator-content')!
+  const root = frameOf(app, 'pull-custom')
+  const strip = frameOf(app, 'pull-custom-indicator')
+  const box = frameOf(app, 'pull-custom-indicator-box')
+  const indicator = frameOf(app, 'pull-custom-indicator-content')
   // The slot is the IndicatorBox equivalent: a fixed 80dp band inside the 96dp
   // clipping strip, with the caller's 60dp content bottom-aligned at the
   // threshold boundary (the band translates above the strip at rest).
@@ -218,7 +232,7 @@ test('scroll host: named as a group, and the custom slot clips a threshold-tall 
   // the indicator still ends exactly at the 80dp boundary.
   await app.drag('id:pull-custom-scroll', { y: 400 })
   await app.waitFor('text:custom:1 refreshing:yes')
-  const held = app.layout('id:pull-custom-indicator-box >> id:pull-custom-indicator-content')!
+  const held = frameOf(app, 'pull-custom-indicator-content')
   expect(held.y + held.height).toBe(root.y + 80)
 })
 

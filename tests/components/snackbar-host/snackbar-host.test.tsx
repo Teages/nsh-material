@@ -31,6 +31,7 @@
 import { expect, open, test } from 'nsh/test'
 
 import { snackbarDurationMs } from '../../../src/components/snackbar/index'
+import { hasView } from '../../layout-query'
 
 /**
  * baseline data (src/foundation/theme/tokens/color.ts) light/dark values the assertions below pin to (spanStyle
@@ -181,11 +182,13 @@ test('host: Tab during an exit skips the departing pill and reaches the live act
   await app.keyboard.press('tab')
   // A is shown; the fixture replaces it with B on a timer (a step would quiesce
   // past the exit), so waiting for B's row catches the two rows coexisting.
+  // Both are checked in the layout tree: B enters translated below the window
+  // and A exits there, so the drawn selectors cannot see either yet.
   await app.press('id:sf-show')
-  await app.waitUntil(() => app.layout('id:sf-host-item-b') != null, { timeout: 8000 })
+  await app.waitUntil(() => hasView(app, 'sf-host-item-b'), { timeout: 8000 })
   // The premise: B is live and A is still mounted, playing its exit.
-  expect(app.shows('id:sf-host-item-b')).toBe(true)
-  expect(app.shows('id:sf-host-item-a')).toBe(true)
+  expect(hasView(app, 'sf-host-item-b')).toBe(true)
+  expect(hasView(app, 'sf-host-item-a')).toBe(true)
 
   // One Tab from the caller's control: the live row's action. A departing row's
   // pills are not Tab stops (their handlers no-op while departing), and were

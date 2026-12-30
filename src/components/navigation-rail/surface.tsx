@@ -48,13 +48,15 @@ export function NavigationRailSurface(props: NavigationRailSurfaceProps) {
     <>
       {navigationRailHeader(m)}
       {/* Destinations scroll only when a header pushes the last item past the rail
-          (the page keeps them fixed while the body scrolls). minHeight 0 lets the
-          flex child shrink on the web, where the default minimum is the content. */}
+          (the page keeps them fixed while the body scrolls). `flex: 'auto'` keeps the
+          destinations' content height in an unconstrained rail while still filling a
+          bounded one; minHeight 0 lets the flex child shrink on the web, where the
+          default minimum is the content. */}
       <Scroll
         scrollbar={false}
         style={{
           alignSelf: 'stretch',
-          flex: 1,
+          flex: 'auto',
           minHeight: 0,
         }}
         contentStyle={{

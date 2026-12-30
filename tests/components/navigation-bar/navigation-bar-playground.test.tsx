@@ -12,6 +12,7 @@
  */
 
 import { expect, test } from 'nsh/test'
+import { layoutNode } from '../../layout-query'
 import { events, openPlayground } from '../../playground'
 
 const VARIANTS = ['expressive', 'baseline'] as const
@@ -144,7 +145,9 @@ test('floating bar: every item set reports its presses and the disabled destinat
       await app.press(`id:subject-${id}`)
     expect(reported(app)).toEqual([...enabled])
     // The floating destination is the one with the full-content pill indicator.
-    expect(app.count('id:subject-home-indicator')).toBe(1)
+    // Home is unselected after the presses above, so its indicator is scaled to
+    // zero and only the layout tree still lists it.
+    expect(layoutNode(app, 'subject-home-indicator')).toBeDefined()
     if (items === 'disabled') {
       expect(app.enabled('id:subject-favorites')).toBe(false)
       await expect(() => app.press('id:subject-favorites')).rejects.toThrow()

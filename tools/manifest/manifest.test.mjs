@@ -30,13 +30,13 @@ test('a manifest that renames the module is reported', () => {
   assert.match(problems[0], /nsh-material/)
 })
 
-test('a manifest outside the nsh 0.11 requirement is reported', () => {
+test('a manifest outside the nsh 0.12 requirement is reported', () => {
   const problems = manifestProblems({
     ...manifest(),
-    nsh: '^0.10',
+    nsh: '^0.11',
   })
   assert.equal(problems.length, 1)
-  assert.match(problems[0], />=0\.11\.0/)
+  assert.match(problems[0], />=0\.12\.0/)
 })
 
 test('a manifest with another export is reported', () => {
@@ -63,7 +63,7 @@ test('a package.json that could publish or carry a runtime dependency is reporte
   })[0], /private/)
   assert.match(packageProblems({
     ...pkg(),
-    dependencies: { nsh: '>=0.11.0' },
+    dependencies: { nsh: '>=0.12.0' },
   })[0], /dependencies/)
 })
 

@@ -16,6 +16,7 @@
 import type { App } from 'nsh/test'
 
 import { expect, test } from 'nsh/test'
+import { layoutNode } from '../../layout-query'
 import { events, openPlayground } from '../../playground'
 
 const INDICATORS = ['expressive', 'baseline', 'custom'] as const
@@ -86,10 +87,12 @@ test('default indicator: the Material chrome is mounted, and a caller indicator 
   // box inside the clipping strip — the caller slot is empty.
   const expressive = await openPull({ indicator: 'expressive' })
   expect(expressive.shows('id:subject-default-indicator')).toBe(true)
-  expect(expressive.shows('id:subject-default-indicator-box')).toBe(true)
-  expect(expressive.shows('id:subject-default-indicator-content')).toBe(true)
+  // The box is translated above the clipping strip at rest, so 0.12's drawn
+  // selectors and layout skip it; the layout tree still has the mounted box.
+  expect(layoutNode(expressive, 'subject-default-indicator-box')).toBeDefined()
+  expect(layoutNode(expressive, 'subject-default-indicator-content')).toBeDefined()
   expect(expressive.shows('id:subject-indicator')).toBe(false)
-  const expressiveBox = expressive.layout('id:subject-default-indicator-box')!
+  const expressiveBox = layoutNode(expressive, 'subject-default-indicator-box')!.frame
   expect(expressiveBox.width).toBe(48)
   expect(expressiveBox.height).toBe(48)
   // The refresh path keeps the chrome mounted (the content swaps to the
@@ -102,10 +105,10 @@ test('default indicator: the Material chrome is mounted, and a caller indicator 
   // keeping the same chrome, refresh trigger and announcement.
   const baseline = await openPull({ indicator: 'baseline' })
   expect(baseline.shows('id:subject-default-indicator')).toBe(true)
-  expect(baseline.shows('id:subject-default-indicator-box')).toBe(true)
-  expect(baseline.shows('id:subject-default-indicator-content')).toBe(true)
+  expect(layoutNode(baseline, 'subject-default-indicator-box')).toBeDefined()
+  expect(layoutNode(baseline, 'subject-default-indicator-content')).toBeDefined()
   expect(baseline.shows('id:subject-indicator')).toBe(false)
-  const baselineBox = baseline.layout('id:subject-default-indicator-box')!
+  const baselineBox = layoutNode(baseline, 'subject-default-indicator-box')!.frame
   expect(baselineBox.width).toBe(40)
   expect(baselineBox.height).toBe(40)
   await pull(baseline)
@@ -123,8 +126,8 @@ test('default indicator: the Material chrome is mounted, and a caller indicator 
 
 test('custom slot: the caller band sits inside the clipped threshold strip', async () => {
   const app = await openPull({ indicator: 'custom', threshold: 40 })
-  const strip = app.layout('id:subject-indicator')!
-  const box = app.layout('id:subject-indicator-box')!
+  const strip = layoutNode(app, 'subject-indicator')!.frame
+  const box = layoutNode(app, 'subject-indicator-box')!.frame
   // The slot carries the IndicatorBox geometry for any caller content: a
   // threshold-tall band inside the strip with the baseline shadow bleed below it.
   expect(strip.height).toBe(40 + 16)

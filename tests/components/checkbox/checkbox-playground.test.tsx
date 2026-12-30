@@ -13,6 +13,7 @@
 import type { App } from 'nsh/test'
 
 import { expect, test } from 'nsh/test'
+import { hasView } from '../../layout-query'
 import { events, openPlayground } from '../../playground'
 
 const STATES = ['unchecked', 'mixed', 'checked'] as const
@@ -87,22 +88,24 @@ test('the label is the row\'s target in every selection state, and a disabled ro
 test('rounded strokes: the knob swaps the mark branch in every state, and the box still toggles', async () => {
   // The mark branches carry `-mark-icon` / `-mark-canvas` testIDs — a Canvas
   // mark renders no text, so structural presence IS the branch evidence here.
+  // A checked-out mark is scaled to zero, which 0.12's drawn selectors treat
+  // as off screen; the layout tree still lists the mounted branch.
   const example = await openCheckbox({ view: 'rounded-strokes' })
-  expect(example.shows('id:subject-off-mark-icon')).toBe(true)
-  expect(example.shows('id:subject-off-mark-canvas')).toBe(false)
-  expect(example.shows('id:subject-on-mark-canvas')).toBe(true)
-  expect(example.shows('id:subject-on-mark-icon')).toBe(false)
+  expect(hasView(example, 'subject-off-mark-icon')).toBe(true)
+  expect(hasView(example, 'subject-off-mark-canvas')).toBe(false)
+  expect(hasView(example, 'subject-on-mark-canvas')).toBe(true)
+  expect(hasView(example, 'subject-on-mark-icon')).toBe(false)
   // The treatment is visual only: the rounded box toggles like any other and
   // keeps its Canvas mark across the toggle.
   await example.press('id:subject-on')
   expect(reported(example)).toEqual([true])
-  expect(example.shows('id:subject-on-mark-canvas')).toBe(true)
+  expect(hasView(example, 'subject-on-mark-canvas')).toBe(true)
 
   // …and the round-ended dash of a mixed box is the same branch.
   for (const state of STATES) {
     const app = await openCheckbox({ checked: state, roundedStrokes: true })
-    expect(app.shows('id:subject-mark-canvas')).toBe(true)
-    expect(app.shows('id:subject-mark-icon')).toBe(false)
+    expect(hasView(app, 'subject-mark-canvas')).toBe(true)
+    expect(hasView(app, 'subject-mark-icon')).toBe(false)
   }
 })
 
