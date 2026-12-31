@@ -143,12 +143,12 @@ export function MenuItem(props: MenuItemProps) {
             </View>
           )
         : <RenderIconSlot slot={props.trailingIcon} size={model.iconSize()} color={model.colors().trailingIcon} />}
-      {/* The submenu indicator: a trailing chevron on a row whose `submenu`
+      {/* The submenu indicator: a trailing triangle on a row whose `submenu`
           slot is set; a disabled row draws it in the disabled content color. */}
       {props.submenu != null
         ? (
             <InternalGlyph
-              name="arrow-forward"
+              name="arrow-right"
               size={model.iconSize()}
               color={props.disabled
                 ? model.colors().trailingIcon
