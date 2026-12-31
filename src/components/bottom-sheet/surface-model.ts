@@ -57,7 +57,7 @@ export function createSheetSurfaceModel(props: SheetSurfaceProps, md: BaseTheme)
   // `requestDismiss` can read it.
   const anchor = props.anchor
   const naturalHeight = props.naturalHeight
-  // (The per-open seed lives in the owner's open effect: an effect here ran after the first
+  // (The per-open seed lives in the owner's open session: an effect here ran after the first
   // layout and clobbered the measurement.)
   const partialCap = () => sheetPartialCap(windowSize().height)
   const twoAnchors = () => sheetModalHasTwoAnchors({
@@ -74,9 +74,15 @@ export function createSheetSurfaceModel(props: SheetSurfaceProps, md: BaseTheme)
   const dragY = createAnimatedValue(0)
   /**
    * The rest offset's last/known value: `AnimatedValue` has no synchronous getter, so every write
-   * to `y` mirrors its target here and a pan start refreshes it.
+   * to `y` mirrors its target here and a pan start refreshes it. A plain mirror, not a signal: no
+   * render reads it (an effect syncing its own animation target cannot write a signal).
    */
-  const restMirror = signal(0)
+  let restValue = 0
+  const restMirror = Object.assign(() => restValue, {
+    set: (value: number) => {
+      restValue = value
+    },
+  })
   const dragging = signal(false)
   /** The visual translate = the anchor's rest offset + the live drag, clamped into `[expanded, hidden]`. */
   const appliedOffset = () => {

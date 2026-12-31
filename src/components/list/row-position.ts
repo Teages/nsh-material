@@ -42,16 +42,18 @@ export function createListRowScope(): ListRowScope {
     })
   }
   return {
-    register: () => {
+    register: (options) => {
       const entry: RowEntry = {
         index: signal<number>(entries.length),
         y: signal<number | undefined>(undefined),
       }
       entries.push(entry)
-      recompute()
+      if (options?.defer !== true)
+        recompute()
       return {
         index: () => entry.index(),
         count: () => count(),
+        sync: recompute,
         reportLayout: (y) => {
           if (entry.y() === y)
             return

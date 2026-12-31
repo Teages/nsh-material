@@ -53,10 +53,22 @@ export interface ListRowPosition {
   reportLayout: (y: number) => void
 }
 
+/** A registered row's handle in a list's positional scope. */
+export interface ListRowHandle extends ListRowPosition {
+  /** Publishes the scope's recomputed count and indices (after component bodies or a layout). */
+  sync: () => void
+  /** Removes the row from the scope. */
+  dispose: () => void
+}
+
 /** A list scope's row-position registry (a List, or an expand group's inner rows). */
 export interface ListRowScope {
-  /** Registers one row in body (= tree) order; the caller disposes it with the row. */
-  register: () => ListRowPosition & { dispose: () => void }
+  /**
+   * Registers one row in body (= tree) order. A component body passes `defer: true` so the
+   * scope's signals are synced from an effect after the bodies finish, not written in the body;
+   * standalone callers (without an effect owner) get the synchronous recompute.
+   */
+  register: (options?: { defer?: boolean }) => ListRowHandle
 }
 
 export const listRowScopeContext = context<ListRowScope | undefined>(undefined)

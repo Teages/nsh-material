@@ -10,7 +10,7 @@
  */
 
 import type { DialLabel } from './dial-labels'
-import type { TimePickerGesture } from './picker-gesture'
+import type { TimePickerGesture, TimePickerLabelFocus } from './picker-gesture'
 import type { TimePickerModel } from './picker-model'
 
 import { Text, View } from 'nsh'
@@ -25,6 +25,7 @@ import { dialLabelBox, dialLabelFocusRing } from './layout'
 export function TimePickerDialLabel(props: {
   model: TimePickerModel
   gesture: TimePickerGesture
+  focus: TimePickerLabelFocus
   label: DialLabel
   index: number
 }) {
@@ -32,7 +33,7 @@ export function TimePickerDialLabel(props: {
   const ripple = createRipple()
   const m = props.model
   const label = props.label
-  const item = props.gesture.labelProps(props.index)
+  const item = props.focus.labelProps(props.index)
   const selected = () => dialLabelSelected(label, m.hour(), m.minute(), m.variant())
   const box = DIAL_METRICS.labelBox
   const disabled = () => m.props.disabled === true
@@ -57,7 +58,7 @@ export function TimePickerDialLabel(props: {
       ref={item.ref}
       role="button"
       disabled={m.props.disabled}
-      focusable={!disabled() && props.gesture.labelStop(props.index)}
+      focusable={!disabled() && props.focus.labelStop(props.index)}
       accessibilityLabel={`${label.phase === 'hour'
         ? 'Hour'
         : 'Minute'} ${label.value} of ${total}`}

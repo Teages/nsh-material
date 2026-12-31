@@ -12,9 +12,9 @@
 
 import type { NavigationDrawerProps } from './types'
 
-import { effect, Keyboard, LayoutAnimation, signal } from 'nsh'
+import { effect, Keyboard, LayoutAnimation } from 'nsh'
 import { ModalSurface } from '../../foundation/modal-surface'
-import { layoutAnimationAllowed } from '../../foundation/motion'
+import { createMountLatch, layoutAnimationAllowed } from '../../foundation/motion'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { NavigationDrawerContent } from './content'
 import { NavigationDrawerDock } from './dock'
@@ -52,11 +52,7 @@ export function NavigationDrawer(props: NavigationDrawerProps) {
   })
 
   // The overlay stays mounted until its exit finishes (`onExited`).
-  const mounted = signal(false)
-  effect(() => {
-    if (overlay())
-      mounted.set(true)
-  })
+  const mount = createMountLatch(overlay)
 
   // One dismissal path for the scrim press AND the native modal's attempts (Escape, the
   // system back, the iOS sheet swipe): the family closes by unmounting after its own exit.
@@ -75,9 +71,9 @@ export function NavigationDrawer(props: NavigationDrawerProps) {
       </If>
       {/* Kept mounted until its exit finishes (`onExited`), so a dismiss always
           animates out. */}
-      <If when={mounted()}>
+      <If when={mount.mounted()}>
         <ModalSurface
-          open={mounted()}
+          open={mount.mounted()}
           onDismissAttempt={dismiss}
           placement="side-start"
         >
@@ -85,7 +81,7 @@ export function NavigationDrawer(props: NavigationDrawerProps) {
             {...props}
             dismiss={dismiss}
             shown={overlay()}
-            onExited={() => mounted.set(false)}
+            onExited={mount.markExited}
           />
         </ModalSurface>
       </If>

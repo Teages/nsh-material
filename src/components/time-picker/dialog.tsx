@@ -11,8 +11,9 @@
 
 import type { TimePickerDialogProps } from './types-dialog'
 
-import { cleanup, effect, Keyboard, keymap, signal } from 'nsh'
+import { cleanup, effect, Keyboard, keymap } from 'nsh'
 import { ModalSurface } from '../../foundation/modal-surface'
+import { createMountLatch } from '../../foundation/motion'
 import { TimePickerDialogOverlay } from './dialog-overlay'
 
 /**
@@ -26,11 +27,7 @@ export function TimePickerDialog(props: TimePickerDialogProps) {
   // a close always animates out. The native modal layer is held open for the whole exit
   // (`ModalSurface.open` follows `mounted`). iOS VoiceOver containment is a framework gap
   // (no `accessibilityViewIsModal`), documented, not faked.
-  const mounted = signal(false)
-  effect(() => {
-    if (props.open)
-      mounted.set(true)
-  })
+  const { mounted, markExited } = createMountLatch(() => props.open)
 
   // One dismissal path for the native modal attempts, the scrim press and the
   // Cancel action: keyboard first, then the caller closes.
@@ -60,7 +57,7 @@ export function TimePickerDialog(props: TimePickerDialogProps) {
         <TimePickerDialogOverlay
           {...props}
           onDismissAttempt={dismiss}
-          onExited={() => mounted.set(false)}
+          onExited={markExited}
         />
       </ModalSurface>
     </If>

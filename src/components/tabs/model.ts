@@ -30,14 +30,23 @@ export function createTabsModel(props: TabsProps, tokens: TabsTokenTrees) {
   // the last focused/selected tab waiting for a layout.
   const viewportWidth = signal(0)
   const scrollX = signal(0)
-  const pendingScroll = signal<string | null>(scrollable()
-    ? props.value
-    : null)
+  // The pending scroll target lives in a plain holder: requests come from event handlers
+  // and the scroll effect clears them, so no signal is written from an effect. The epoch
+  // below is the handler-driven re-run trigger the scroll effect tracks.
+  const pendingScroll: { id: string | null } = {
+    id: scrollable()
+      ? props.value
+      : null,
+  }
+  /** Bumped when a handler asks to scroll a tab into view. */
+  const scrollRequest = signal(0)
   /** The Scroll's node, written by the entry's `ref` callback and read by the scroll-into-view. */
   const scrollHost: { node: ScrollRef | undefined } = { node: undefined }
   const requestScroll = (id: string) => {
-    if (scrollable())
-      pendingScroll.set(id)
+    if (!scrollable())
+      return
+    pendingScroll.id = id
+    scrollRequest.update(n => n + 1)
   }
   // Which tab holds the keyboard focus (drives the arrow bindings). The tablist itself is a
   // pure container and not a stop — a labelled/pressable non-container tablist would be ONE
@@ -167,6 +176,7 @@ export function createTabsModel(props: TabsProps, tokens: TabsTokenTrees) {
     viewportWidth,
     scrollX,
     pendingScroll,
+    scrollRequest,
     requestScroll,
     focusedId,
     registerNode,

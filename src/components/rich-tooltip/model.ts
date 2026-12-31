@@ -17,17 +17,29 @@ import type { TooltipDescription } from '../tooltip/description'
 import type { RichTooltipFrame } from './placement'
 import type { RichTooltipProps } from './types'
 
-import { cleanup, effect, Keyboard, keymap, signal, windowSize } from 'nsh'
+import { cleanup, computed, effect, Keyboard, keymap, linkedSignal, signal, untracked, windowSize } from 'nsh'
+import { createMountLatch } from '../../foundation/motion'
 import { TOOLTIP_TRANSIENT_MS } from '../tooltip'
 import { tooltipAddsDescription } from '../tooltip/description'
 import { holdTooltip, isTooltipWarm } from '../tooltip/open-tooltips'
 
 export function createRichTooltipModel(props: RichTooltipProps) {
   // The wrapper paints only `md.sys` rows, so the model takes props alone (the pill binds its own).
-  const visible = signal(false)
+  /** Off: nothing shows and no trigger answers, a controlled `open` included. */
+  const disabledGate = computed(() => props.disabled === true)
+  const disabled = () => disabledGate()
+  // A change to the disabled gate resets both latches to hidden: re-enabling
+  // starts hidden rather than reviving a pre-disable reveal or pending hover.
+  const visible = linkedSignal<boolean>(() => {
+    disabled()
+    return false
+  })
   const hovering = signal(false)
   /** A hover reveal waiting out `delay`; the effect below owns its timer. */
-  const hoverPending = signal(false)
+  const hoverPending = linkedSignal<boolean>(() => {
+    disabled()
+    return false
+  })
   // androidx's `receivedKeyboardFocus`: only a blur that follows a focus reveal dismisses.
   const focusRevealed = signal(false)
   // Focus-within: the wrapper, link and action are separate Tab stops, so a wrapper blur waits a turn.
@@ -36,8 +48,6 @@ export function createRichTooltipModel(props: RichTooltipProps) {
   const linkFocused = signal(false)
   /** The anchor's mid, for the caret (androidx `caretX` centers on the ANCHOR); undefined until layout. */
   const anchorMid = signal<number | undefined>(undefined)
-  /** Off: nothing shows and no trigger answers, a controlled `open` included. */
-  const disabled = () => props.disabled === true
   const shown = () => disabled()
     ? false
     : props.trigger === 'controlled'
@@ -88,23 +98,28 @@ export function createRichTooltipModel(props: RichTooltipProps) {
       : null
   }
   // The pill mounts when shown and stays mounted until its fade-out finishes.
-  const mounted = signal(false)
-  effect(() => {
-    if (shown())
-      mounted.set(true)
-  })
+  const mountLatch = createMountLatch(() => shown())
+  const mounted = Object.assign(
+    () => mountLatch.mounted(),
+    {
+      set(value: boolean) {
+        if (!value)
+          mountLatch.markExited()
+      },
+    },
+  )
 
   // One tooltip at a time, shared with plain tooltips; a controlled instance asks through `onDismiss`.
   let releaseSlot: (() => void) | undefined
   effect(() => {
     const isShown = shown()
     if (isShown && releaseSlot === undefined) {
-      releaseSlot = holdTooltip(() => {
+      releaseSlot = untracked(() => holdTooltip(() => {
         if (props.trigger === 'controlled')
           props.onDismiss?.()
         else
           visible.set(false)
-      })
+      }))
     }
     else if (!isShown && releaseSlot !== undefined) {
       releaseSlot()
@@ -228,15 +243,6 @@ export function createRichTooltipModel(props: RichTooltipProps) {
     }, hoverDelay())
     cleanup(() => clearTimeout(id))
   })
-  // Disabling drops a reveal in flight and hides a shown tooltip. Not a hide REQUEST: the caller
-  // turned the tooltip off and needs no report.
-  effect(() => {
-    if (!disabled())
-      return
-    hoverPending.set(false)
-    visible.set(false)
-  })
-
   // `when: "always"`: the default would drop Escape while any input holds the keyboard focus
   // (keymap.rs `edits_text` treats every non-typing key as one it may use).
   effect(() => {

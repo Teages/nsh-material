@@ -64,12 +64,12 @@ export function renderItemPrimary(m: ListItemModel): JSX.Element {
       }}
       onPressDown={(e) => {
         if (!m.props.disabled && !m.dragCancelled()) {
-          m.pressed.set(true)
+          m.setPressed(true)
           m.ripple.touchProps.onPressDown(e)
         }
       }}
       onPressUp={() => {
-        m.pressed.set(false)
+        m.setPressed(false)
         m.ripple.touchProps.onPressUp()
       }}
       onLayout={m.ripple.touchProps.onLayout}

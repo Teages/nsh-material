@@ -9,12 +9,12 @@
  * - .agents/skills/material-implementation/source/androidx-material3/{DatePicker,DatePickerDialog}.kt
  */
 
-import type { ViewRef } from 'nsh'
+import type { Signal, ViewRef } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { DatePickerTokenContract } from './tokens'
 import type { PickerGridProps } from './types'
 
-import { effect, setAccessibilityFocus, signal, untracked } from 'nsh'
+import { computed, effect, setAccessibilityFocus, signal, untracked } from 'nsh'
 import {
   clampMonthIndex,
   isSelectableISO,
@@ -45,9 +45,12 @@ export function createPickerGridModel(
   effect(() => {
     if (!props.focusOnMount || focusedOnce || navPrevHost.node === undefined)
       return
+    const node = navPrevHost.node
     focusedOnce = true
-    setAccessibilityFocus(navPrevHost.node)
-    focusSilently(navPrevHost.node)
+    untracked(() => {
+      setAccessibilityFocus(node)
+      focusSilently(node)
+    })
   })
   const start = () => props.startWeekday ?? 0
 
@@ -58,29 +61,50 @@ export function createPickerGridModel(
     normalizeISO(props.min),
     normalizeISO(props.max),
   )
-  const shown = signal({
-    y: Math.floor(initialIndex / 12),
-    m: ((initialIndex % 12) + 12) % 12,
+  const shownKey = () =>
+    `${normalizeISO(props.value) ?? ''}|${normalizeISO(props.min) ?? ''}|${normalizeISO(props.max) ?? ''}`
+  const shownEpochState = computed<{ key: string, epoch: number }>((prev) => {
+    const key = shownKey()
+    if (prev !== undefined && prev.key === key)
+      return prev
+    return { key, epoch: (prev?.epoch ?? 0) + 1 }
   })
-
-  // Follow external `value`/`min`/`max` so the shown month corrects; `untracked` keeps this effect's
-  // dependencies to the three props (writing a tracked signal would re-run it forever).
-  effect(() => {
+  const shownNav = signal<{ epoch: number, month: { y: number, m: number } } | null>(null)
+  /**
+   * Follow external `value`/`min`/`max` so the shown month corrects; navigation writes through the
+   * override stored for the current external epoch and holds until the next external change.
+   */
+  const shownState = computed<{ y: number, m: number }>((prev) => {
+    const epoch = shownEpochState().epoch
+    const nav = shownNav()
     const v = normalizeISO(props.value)
-    const d = v === undefined
-      ? null
-      : parseISODate(v)
-    const target
-      = d === null
-        ? untracked(() => shown().y * 12 + shown().m)
-        : d.getFullYear() * 12 + d.getMonth()
-    const idx = clampMonthIndex(target, normalizeISO(props.min), normalizeISO(props.max))
+    const min = normalizeISO(props.min)
+    const max = normalizeISO(props.max)
+    const raw = nav !== null && nav.epoch === epoch
+      ? nav.month.y * 12 + nav.month.m
+      : v !== undefined
+        ? monthIndexOf(v)
+        : prev !== undefined
+          ? prev.y * 12 + prev.m
+          : initialIndex
+    const idx = clampMonthIndex(raw, min, max)
     const y = Math.floor(idx / 12)
     const m = ((idx % 12) + 12) % 12
-    const cur = untracked(() => shown())
-    if (cur.y !== y || cur.m !== m)
-      shown.set({ y, m })
+    if (prev !== undefined && prev.y === y && prev.m === m)
+      return prev
+    return { y, m }
   })
+  const shown: Signal<{ y: number, m: number }> = Object.assign(
+    () => shownState(),
+    {
+      set: (month: { y: number, m: number }) => {
+        shownNav.set({ epoch: shownEpochState().epoch, month })
+      },
+      update: (fn: (month: { y: number, m: number }) => { y: number, m: number }) => {
+        shown.set(fn(shownState()))
+      },
+    },
+  )
 
   const shownIndex = () => shown().y * 12 + shown().m
 
@@ -105,8 +129,53 @@ export function createPickerGridModel(
     }
     return firstEnabledISO(shown().y, shown().m)
   }
-  const activeISO = signal<string | undefined>(seedActive())
   const gridFocused = signal(false)
+  /** The active day's external-sync key: shown month, selection, bounds and disabled days. */
+  const activeSyncKey = () => [
+    shown().y,
+    shown().m,
+    selected() ?? '',
+    normalizeISO(props.min) ?? '',
+    normalizeISO(props.max) ?? '',
+    props.disabledDates?.join(',') ?? '',
+  ].join('|')
+  const activeEpochState = computed<{ key: string, epoch: number }>((prev) => {
+    const key = activeSyncKey()
+    if (prev !== undefined && prev.key === key)
+      return prev
+    return { key, epoch: (prev?.epoch ?? 0) + 1 }
+  })
+  const activePick = signal<{ epoch: number, value: string | undefined } | null>(null)
+  /** Follow external changes while the focus is outside the grid; inside, the user's keys own the day. */
+  const activeState = computed<{ epoch: number, value: string | undefined }>((prev) => {
+    const epoch = activeEpochState().epoch
+    const pick = activePick()
+    if (pick !== null && pick.epoch === epoch) {
+      if (prev !== undefined && prev.epoch === epoch && prev.value === pick.value)
+        return prev
+      return { epoch, value: pick.value }
+    }
+    if (prev !== undefined && prev.epoch === epoch)
+      return prev
+    if (prev !== undefined && gridFocused())
+      return { epoch, value: prev.value }
+    return {
+      epoch,
+      value: seedActive(),
+    }
+  })
+  const activeValue = computed(() => activeState().value)
+  const activeISO: Signal<string | undefined> = Object.assign(
+    () => activeValue(),
+    {
+      set: (value: string | undefined) => {
+        activePick.set({ epoch: activeEpochState().epoch, value })
+      },
+      update: (fn: (value: string | undefined) => string | undefined) => {
+        activeISO.set(fn(activeValue()))
+      },
+    },
+  )
   const pendingFocus = signal<string | undefined>(undefined)
   // The shown month's day cells by ISO. A ref is only good for the grid render that recorded it: a
   // shown-month change replaces every cell, so a ref kept from an earlier visit names an unmounted
@@ -122,28 +191,6 @@ export function createPickerGridModel(
     }
     nodes[iso] = node
   }
-  let lastActiveKey = ''
-
-  // Follow external changes while the focus is outside the grid; inside, the user's keys own the day.
-  effect(() => {
-    const key = [
-      shown().y,
-      shown().m,
-      selected() ?? '',
-      normalizeISO(props.min) ?? '',
-      normalizeISO(props.max) ?? '',
-      props.disabledDates?.join(',') ?? '',
-    ].join('|')
-    if (key === lastActiveKey)
-      return
-    lastActiveKey = key
-    if (gridFocused())
-      return
-    const next = seedActive()
-    if (next !== untracked(() => activeISO()))
-      activeISO.set(next)
-  })
-
   const focusISO = (iso: string) => {
     const node = nodes[iso]
     if (node !== undefined && nodesMonth === shownIndex()) {

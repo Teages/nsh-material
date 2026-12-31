@@ -33,29 +33,20 @@ export function ScrollArea(props: ScrollAreaProps) {
     SCROLLBAR_TOKENS,
   )
   const md = useMaterialTheme()
-  const model = createScrollAreaModel(props, tokens)
-  const fade = createScrollbarFade({
-    active: model.active,
-    fade: model.fade,
-    canShow: model.barShown,
-    fadeEnabled: model.useFade,
-    delayMillis: model.fadeDelay,
-    durationMillis: model.fadeDuration,
-    md,
-  })
 
   // TODO(nsh): clicks leave keyboard focus on the previous view — remove this touch
   // handler when Scroll focuses on pointer input without hiding accessible children.
   let scrollNode: ScrollRef | undefined
   const interactive = () => props.interactive === true
-  // The interactive bar reads THIS model's signals, so the thumb follows a scroll — and a
-  // scroll the bar itself asks for — without the area rendering again.
-  const barModel = createScrollbarModel(props, tokens, model, 'interactive')
+  // The gesture is created first so the model's derived `active` can read its `held()`:
+  // it only calls the geometry once a pointer is actually captured or hovering.
+  let model!: ReturnType<typeof createScrollAreaModel>
+  let barModel!: ReturnType<typeof createScrollbarModel>
   const gesture = createScrollbarGesture({
-    geometry: barModel.geometry,
-    contentSize: model.contentSize,
-    viewportSize: model.viewportSize,
-    pressable: model.pressable,
+    geometry: () => barModel.geometry(),
+    contentSize: () => model.contentSize(),
+    viewportSize: () => model.viewportSize(),
+    pressable: () => model.pressable(),
     onScrollTo: (offset) => {
       const node = scrollNode
       if (!node)
@@ -66,6 +57,20 @@ export function ScrollArea(props: ScrollAreaProps) {
         ? { x: offset, animated: false }
         : { y: offset, animated: false })
     },
+  })
+  model = createScrollAreaModel(props, tokens, gesture.held)
+  // The interactive bar reads THIS model's signals, so the thumb follows a scroll — and a
+  // scroll the bar itself asks for — without the area rendering again.
+  barModel = createScrollbarModel(props, tokens, model, 'interactive')
+  const fade = createScrollbarFade({
+    fade: model.fade,
+    canShow: model.barShown,
+    fadeEnabled: model.useFade,
+    delayMillis: model.fadeDelay,
+    durationMillis: model.fadeDuration,
+    md,
+    onReveal: model.markRevealed,
+    onFadeOut: model.markFadedOut,
   })
 
   let lastVisible: boolean | undefined

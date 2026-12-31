@@ -12,7 +12,7 @@
 
 import type { DateRangePickerDialogProps } from './dialog-types'
 
-import { effect, signal } from 'nsh'
+import { computed, linkedSignal, untracked } from 'nsh'
 import { normalizeISO } from '../../foundation/calendar'
 import { ModalSurface } from '../../foundation/modal-surface'
 import { GRID_HORIZONTAL_PADDING } from '../date-picker'
@@ -24,21 +24,20 @@ import { RangeDialogSurface } from './dialog-surface'
  * discards an uncommitted draft; reopening re-seeds it from `start`/`end`.
  */
 export function DateRangePickerDialog(props: DateRangePickerDialogProps) {
-  // Day presses and the two fields write the draft; confirm commits it. Reseeded on every opening.
-  const draft = signal<{ start?: string, end?: string }>({
-    start: normalizeISO(props.start),
-    end: normalizeISO(props.end),
-  })
-  effect(() => {
-    if (!props.open)
-      return
-    draft.set({
+  // Day presses and the two fields write the draft; confirm commits it. Reseeded on every opening
+  // (and when the committed range changes while open); local edits hold until the next seed.
+  const draftSeed = computed(() =>
+    `${props.open}:${props.start ?? ''}:${props.end ?? ''}`,
+  )
+  const draft = linkedSignal<{ start?: string, end?: string }>(() => {
+    draftSeed()
+    return untracked(() => ({
       start: normalizeISO(props.start),
       end: normalizeISO(props.end),
-    })
+    }))
   })
 
-  const { mounted, dismiss } = createRangeDialogPresence(props)
+  const { mounted, markExited, dismiss } = createRangeDialogPresence(props)
 
   return (
     <If when={mounted()}>
@@ -51,7 +50,7 @@ export function DateRangePickerDialog(props: DateRangePickerDialogProps) {
         <RangeDialogSurface
           {...props}
           draft={draft}
-          onExited={() => mounted.set(false)}
+          onExited={markExited}
         />
       </ModalSurface>
     </If>

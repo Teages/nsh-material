@@ -19,6 +19,7 @@ import type { SnackbarTokenContract } from './tokens'
 import type { SnackbarPillProps, SnackbarProps } from './types'
 
 import { announce, cleanup, computed, effect, Keyboard, keymap, platform, signal } from 'nsh'
+import { createMountLatch } from '../../foundation/motion'
 import { focusLatestSnackbarAction, registerSnackbarActionFocus } from './action-shortcut'
 import { snackbarColors } from './data'
 import { snackbarFillsLane } from './placement'
@@ -27,11 +28,16 @@ import { snackbarDurationMs } from './timing'
 /** The open period's own state: the pill stays mounted past `open` until its exit finishes. */
 export function createSnackbarModel(props: SnackbarProps) {
   // Stays mounted until the pill's exit finishes (reported via `onExited`).
-  const mounted = signal(false)
-  effect(() => {
-    if (props.open)
-      mounted.set(true)
-  })
+  const latch = createMountLatch(() => props.open)
+  const mounted = Object.assign(
+    () => latch.mounted(),
+    {
+      set(value: boolean) {
+        if (!value)
+          latch.markExited()
+      },
+    },
+  )
 
   // NOTE: the pill is NOT a labelled alert node — a labelled non-container view
   // is an accessibility LEAF on iOS (nsh-platform-ios native_view.rs:228-235)

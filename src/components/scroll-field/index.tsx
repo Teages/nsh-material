@@ -19,7 +19,7 @@
 import type { ScrollFieldTokenContract } from './tokens'
 import type { ScrollFieldHandle, ScrollFieldProps } from './types'
 
-import { cleanup, effect } from 'nsh'
+import { cleanup, effect, untracked } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -86,8 +86,8 @@ export function ScrollField(props: ScrollFieldProps) {
     const ref = props.handleRef
     if (ref === undefined)
       return
-    ref(handle)
-    cleanup(() => ref(undefined))
+    untracked(() => ref(handle))
+    cleanup(() => untracked(() => ref(undefined)))
   })
 
   return (

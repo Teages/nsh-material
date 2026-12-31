@@ -12,24 +12,29 @@ import type { ScrollFieldModel } from './model'
 
 import { cleanup, effect } from 'nsh'
 import { springTo } from '../../foundation/motion'
-import { clampScrollFieldPosition, scrollFieldIndexOf } from './geometry'
+import { clampScrollFieldPosition, scrollFieldIndexOf, scrollFieldNearestStop } from './geometry'
 
 export function createScrollFieldWheel(model: ScrollFieldModel) {
   const { props, displayIndex, targetOption, animating, position } = model
 
   let animationSeq = 0
   let resolveAnimation: ((finished: boolean) => void) | undefined
-  let previousValue = model.index()
+  let animationActive = false
 
-  const cancelAnimation = () => {
+  /** Stops the imperative spring and invalidates its callbacks; writes no signal. */
+  const stopAnimation = () => {
     animationSeq++
+    animationActive = false
     if (resolveAnimation !== undefined) {
       const resolve = resolveAnimation
       resolveAnimation = undefined
       resolve(false)
     }
-    animating.set(false)
     void position.stop()
+  }
+  const cancelAnimation = () => {
+    stopAnimation()
+    animating.set(false)
   }
 
   const clampOption = (option: number) => {
@@ -49,38 +54,27 @@ export function createScrollFieldWheel(model: ScrollFieldModel) {
 
   // NOTE: a wrap between the end options would otherwise spin through every row. A finite list
   // has no wrap: its option sits where it is.
-  const nearestStop = (option: number, from: number) => {
-    const n = model.count()
-    if (!model.looping())
-      return option
-    return option + Math.round((from - option) / n) * n
-  }
+  const nearestStop = (option: number, from: number) =>
+    scrollFieldNearestStop(option, from, model.count(), model.looping())
 
+  // An external committed-value or looping change cancels any in-flight spring; the derived
+  // display/target/animating signals reset themselves through the model's epoch. This effect only
+  // stops the imperative animation (no signal write).
+  let lastIndex = model.index()
+  let lastLooping = model.looping()
   effect(() => {
     const current = model.index()
-    if (current === previousValue)
-      return
-    previousValue = current
-    if (animating())
-      cancelAnimation()
-    displayIndex.set(nearestStop(current, displayIndex()))
-    targetOption.set(current)
-  })
-  // A list that stops looping brings a position that had wrapped past its ends back to its option.
-  let wasLooping = model.looping()
-  effect(() => {
     const looping = model.looping()
-    if (looping === wasLooping)
+    if (current === lastIndex && looping === lastLooping)
       return
-    wasLooping = looping
-    if (looping)
-      return
-    if (animating())
-      cancelAnimation()
-    displayIndex.set(model.index())
-    targetOption.set(model.index())
+    const indexChanged = current !== lastIndex
+    const loopingChanged = looping !== lastLooping
+    lastIndex = current
+    lastLooping = looping
+    if (animationActive && (indexChanged || (!looping && loopingChanged)))
+      stopAnimation()
   })
-  effect(() => cleanup(cancelAnimation))
+  effect(() => cleanup(stopAnimation))
 
   // NOTE: a rejected change would otherwise leave the wheel on an uncommitted option.
   const resetIfUncommitted = (target: number) => {
@@ -118,6 +112,9 @@ export function createScrollFieldWheel(model: ScrollFieldModel) {
       return Promise.resolve(true)
     }
     const seq = ++animationSeq
+    const startIndex = model.index()
+    const startLooping = model.looping()
+    animationActive = true
     animating.set(true)
     targetOption.set(target)
     position.set(from)
@@ -126,8 +123,13 @@ export function createScrollFieldWheel(model: ScrollFieldModel) {
       if (seq !== animationSeq)
         return
       const current = await position.getValue()
-      if (seq !== animationSeq)
+      if (
+        seq !== animationSeq
+        || model.index() !== startIndex
+        || model.looping() !== startLooping
+      ) {
         return
+      }
       displayIndex.set(current)
       if (animating())
         setTimeout(sample, 16)
@@ -138,6 +140,7 @@ export function createScrollFieldWheel(model: ScrollFieldModel) {
       void result.then(({ finished }) => {
         if (seq !== animationSeq)
           return
+        animationActive = false
         animating.set(false)
         resolveAnimation = undefined
         if (!finished) {

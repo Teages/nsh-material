@@ -17,19 +17,21 @@ import { scrollIntoViewTarget } from './geometry'
 export function bindTabScrollIntoView(model: TabsModel) {
   // A controlled value change (not only a press/arrow) also brings the newly selected tab into view.
   let lastSelected = model.props.value
-  effect(() => {
-    const id = model.props.value
-    if (id === lastSelected)
-      return
-    lastSelected = id
-    model.requestScroll(id)
-  })
-
   // Minimal scroll-into-view: once the requested tab and the viewport are measured, move only
   // when the tab's frame is outside the visible range. Centering is deliberately not attempted.
   effect(() => {
-    const id = model.pendingScroll()
-    if (id === null || !model.scrollable())
+    const selected = model.props.value
+    if (selected !== lastSelected) {
+      lastSelected = selected
+      if (model.scrollable())
+        model.pendingScroll.id = selected
+    }
+    // Tracks the handler-driven request epoch so focus/selection requests re-run this pass.
+    model.scrollRequest()
+    if (!model.scrollable())
+      return
+    const id = model.pendingScroll.id
+    if (id === null)
       return
     const bounds = model.layouts()[id]
     const viewport = model.viewportWidth()
@@ -48,6 +50,6 @@ export function bindTabScrollIntoView(model: TabsModel) {
         animated: !reduceMotion(),
       })
     }
-    model.pendingScroll.set(null)
+    model.pendingScroll.id = null
   })
 }

@@ -13,6 +13,7 @@
 import type { DateRangePickerDialogProps } from './dialog-types'
 
 import { cleanup, effect, Keyboard, keymap, signal } from 'nsh'
+import { createMountLatch } from '../../foundation/motion'
 
 /** The mounted surface's props: the dialog's own plus the draft and the unmount report. */
 export type RangeDialogSurfaceProps = DateRangePickerDialogProps & {
@@ -25,11 +26,7 @@ export function createRangeDialogPresence(props: {
   onDismiss?: () => void
 }) {
   // Mounts while shown and stays mounted through the exit animation (the Dialog/ModalSurface pattern).
-  const mounted = signal(false)
-  effect(() => {
-    if (props.open)
-      mounted.set(true)
-  })
+  const { mounted, markExited } = createMountLatch(() => props.open)
 
   // One dismissal path: the scrim press, the native attempts (via `onDismissAttempt`) and the button.
   const dismiss = signal<() => void>(() => {})
@@ -48,5 +45,5 @@ export function createRangeDialogPresence(props: {
     cleanup(unbind)
   })
 
-  return { mounted, dismiss }
+  return { mounted, markExited, dismiss }
 }

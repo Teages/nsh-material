@@ -11,8 +11,9 @@
 
 import type { NavigationRailOrientation, NavigationRailProps } from './types'
 
-import { effect, Keyboard, signal, windowSize } from 'nsh'
+import { Keyboard, windowSize } from 'nsh'
 import { ModalSurface } from '../../foundation/modal-surface'
+import { createMountLatch } from '../../foundation/motion'
 import { bindRailEscape } from './keys'
 import { NavigationRailOverlay } from './overlay'
 import { NavigationRailSurface } from './surface'
@@ -48,11 +49,7 @@ export function NavigationRail(props: NavigationRailProps) {
   // The overlay presentation: an explicit dismissible modal, or the responsive compact class.
   const overlayEnabled = () => dismissible || (responsive && windowClass() === 'compact')
   const overlay = () => overlayEnabled() && open()
-  const overlayMounted = signal(false)
-  effect(() => {
-    if (overlay())
-      overlayMounted.set(true)
-  })
+  const overlayMount = createMountLatch(overlay)
   // The inline rail: responsive medium/expanded or non-responsive inline
   // presentations, plus the persistent collapsed rail of hideOnCollapse=false.
   const inline = () =>
@@ -61,7 +58,7 @@ export function NavigationRail(props: NavigationRailProps) {
   // collapsed rail's footprint (so the content does not reflow) but drop its
   // content, role, test id and frame report (androidx renders content only
   // while collapsed).
-  const inlinePlaceholder = () => persistentCollapsed() && (overlay() || overlayMounted())
+  const inlinePlaceholder = () => persistentCollapsed() && (overlay() || overlayMount.mounted())
   // One dismissal path for the scrim press AND the native modal's attempts.
   const dismiss = () => {
     Keyboard.dismiss()
@@ -80,16 +77,16 @@ export function NavigationRail(props: NavigationRailProps) {
     <>
       {/* Kept mounted until its exit finishes (`onExited`), so a dismiss always
           animates out. */}
-      <If when={overlayMounted()}>
+      <If when={overlayMount.mounted()}>
         <ModalSurface
-          open={overlayMounted()}
+          open={overlayMount.mounted()}
           onDismissAttempt={dismiss}
           placement="side-start"
         >
           <NavigationRailOverlay
             {...props}
             shown={overlay()}
-            onExited={() => overlayMounted.set(false)}
+            onExited={overlayMount.markExited}
           />
         </ModalSurface>
       </If>

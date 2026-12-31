@@ -9,14 +9,12 @@
  * - .agents/skills/material-design/references/foundations/writing/text-resizing.md
  */
 
-import type { AnimatedValue, Signal } from 'nsh'
+import type { AnimatedValue } from 'nsh'
 import type { BaseTheme } from '../../foundation/token/material-theme'
 
 import { easingFrom } from '../../foundation/token/read'
 
 export function createScrollbarFade(opts: {
-  /** The bar is held shown. */
-  active: Signal<boolean>
   /** The overlay's opacity, tweened out by the idle timer. */
   fade: AnimatedValue
   /** The bar may draw at all (`showScrollbar !== false`). */
@@ -28,6 +26,10 @@ export function createScrollbarFade(opts: {
   /** Fade duration in milliseconds. */
   durationMillis: () => number
   md: BaseTheme
+  /** Reports a scroll reveal (called from the scroll handler, never an effect). */
+  onReveal: () => void
+  /** Reports the idle timer fading the bar out (called from the timer callback). */
+  onFadeOut: () => void
 }) {
   let idleTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -39,7 +41,7 @@ export function createScrollbarFade(opts: {
 
   /** The idle delay ran out: the bar is no longer shown and tweens out. */
   const fadeOut = () => {
-    opts.active.set(false)
+    opts.onFadeOut()
     void opts.fade.timing(0, {
       duration: opts.durationMillis(),
       easing: easingFrom(opts.md, 'standard'),
@@ -52,11 +54,11 @@ export function createScrollbarFade(opts: {
    */
   const show = () => {
     if (!opts.canShow())
-      return
+      return false
     clearIdleTimer()
     void opts.fade.stop()
-    opts.active.set(true)
     opts.fade.set(1)
+    return true
   }
 
   /**
@@ -72,13 +74,14 @@ export function createScrollbarFade(opts: {
 
   /** Shows the bar and arms the idle timer; without fading it only shows. */
   const reveal = () => {
-    show()
+    if (!show())
+      return
+    opts.onReveal()
     release()
   }
 
   /** Holds the bar shown while the content overflows (`fade={false}`). */
   const hold = () => {
-    opts.active.set(true)
     opts.fade.set(1)
   }
 

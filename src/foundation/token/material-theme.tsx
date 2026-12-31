@@ -31,9 +31,9 @@
  * baseline typescale `font` column follows `md.ref.typeface.*`, and an
  * elevation row's shadow follows `md.sys.color.shadow`.
  *
- * The props are mirrored into signals (a provider's `value` is read once by
- * nsh), so a changed `system` re-resolves every token read in a JSX
- * expression below it.
+ * The props are mirrored through `computed` accessors (a provider's `value` is
+ * read once by nsh), so a changed `system` re-resolves every token read in a
+ * JSX expression below it without writing signals inside an effect.
  */
 
 import type { Accessor, JSX } from 'nsh'
@@ -51,7 +51,7 @@ import type {
 } from './keys'
 import type { TokenDefinition } from './token-definition'
 import type { TokenNamespace, TokenNode } from './token-node'
-import { context, effect, signal } from 'nsh'
+import { computed, context } from 'nsh'
 import { definitionDefaults } from './token-definition'
 import { tokenNodeAt } from './token-node'
 
@@ -327,14 +327,12 @@ export interface MaterialThemeProviderProps {
  * `extendComponents`) and pass the result.
  */
 export function MaterialThemeProvider(props: MaterialThemeProviderProps): JSX.Element {
-  const reference = signal(props.reference)
-  const system = signal(props.system)
-  const components = signal<ComponentOverrideTree | null>(props.components ?? null)
-  // The effects (not the body) read the props, so a changed layer reaches
-  // every consumer instead of freezing at mount.
-  effect(() => reference.set(props.reference))
-  effect(() => system.set(props.system))
-  effect(() => components.set(props.components ?? null))
+  // Computed accessors (not the body) read the props, so a changed layer
+  // reaches every consumer instead of freezing at mount while memoizing
+  // expression props such as `extendComponents(...)`.
+  const reference = computed(() => props.reference)
+  const system = computed(() => props.system)
+  const components = computed<ComponentOverrideTree | null>(() => props.components ?? null)
   const source: ThemeSource = { reference, system, components }
   return <themeSourceContext.Provider value={source}>{props.children}</themeSourceContext.Provider>
 }

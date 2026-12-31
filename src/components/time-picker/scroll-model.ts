@@ -16,7 +16,7 @@ import type { PickerMetrics } from './data'
 import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
 import type { TimePickerVariant, TimeScrollProps } from './types'
 
-import { effect, signal } from 'nsh'
+import { computed, linkedSignal, signal, untracked } from 'nsh'
 import { formatTime, normalizeTime, parseTime } from '../../foundation/time'
 import { timePickerColors } from './colors'
 import { timePickerMetrics } from './data'
@@ -35,33 +35,92 @@ export function createTimeScrollModel(
   const variant = (): TimePickerVariant => props.variant ?? 24
   const is24 = () => variant() === 24
   const groupLabel = () => props.accessibilityLabel ?? props.label ?? 'Time'
-  const hourValue = signal(0)
-  const minuteValue = signal(0)
-  const period = signal<AmPm>('AM')
-  let lastEmitted: string | undefined = normalizeTime(props.value)
-
-  const seed = (t: string | undefined) => {
-    const p = parseTime(t ?? '00:00') ?? { hour: 0, minute: 0 }
-    hourValue.set(p.hour)
-    minuteValue.set(p.minute)
-    period.set(p.hour < 12
-      ? 'AM'
-      : 'PM')
-  }
-  effect(() => {
-    const norm = normalizeTime(props.value)
-    if (norm === lastEmitted)
-      return
-    lastEmitted = norm
-    seed(norm)
+  const externalState = computed<{ value: string | undefined, epoch: number }>((prev) => {
+    const value = normalizeTime(props.value)
+    if (prev !== undefined && prev.value === value)
+      return prev
+    return {
+      value,
+      epoch: prev === undefined
+        ? 0
+        : prev.epoch + 1,
+    }
   })
-  seed(lastEmitted)
+  const emission = signal<{
+    external: string | undefined
+    epoch: number
+    value: string | undefined
+  } | null>(null)
+  const lastEmitted = () => {
+    const state = externalState()
+    const emit = emission()
+    if (emit !== null && emit.epoch === state.epoch)
+      return emit.value
+    return state.value
+  }
+  const emit = (value: string | undefined) => {
+    const state = externalState()
+    emission.set({ external: state.value, epoch: state.epoch, value })
+  }
+  const seeded = (t: string | undefined) => {
+    const p = parseTime(t ?? '00:00') ?? { hour: 0, minute: 0 }
+    return {
+      hour: p.hour,
+      minute: p.minute,
+      period: (p.hour < 12
+        ? 'AM'
+        : 'PM') as AmPm,
+    }
+  }
+  const seedState = computed<{
+    revision: number
+    external: string | undefined
+    epoch: number
+    hour: number
+    minute: number
+    period: AmPm
+  }>((prev) => {
+    const state = externalState()
+    const external = state.value
+    if (prev === undefined) {
+      return {
+        revision: 0,
+        external,
+        epoch: state.epoch,
+        ...seeded(external),
+      }
+    }
+    if (external === prev.external)
+      return prev
+    const last = emission()
+    if (last !== null && last.epoch === prev.epoch && last.value === external)
+      return { ...prev, external, epoch: state.epoch }
+    return {
+      revision: prev.revision + 1,
+      external,
+      epoch: state.epoch,
+      ...seeded(external),
+    }
+  })
+  const seedRevision = computed(() => seedState().revision)
+  const hourValue = linkedSignal<number>(() => {
+    seedRevision()
+    return untracked(() => seedState().hour)
+  })
+  const minuteValue = linkedSignal<number>(() => {
+    seedRevision()
+    return untracked(() => seedState().minute)
+  })
+  const period = linkedSignal<AmPm>(() => {
+    seedRevision()
+    return untracked(() => seedState().period)
+  })
 
   const commit = (h: number, m: number) => {
     const next = formatTime(h, m)
-    if (next === lastEmitted)
+    if (next === lastEmitted())
       return
-    lastEmitted = next
+    emit(next)
     props.onChange?.(next)
   }
   const setHour = (h: number) => {

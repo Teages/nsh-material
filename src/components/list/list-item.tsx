@@ -15,7 +15,7 @@
 import type { ListTokenContract } from './tokens'
 import type { ListItemProps } from './types'
 
-import { cleanup, View } from 'nsh'
+import { cleanup, effect, untracked, View } from 'nsh'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { listFocusIndicator } from './colors'
@@ -45,10 +45,16 @@ export function ListItem(props: ListItemProps) {
   const inheritedPosition = listRowPositionContext()
   const rowScope = listRowScopeContext()
   const ownPosition = inheritedPosition === undefined && rowScope !== undefined
-    ? rowScope.register()
+    ? rowScope.register({ defer: true })
     : undefined
-  if (ownPosition !== undefined)
+  if (ownPosition !== undefined) {
+    // The registration itself is plain (tree order preserved); sync the scope's signals after
+    // the component bodies finish, outside the body and the effect's tracking scope.
+    effect(() => {
+      untracked(ownPosition.sync)
+    })
     cleanup(ownPosition.dispose)
+  }
   const position = inheritedPosition ?? ownPosition
   const m = createListItemModel(props, {
     tokens,
@@ -117,14 +123,14 @@ export function ListItem(props: ListItemProps) {
       onPressDown={m.keyRow() && !m.multiAction()
         ? (e) => {
             if (!m.props.disabled && !m.dragCancelled()) {
-              m.pressed.set(true)
+              m.setPressed(true)
               m.ripple.touchProps.onPressDown(e)
             }
           }
         : undefined}
       onPressUp={m.keyRow() && !m.multiAction()
         ? () => {
-            m.pressed.set(false)
+            m.setPressed(false)
             m.ripple.touchProps.onPressUp()
           }
         : undefined}

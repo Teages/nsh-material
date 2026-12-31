@@ -17,7 +17,7 @@ import type { FloatingToolbarItem } from '../toolbar/action-model'
 import type { ToolbarTokenContract } from './tokens'
 import type { FloatingToolbarProps, FloatingToolbarVariant } from './types'
 
-import { screenReaderEnabled, signal } from 'nsh'
+import { computed, screenReaderEnabled, signal } from 'nsh'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { floatingToolbarOverflowCapacity } from './geometry'
 import { CONTENT_PADDING, ITEM_CELL } from './layout'
@@ -49,14 +49,32 @@ export function createFloatingToolbarModel(
   const trailingMain = signal(0)
   const contentMain = signal(0)
   const fabMain = signal(0)
+  // The scroll behaviours' delta origin at mount.
+  const initialOffset = props.scrollOffset ?? 0
   /**
    * Exit-always visibility (guidelines §Behavior "animate offscreen"): a growing
    * offset hides the toolbar, a shrinking one re-enters. Suspended under a screen
    * reader — a disappearing control breaks touch exploration.
    */
-  const hidden = signal(false)
-  /** Collapse keeps only `collapseAction`; a missing or unmatched id leaves the toolbar fixed. */
-  const collapsed = signal(false)
+  const exitState = computed<{ offset: number, hidden: boolean }>((prev) => {
+    const behavior = props.scrollBehavior ?? 'fixed'
+    const offset = props.scrollOffset ?? 0
+    if (behavior !== 'exit-always')
+      return { offset, hidden: false }
+    if (screenReaderEnabled())
+      return { offset, hidden: false }
+    const previousOffset = prev?.offset ?? initialOffset
+    const previousHidden = prev?.hidden ?? false
+    const delta = offset - previousOffset
+    if (Math.abs(delta) < 0.5)
+      return { offset, hidden: previousHidden }
+    if (delta > 0 && offset > 0)
+      return { offset, hidden: true }
+    if (delta < 0)
+      return { offset, hidden: false }
+    return { offset, hidden: previousHidden }
+  })
+  const hidden = computed(() => exitState().hidden)
 
   const horiz = () => props.direction !== 'vertical'
   const mode = () => props.overflow ?? 'none'
@@ -107,6 +125,26 @@ export function createFloatingToolbarModel(
     props.collapseAction === undefined
       ? undefined
       : props.items.find(item => item.id === props.collapseAction)
+  /** Collapse keeps only `collapseAction`; a missing or unmatched id leaves the toolbar fixed. */
+  const collapseState = computed<{ offset: number, collapsed: boolean }>((prev) => {
+    const behavior = props.scrollBehavior ?? 'fixed'
+    const offset = props.scrollOffset ?? 0
+    if (behavior !== 'collapse')
+      return { offset, collapsed: false }
+    if (screenReaderEnabled() || collapseItem() === undefined)
+      return { offset, collapsed: false }
+    const previousOffset = prev?.offset ?? initialOffset
+    const previousCollapsed = prev?.collapsed ?? false
+    const delta = offset - previousOffset
+    if (Math.abs(delta) < 0.5)
+      return { offset, collapsed: previousCollapsed }
+    if (delta > 0 && offset > 0)
+      return { offset, collapsed: true }
+    if (delta < 0)
+      return { offset, collapsed: false }
+    return { offset, collapsed: previousCollapsed }
+  })
+  const collapsed = computed(() => collapseState().collapsed)
   const collapseActive = () => collapsed() && collapseItem() !== undefined
   /**
    * The pill's own measured main-axis frame, the overflow budget's input when the

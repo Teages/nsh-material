@@ -14,8 +14,8 @@
 import type { ExtendedFabTokenContract, FabSpecTokenContract } from './tokens-contracts'
 import type { FabProps } from './types'
 
-import { createMotion, effect, LayoutAnimation } from 'nsh'
-import { layoutAnimationAllowed, springPresetFrom, springTo } from '../../foundation/motion'
+import { createMotion, effect, LayoutAnimation, untracked } from 'nsh'
+import { createMountLatch, layoutAnimationAllowed, springPresetFrom, springTo } from '../../foundation/motion'
 import { createRipple } from '../../foundation/ripple'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -55,22 +55,37 @@ export function Fab(props: FabProps) {
       LayoutAnimation.configureNext(fabExpandLayoutSpring(md))
   })
 
-  let labelMounted = model.labeled()
+  // The label stays mounted through its fade-out. The latch derives the shown
+  // state without writing a signal in the effect; only the fade-out's promise
+  // continuation reports the exit.
+  const labelMount = createMountLatch(() => model.labeled())
+  const labelShown = Object.assign(
+    () => labelMount.mounted(),
+    {
+      set(value: boolean) {
+        if (!value)
+          labelMount.markExited()
+      },
+      update(fn: (value: boolean) => boolean) {
+        if (!fn(labelMount.mounted()))
+          labelMount.markExited()
+      },
+    },
+  )
+  model.labelShown = labelShown
+
   effect(() => {
     let alive = true
     const want = model.labeled()
     const fade = springPresetFrom(md, 'fastEffects')
     if (want) {
-      labelMounted = true
-      model.labelShown.set(true)
       void springTo(model.labelOpacity, 1, fade)
     }
-    else if (labelMounted) {
+    else if (untracked(() => labelMount.mounted())) {
       void springTo(model.labelOpacity, 0, fade).then(({ finished }) => {
         if (!alive || !finished || model.labeled())
           return
-        labelMounted = false
-        model.labelShown.set(false)
+        labelMount.markExited()
       })
     }
     return () => {

@@ -18,7 +18,7 @@ import type { DialogTokenContract } from '../dialog/tokens'
 import type { TimeInputTokenContract } from './tokens'
 import type { TimePickerDialogOverlayProps } from './types-dialog'
 
-import { effect, Keyboard, setAccessibilityFocus, signal, windowSize } from 'nsh'
+import { effect, Keyboard, setAccessibilityFocus, signal, untracked, windowSize } from 'nsh'
 import { format12h, normalizeTime } from '../../foundation/time'
 import { DIALOG_DIAL_MIN_LANDSCAPE, DIALOG_DIAL_MIN_PORTRAIT } from './constants'
 
@@ -70,8 +70,10 @@ export function createTimePickerDialogModel(
     if (!node)
       return
     focusedInitial = true
-    setAccessibilityFocus(node)
-    node.focus()
+    untracked(() => {
+      setAccessibilityFocus(node)
+      node.focus()
+    })
   })
 
   /** The dial's layout and whether its chrome fits that form's height; else the input picker. */

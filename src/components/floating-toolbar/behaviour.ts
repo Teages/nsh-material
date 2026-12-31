@@ -12,7 +12,7 @@
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { FloatingToolbarModel } from './model'
 
-import { effect, LayoutAnimation, screenReaderEnabled } from 'nsh'
+import { effect, LayoutAnimation } from 'nsh'
 import { layoutAnimationAllowed } from '../../foundation/motion'
 import { springLayout } from '../../foundation/style'
 import { springFrom } from '../../foundation/token/read'
@@ -71,60 +71,15 @@ export function bindFloatingToolbarBehaviour(model: FloatingToolbarModel, md: Ba
     props.onOverflowChange?.({ visible, hidden, overflow: model.mode() === 'menu' && hidden > 0 })
   })
 
-  let prevOffset = props.scrollOffset ?? 0
+  // The scroll behaviours derive their visibility/collapse state from the offset in the
+  // model; this effect only reports visibility flips to the caller.
+  let lastHidden = false
   effect(() => {
-    const behavior = props.scrollBehavior ?? 'fixed'
-    const screenReader = screenReaderEnabled()
-    const offset = props.scrollOffset ?? 0
-    if (behavior !== 'exit-always' || screenReader) {
-      prevOffset = offset
-      if (model.hidden()) {
-        model.hidden.set(false)
-        props.onVisibilityChange?.(true)
-      }
+    const next = model.hidden()
+    if (next === lastHidden)
       return
-    }
-    const delta = offset - prevOffset
-    prevOffset = offset
-    if (Math.abs(delta) < 0.5)
-      return
-    if (delta > 0 && offset > 0) {
-      if (!model.hidden()) {
-        model.hidden.set(true)
-        props.onVisibilityChange?.(false)
-      }
-    }
-    else if (delta < 0) {
-      if (model.hidden()) {
-        model.hidden.set(false)
-        props.onVisibilityChange?.(true)
-      }
-    }
-  })
-
-  let prevCollapseOffset = props.scrollOffset ?? 0
-  effect(() => {
-    const behavior = props.scrollBehavior ?? 'fixed'
-    const offset = props.scrollOffset ?? 0
-    const valid = model.collapseItem() !== undefined
-    if (behavior !== 'collapse' || screenReaderEnabled() || !valid) {
-      prevCollapseOffset = offset
-      if (model.collapsed())
-        model.collapsed.set(false)
-      return
-    }
-    const delta = offset - prevCollapseOffset
-    prevCollapseOffset = offset
-    if (Math.abs(delta) < 0.5)
-      return
-    if (delta > 0 && offset > 0) {
-      if (!model.collapsed())
-        model.collapsed.set(true)
-    }
-    else if (delta < 0) {
-      if (model.collapsed())
-        model.collapsed.set(false)
-    }
+    lastHidden = next
+    props.onVisibilityChange?.(!next)
   })
 
   let prevCollapsed = false

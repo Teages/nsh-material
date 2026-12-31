@@ -20,7 +20,7 @@ import type { ListContextValue, ListRowPosition, SwipePressContextValue } from '
 import type { ListTokenContract } from './tokens'
 import type { ListItemProps } from './types'
 
-import { computed, effect, signal } from 'nsh'
+import { computed, effect, linkedSignal, signal } from 'nsh'
 import { createRipple } from '../../foundation/ripple'
 import { listItemColors } from './colors'
 import { listItemLines } from './data'
@@ -42,6 +42,8 @@ export function createListItemModel(
   // the model takes them as arguments rather than looking anything up itself.
   const { tokens, md, list, swipePress, position } = deps
   const ripple = createRipple()
+  /** A horizontal swipe around the row has begun: the row's press and long press are cancelled. */
+  const dragCancelled = () => swipePress?.pressingCancelled() === true
   /** The selection model the container declares: rows become radios or checkboxes. */
   const selectionMode = () => list?.selectionMode()
   // The baseline visual set: square rows, corner.large only while selected.
@@ -52,7 +54,18 @@ export function createListItemModel(
   // the real Text/Icon consumers.
   const hovered = signal(false)
   const focused = signal(false)
-  const pressed = signal(false)
+  // A press that the swipe takes over ends its pressed state at once, not on release: the
+  // linked signal resets to false whenever the cancellation changes.
+  const pressed = linkedSignal<boolean>(() => {
+    dragCancelled()
+    return false
+  })
+  /** Whether a press is currently down (tracks the ripple cancellation without a signal read there). */
+  let pressing = false
+  const setPressed = (down: boolean) => {
+    pressing = down
+    pressed.set(down)
+  }
   // FIXME(nsh): interaction treats any focus as focused, swapping headline, supporting
   // text and Canvas/Image icon tokens on pointer focus too. Needs a JS focus-visible
   // flag/event from nsh (group-focus-visible/ cannot tint Canvas/Image icons or
@@ -68,13 +81,11 @@ export function createListItemModel(
             ? 'hover'
             : 'rest'
   const interactive = () => props.onPress != null && !props.disabled
-  /** A horizontal swipe around the row has begun: the row's press and long press are cancelled. */
-  const dragCancelled = () => swipePress?.pressingCancelled() === true
-  // A press that the swipe took over ends its ink and pressed state at once, not on release.
+  // A press that the swipe took over ends its ink at once, not on release.
   effect(() => {
-    if (!dragCancelled() || !pressed())
+    if (!dragCancelled() || !pressing)
       return
-    pressed.set(false)
+    pressing = false
     ripple.touchProps.onPressUp()
   })
   /** The row's press, once the swipe has not cancelled it. */
@@ -181,6 +192,7 @@ export function createListItemModel(
     hovered,
     focused,
     pressed,
+    setPressed,
     selectionMode,
     baseline,
     multiAction,

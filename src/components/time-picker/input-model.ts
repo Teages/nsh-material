@@ -16,7 +16,7 @@ import type { ComponentTokenTree } from '../../foundation/token/component-tokens
 import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
 import type { TimeInputProps, TimePickerVariant } from './types'
 
-import { effect, signal } from 'nsh'
+import { computed, effect, linkedSignal, signal, untracked } from 'nsh'
 import {
   clampStepMinutes,
   formatTime,
@@ -41,50 +41,145 @@ export function createTimeInputModel(
   const groupLabel = () => props.accessibilityLabel ?? props.label ?? 'Time'
 
   // Per-field text buffers (free while typing, normalized on blur) plus the 12h half-day.
-  // `lastEmitted` lets the seed effect tell "parent echoed our commit" from "external change".
-  const hhText = signal('')
-  const mmText = signal('')
-  const ampm = signal<AmPm>('AM')
+  // `emission` records the last value we reported so a parent echoing our own commit is
+  // recognized as an echo instead of an external seed change.
+  const externalState = computed<{
+    value: string | undefined
+    variant: TimePickerVariant | undefined
+    epoch: number
+  }>((prev) => {
+    const value = normalizeTime(props.value)
+    const variant = props.variant
+    if (prev !== undefined && prev.value === value && prev.variant === variant)
+      return prev
+    return {
+      value,
+      variant,
+      epoch: prev === undefined
+        ? 0
+        : prev.epoch + 1,
+    }
+  })
+  const emission = signal<{
+    external: string | undefined
+    variant: TimePickerVariant | undefined
+    epoch: number
+    value: string | undefined
+  } | null>(null)
+  /** The value currently committed/reported (our last emission until an external change). */
+  const lastEmitted = () => {
+    const state = externalState()
+    const emit = emission()
+    if (emit !== null && emit.epoch === state.epoch && emit.variant === state.variant)
+      return emit.value
+    return state.value
+  }
+  const emit = (value: string | undefined) => {
+    const state = externalState()
+    emission.set({
+      external: state.value,
+      variant: state.variant,
+      epoch: state.epoch,
+      value,
+    })
+  }
+
+  interface SeedFields {
+    hour: string
+    minute: string
+    period: AmPm
+  }
+  const seedValues = (
+    t: string | undefined,
+    variant: TimePickerVariant | undefined,
+    period: AmPm,
+  ): SeedFields => {
+    if (t === undefined)
+      return { hour: '', minute: '', period }
+    const p = parseTime(t)
+    if (p === null)
+      return { hour: '', minute: '', period } // unreachable: t is normalized
+    if ((variant ?? 24) === 12) {
+      const v = to12h(p.hour)
+      return {
+        hour: String(v.hour12).padStart(2, '0'),
+        minute: String(p.minute).padStart(2, '0'),
+        period: v.ampm,
+      }
+    }
+    return {
+      hour: String(p.hour).padStart(2, '0'),
+      minute: String(p.minute).padStart(2, '0'),
+      period,
+    }
+  }
+  const seedState = computed<{
+    revision: number
+    external: string | undefined
+    variant: TimePickerVariant | undefined
+    epoch: number
+    hour: string
+    minute: string
+    period: AmPm
+  }>((prev) => {
+    const state = externalState()
+    const external = state.value
+    const variant = state.variant
+    if (prev === undefined) {
+      return {
+        revision: 0,
+        external,
+        variant,
+        epoch: state.epoch,
+        ...seedValues(external, variant, 'AM'),
+      }
+    }
+    if (external === prev.external && variant === prev.variant)
+      return prev
+    // A parent echoing our own commit back leaves the buffers alone mid-typing.
+    if (variant === prev.variant) {
+      const last = emission()
+      if (
+        last !== null
+        && last.epoch === prev.epoch
+        && last.variant === variant
+        && last.value === external
+      ) {
+        return { ...prev, external, epoch: state.epoch }
+      }
+    }
+    return {
+      revision: prev.revision + 1,
+      external,
+      variant,
+      epoch: state.epoch,
+      ...seedValues(external, variant, prev.period),
+    }
+  })
+  const seedRevision = computed(() => seedState().revision)
+  const hhText = linkedSignal<string>(() => {
+    seedRevision()
+    return untracked(() => seedState().hour)
+  })
+  const mmText = linkedSignal<string>(() => {
+    seedRevision()
+    return untracked(() => seedState().minute)
+  })
+  const ampm = linkedSignal<AmPm>(() => {
+    seedRevision()
+    return untracked(() => seedState().period)
+  })
   const hourFocused = signal(false)
   const mmFocused = signal(false)
-  let lastEmitted: string | undefined = normalizeTime(props.value)
-  let lastVariant: TimePickerVariant | undefined = props.variant
   let mmNode: InputRef | null = null // return-key focus chain: hh → mm
 
   /** Fill the buffers from a normalized (or `undefined`) value, converting the hour to the current clock face. */
   const seedFrom = (t: string | undefined) => {
-    if (t === undefined) {
-      hhText.set('')
-      mmText.set('')
-      return
-    }
-    const p = parseTime(t)
-    if (p === null)
-      return // unreachable: t is normalized
-    if (is12()) {
-      const v = to12h(p.hour)
-      // Same two-digit hour the dial display prints ("09", not "9").
-      hhText.set(String(v.hour12).padStart(2, '0'))
-      ampm.set(v.ampm)
-    }
-    else {
-      hhText.set(String(p.hour).padStart(2, '0'))
-    }
-    mmText.set(String(p.minute).padStart(2, '0'))
+    const fields = seedValues(t, props.variant, ampm())
+    hhText.set(fields.hour)
+    mmText.set(fields.minute)
+    ampm.set(fields.period)
   }
-
-  // Seed at setup and re-seed on external changes: a parent echoing our own commit leaves
-  // the buffers alone mid-typing; an outside `value` change or a 24↔12 flip re-seeds them.
-  effect(() => {
-    const norm = normalizeTime(props.value)
-    const variant = props.variant
-    if (norm === lastEmitted && variant === lastVariant)
-      return
-    lastVariant = variant
-    lastEmitted = norm
-    seedFrom(norm)
-  })
-  seedFrom(lastEmitted)
 
   // Field parsers: digits-only buffers → the field's clock number, or null when out of range.
   const hourField = (text: string): number | null => {
@@ -122,7 +217,8 @@ export function createTimeInputModel(
     const valid = buffersValid()
     if (valid !== lastValidity) {
       lastValidity = valid
-      props.onValidityChange?.(valid)
+      // Caller state is outside the effect's tracked write context.
+      untracked(() => props.onValidityChange?.(valid))
     }
   })
 
@@ -137,8 +233,8 @@ export function createTimeInputModel(
     const h = hourField(hhText())
     const m = minuteField(mmText())
     if (h === null || m === null) {
-      if ((hhText() === '' || mmText() === '') && lastEmitted !== undefined) {
-        lastEmitted = undefined
+      if ((hhText() === '' || mmText() === '') && lastEmitted() !== undefined) {
+        emit(undefined)
         props.onChange?.(undefined)
       }
       return
@@ -149,9 +245,9 @@ export function createTimeInputModel(
     if (h24 === null)
       return // unreachable: h is 1..12 on the 12h face
     const next = formatTime(h24, m)
-    if (next === lastEmitted)
+    if (next === lastEmitted())
       return
-    lastEmitted = next
+    emit(next)
     props.onChange?.(next)
   }
 
@@ -188,10 +284,10 @@ export function createTimeInputModel(
 
   /** +/- one step, wrapping across midnight; seeds from midnight when the field has no value yet. */
   const stepBy = (deltaSteps: number) => {
-    const next = stepTime(lastEmitted ?? '00:00', deltaSteps * step())
+    const next = stepTime(lastEmitted() ?? '00:00', deltaSteps * step())
     if (next === undefined)
       return // unreachable: base is normalized
-    lastEmitted = next
+    emit(next)
     seedFrom(next)
     props.onChange?.(next)
   }

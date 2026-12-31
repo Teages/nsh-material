@@ -10,7 +10,7 @@
  * - .agents/skills/material-design/references/components/scroll-fields/guidelines.md (§Sizing)
  */
 
-import type { InputRef, ViewRef } from 'nsh'
+import type { InputRef, Signal, ViewRef } from 'nsh'
 import type { SpringPreset } from '../../foundation/motion'
 import type { RippleApi } from '../../foundation/ripple'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
@@ -22,7 +22,7 @@ import type { ScrollFieldMode, ScrollFieldProps } from './types'
 import { computed, createAnimatedValue, signal } from 'nsh'
 import { cornerRadiusFrom, springConfigOf } from '../../foundation/token/read'
 import { scrollFieldColors } from './data'
-import { scrollFieldFieldWidth, scrollFieldIndexOf, scrollFieldMinWidth } from './geometry'
+import { scrollFieldFieldWidth, scrollFieldIndexOf, scrollFieldMinWidth, scrollFieldNearestStop } from './geometry'
 
 /** The size class a field takes unasked: two digits, the small size. */
 const DEFAULT_DIGITS = 2
@@ -90,11 +90,87 @@ export function createScrollFieldModel(
   const hovered = signal(false)
   /** Whether the paired text entry currently owns the keyboard focus. */
   const inputFocused = signal(false)
+  /**
+   * The external view state: the committed option and looping mode, with a monotonically increasing
+   * epoch so a local override (drag position, animation target, animation flag) is dropped whenever
+   * either changes. The reactive summary replaces the old sync effects with derived signals.
+   */
+  const viewState = computed<{ epoch: number, index: number, looping: boolean }>((prev) => {
+    const current = index()
+    const loop = looping()
+    if (prev !== undefined && prev.index === current && prev.looping === loop)
+      return prev
+    const reset = prev === undefined || prev.index !== current || (!loop && prev.looping)
+    return {
+      epoch: reset
+        ? (prev === undefined
+            ? 0
+            : prev.epoch + 1)
+        : prev.epoch,
+      index: current,
+      looping: loop,
+    }
+  })
   /** The wheel's displayed position in rows (fractional while it travels). */
-  const displayIndex = signal(index())
+  const displayPick = signal<{ epoch: number, value: number } | null>(null)
+  const displayValue = computed<number>((prev) => {
+    const view = viewState()
+    const pick = displayPick()
+    if (pick !== null && pick.epoch === view.epoch)
+      return pick.value
+    const base = prev ?? view.index
+    return scrollFieldNearestStop(view.index, base, count(), view.looping)
+  })
+  const displayIndex: Signal<number> = Object.assign(
+    () => displayValue(),
+    {
+      set: (value: number) => {
+        displayPick.set({ epoch: viewState().epoch, value })
+      },
+      update: (fn: (value: number) => number) => {
+        displayIndex.set(fn(displayValue()))
+      },
+    },
+  )
   /** The option index the wheel is moving toward. */
-  const targetOption = signal(index())
-  const animating = signal(false)
+  const targetPick = signal<{ epoch: number, value: number } | null>(null)
+  const targetValue = computed(() => {
+    const view = viewState()
+    const pick = targetPick()
+    return pick !== null && pick.epoch === view.epoch
+      ? pick.value
+      : view.index
+  })
+  const targetOption: Signal<number> = Object.assign(
+    () => targetValue(),
+    {
+      set: (value: number) => {
+        targetPick.set({ epoch: viewState().epoch, value })
+      },
+      update: (fn: (value: number) => number) => {
+        targetOption.set(fn(targetValue()))
+      },
+    },
+  )
+  const animatingPick = signal<{ epoch: number, value: boolean } | null>(null)
+  const animatingValue = computed(() => {
+    const view = viewState()
+    const pick = animatingPick()
+    return pick !== null && pick.epoch === view.epoch
+      ? pick.value
+      : false
+  })
+  const animating: Signal<boolean> = Object.assign(
+    () => animatingValue(),
+    {
+      set: (value: boolean) => {
+        animatingPick.set({ epoch: viewState().epoch, value })
+      },
+      update: (fn: (value: boolean) => boolean) => {
+        animating.set(fn(animatingValue()))
+      },
+    },
+  )
   /** The spring the sampled displayed position comes from. */
   const position = createAnimatedValue(index())
   /**

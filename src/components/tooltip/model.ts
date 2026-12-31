@@ -17,8 +17,9 @@ import type { TooltipDescription } from './description'
 import type { TooltipPageFrame } from './layout'
 import type { TooltipProps } from './types'
 
-import { cleanup, effect, keymap, signal, windowSize } from 'nsh'
+import { cleanup, effect, keymap, linkedSignal, signal, untracked, windowSize } from 'nsh'
 import { modalDismissScope } from '../../foundation/modal-surface'
+import { createMountLatch } from '../../foundation/motion'
 import { tooltipAddsDescription } from './description'
 import { holdTooltip, isTooltipWarm } from './open-tooltips'
 
@@ -52,14 +53,11 @@ export function createTooltipModel(props: TooltipProps) {
   // androidx `isPersistent`: shown by any channel, the pill stays until something dismisses it.
   const persistent = () => props.persistent === true
   // Escape suppresses a caller-driven reveal without mutating the caller's state.
-  const revealDismissed = signal(false)
-  effect(() => {
-    if (props.reveal !== true && revealDismissed())
-      revealDismissed.set(false)
-  })
+  // The linked source is the caller's reveal edge: any change re-enables it.
+  const callerReveal = linkedSignal(() => props.reveal === true)
   const shown = () => (props.trigger === 'controlled'
     ? props.open === true
-    : visible() || (props.reveal === true && !revealDismissed()))
+    : visible() || callerReveal())
   /**
    * Every hide but the pointer's own: no focus reveal is left in flight (the blur that follows is
    * inert), and a caller's `reveal` is suppressed until it flips again.
@@ -68,13 +66,18 @@ export function createTooltipModel(props: TooltipProps) {
     visible.set(false)
     focusRevealed.set(false)
     if (props.reveal === true)
-      revealDismissed.set(true)
+      callerReveal.set(false)
   }
-  const mounted = signal(false)
-  effect(() => {
-    if (shown())
-      mounted.set(true)
-  })
+  const mountLatch = createMountLatch(() => shown())
+  const mounted = Object.assign(
+    () => mountLatch.mounted(),
+    {
+      set(value: boolean) {
+        if (!value)
+          mountLatch.markExited()
+      },
+    },
+  )
   /** The anchor's view, written by its ref: the caret-less pill's Overlay places against it. */
   const anchorRef = signal<ViewRef | undefined>(undefined)
   /**
@@ -137,12 +140,12 @@ export function createTooltipModel(props: TooltipProps) {
   effect(() => {
     const isShown = shown()
     if (isShown && releaseSlot === undefined) {
-      releaseSlot = holdTooltip(() => {
+      releaseSlot = untracked(() => holdTooltip(() => {
         if (props.trigger === 'controlled')
           props.onDismiss?.()
         else
           dismissShown()
-      })
+      }))
     }
     else if (!isShown && releaseSlot !== undefined) {
       releaseSlot()

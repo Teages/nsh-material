@@ -12,8 +12,23 @@
 
 import type { DepartingEntry, SnackbarEntry, SnackbarHostProps } from './types'
 
-import { effect, signal, untracked } from 'nsh'
+import { computed, signal } from 'nsh'
 import { snackbarFillsLane } from '../snackbar/placement'
+
+interface HostExitAction {
+  kind: 'depart' | 'drop'
+  id: string
+  snapshot?: DepartingEntry
+}
+
+interface HostExitState {
+  /** Last live-row snapshots: the mirror that turns a parent-driven removal into an exit. */
+  rendered: Map<string, DepartingEntry>
+  /** Departed rows currently playing their exit. */
+  exiting: Map<string, DepartingEntry>
+  /** How many explicit actions have been folded in. */
+  applied: number
+}
 
 export function createSnackbarHostModel(props: SnackbarHostProps) {
   const max = () => Math.max(1, Math.floor(props.maxVisible ?? 1))
@@ -21,47 +36,63 @@ export function createSnackbarHostModel(props: SnackbarHostProps) {
   const laneWidth = signal(0)
   const fill = () => snackbarFillsLane(laneWidth())
 
-  // The EXITING OVERLAY: id → snapshot of departed rows playing their exit.
-  const exiting = signal(new Map<string, DepartingEntry>())
-  // The last rendered ids with their departing mark — the safety net's mirror,
-  // so a swiped row cannot come back flag-less and replay a visible exit.
-  const prevRendered = new Map<string, DepartingEntry>()
+  // Explicit report-time departures and exit completions, folded into the exit
+  // snapshot below. Keeping the fold pure avoids writing state from an effect.
+  const actions = signal<HostExitAction[]>([])
+  const emitAction = (action: HostExitAction) => {
+    actions.update(list => [...list, action])
+  }
 
-  // Snapshot parent-driven departures and cancel ids that returned; `exiting` is
-  // read untracked because this effect writes it. Runs after render, as the net.
-  effect(() => {
+  // The EXITING OVERLAY: id → snapshot of departed rows playing their exit.
+  const state = computed<HostExitState>((prev) => {
+    const rendered = new Map(prev?.rendered ?? [])
+    const exiting = new Map(prev?.exiting ?? [])
     const vis = visible()
     const ids = new Set(vis.map(e => e.id))
-    const current = untracked(() => exiting())
-    for (const [id, rendered] of prevRendered) {
-      if (!ids.has(id) && !current.has(id)) {
-        exiting.update((m) => {
-          const next = new Map(m)
-          next.set(id, rendered)
-          return next
-        })
+    const list = actions()
+    let applied = prev?.applied ?? 0
+    for (; applied < list.length; applied++) {
+      const action = list[applied]
+      if (action.kind === 'drop') {
+        exiting.delete(action.id)
+        continue
       }
+      if (action.snapshot === undefined)
+        continue
+      rendered.set(action.id, action.snapshot)
+      // A swiped row is already off-screen: nothing to animate, and it must
+      // not replay a visible exit if it later leaves the live slice.
+      if (action.snapshot.swiped)
+        exiting.delete(action.id)
+      else
+        exiting.set(action.id, action.snapshot)
     }
-    let changed = false
-    const next = new Map(current)
-    for (const id of ids) {
-      if (next.delete(id))
-        changed = true
+    // Snapshot parent-driven departures; a row that returned cancels its exit.
+    for (const [id, snapshot] of rendered) {
+      if (!ids.has(id) && !snapshot.swiped && !exiting.has(id))
+        exiting.set(id, snapshot)
     }
-    if (changed)
-      exiting.set(next)
-    prevRendered.clear()
-    for (const e of vis) prevRendered.set(e.id, { entry: e })
+    for (const id of ids)
+      exiting.delete(id)
+    // Move the mirror to the current live slice (preserving a swiped mark).
+    for (const id of rendered.keys()) {
+      if (!ids.has(id))
+        rendered.delete(id)
+    }
+    for (const entry of vis) {
+      const prior = rendered.get(entry.id)
+      rendered.set(
+        entry.id,
+        prior?.swiped === true
+          ? { entry, swiped: true }
+          : { entry },
+      )
+    }
+    return { rendered, exiting, applied }
   })
 
   const dropExited = (id: string) => {
-    exiting.update((m) => {
-      if (!m.has(id))
-        return m
-      const next = new Map(m)
-      next.delete(id)
-      return next
-    })
+    emitAction({ kind: 'drop', id })
   }
 
   /**
@@ -69,20 +100,18 @@ export function createSnackbarHostModel(props: SnackbarHostProps) {
    * and the mirror, so a safety-net re-add can never replay a visible exit.
    */
   const depart = (entry: SnackbarEntry, swiped?: boolean) => {
-    exiting.update((m) => {
-      const next = new Map(m)
-      next.set(entry.id, { entry, swiped })
-      return next
+    emitAction({
+      kind: 'depart',
+      id: entry.id,
+      snapshot: { entry, swiped },
     })
-    prevRendered.set(entry.id, { entry, swiped })
   }
 
   const live = () => visible()
   const exitingRows = () => {
     const ids = new Set(visible().map(e => e.id))
-    return [
-      ...exiting().values(),
-    ].filter(de => !ids.has(de.entry.id))
+    return Array.from(state().exiting.values())
+      .filter(de => !ids.has(de.entry.id))
   }
 
   return {

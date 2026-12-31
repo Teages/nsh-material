@@ -14,7 +14,7 @@ import type { ViewRef } from 'nsh'
 import type { ListContextValue } from './context'
 import type { ListItemProps } from './types'
 
-import { cleanup, effect, signal } from 'nsh'
+import { cleanup, effect, signal, untracked } from 'nsh'
 
 export function createListItemRoving(
   props: ListItemProps,
@@ -34,34 +34,45 @@ export function createListItemRoving(
   effect(() => {
     if (list === undefined)
       return
-    if (!multiAction()) {
-      // A single-action row is only an element when it takes presses.
-      if (!interactive())
-        return
-      const index = list.register(() => props.disabled === true)
-      rowIndex.set(index)
-      if (rowNode !== undefined) {
-        list.remember(index, rowNode)
-        list.roving.itemProps(index).ref(rowNode)
+    // Read the membership inputs first so the effect still tracks them.
+    const multi = multiAction()
+    const interactiveNow = interactive()
+    const disabled = props.disabled === true
+    const onPress = props.onPress
+    const actions = props.actions
+    // Registration mutates the parent list's registry and this row's indices; those writes
+    // are imperative bookkeeping, so keep them outside the effect's tracking scope.
+    const unregisterEffect = untracked(() => {
+      if (!multi) {
+        // A single-action row is only an element when it takes presses.
+        if (!interactiveNow)
+          return undefined
+        const index = list.register(() => props.disabled === true)
+        rowIndex.set(index)
+        if (rowNode !== undefined) {
+          list.remember(index, rowNode)
+          list.roving.itemProps(index).ref(rowNode)
+        }
+        return () => list.unregister(index)
       }
-      cleanup(() => list.unregister(index))
-      return
-    }
-    // A multi-action row's ELEMENTS are its actions: an actions-only row still joins the flat
-    // run; a disabled row registers nothing.
-    if (props.disabled === true)
-      return
-    const indices: number[] = []
-    if (props.onPress !== undefined)
-      indices.push(list.register(() => props.disabled === true))
-    for (const action of props.actions ?? [])
-      indices.push(list.register(() => props.disabled === true || action.disabled === true))
-    multiIndices.set(indices)
-    cleanup(() => {
-      for (const index of indices)
-        list.unregister(index)
-      multiIndices.set([])
+      // A multi-action row's ELEMENTS are its actions: an actions-only row still joins the flat
+      // run; a disabled row registers nothing.
+      if (disabled)
+        return undefined
+      const indices: number[] = []
+      if (onPress !== undefined)
+        indices.push(list.register(() => props.disabled === true))
+      for (const action of actions ?? [])
+        indices.push(list.register(() => props.disabled === true || action.disabled === true))
+      multiIndices.set(indices)
+      return () => {
+        for (const index of indices)
+          list.unregister(index)
+        multiIndices.set([])
+      }
     })
+    if (unregisterEffect !== undefined)
+      cleanup(unregisterEffect)
   })
   const rovingItem = () => (list !== undefined && rowIndex() >= 0
     ? list.roving.itemProps(rowIndex())

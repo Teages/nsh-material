@@ -10,7 +10,7 @@
 
 import type { DatePickerDialogProps } from './types'
 
-import { effect, signal } from 'nsh'
+import { computed, linkedSignal, untracked } from 'nsh'
 import { normalizeISO } from '../../foundation/calendar'
 import { CalendarSurface } from './calendar-surface'
 import { createDialogPresence } from './dialog-model'
@@ -22,19 +22,19 @@ import { createDialogPresence } from './dialog-model'
  * draft against the current constraints (`undefined` stays committable).
  */
 export function DatePickerDialog(props: DatePickerDialogProps) {
-  const draft = signal<string | undefined>(normalizeISO(props.value))
-
-  // Re-seed the draft from the committed value every time the dialog opens.
-  effect(() => {
-    if (props.open)
-      draft.set(normalizeISO(props.value))
+  // Re-seed the draft from the committed value every time the dialog opens (and while open when
+  // the committed value changes); local draft edits hold until the next seed.
+  const draftSeed = computed(() => `${props.open}:${props.value ?? ''}`)
+  const draft = linkedSignal<string | undefined>(() => {
+    draftSeed()
+    return untracked(() => normalizeISO(props.value))
   })
 
-  const { mounted } = createDialogPresence(props)
+  const { mounted, markExited } = createDialogPresence(props)
 
   return (
     <If when={mounted()}>
-      <CalendarSurface {...props} draft={draft} onExited={() => mounted.set(false)} />
+      <CalendarSurface {...props} draft={draft} onExited={markExited} />
     </If>
   )
 }

@@ -232,24 +232,22 @@ export function rovingFocus(options: RovingFocusOptions): RovingFocus {
       ? positions().get(key) ?? -1
       : Number(key.slice(1))
   }
-  /** The identity of the group's Tab stop — the one item state this module owns. */
-  const activeKey = signal(keyAt(initial()))
+  const focused = signal(false)
+  /** The identity the user's focus/arrows last chose while focus is inside the group. */
+  const focusedKey = signal<string | undefined>(undefined)
+  /**
+   * The identity of the group's Tab stop — while focus is OUTSIDE the group it follows the group's
+   * own choice (`initial()`); inside, the user's focus/arrows own it.
+   */
+  const activeKey = computed(() =>
+    focused()
+      ? (focusedKey() ?? keyAt(initial()))
+      : keyAt(initial()),
+  )
   /** The active item's CURRENT index (a keyed group follows its item when the list re-orders). */
   const active = () => indexOfKey(activeKey())
-  const focused = signal(false)
   /** The item nodes, by identity (the arrows move the keyboard focus through them). */
   const nodes = new Map<string, ViewRef>()
-
-  // While the focus is OUTSIDE the group, the Tab stop follows the group's own
-  // choice (a value change from the caller moves it); inside, the user's
-  // arrows own it.
-  effect(() => {
-    if (focused())
-      return
-    const next = keyAt(initial())
-    if (next !== activeKey())
-      activeKey.set(next)
-  })
 
   const focusAt = (index: number) => {
     if (index < 0 || !(index < count()) || disabledAt(index))
@@ -259,7 +257,7 @@ export function rovingFocus(options: RovingFocusOptions): RovingFocus {
       nodes.get(key)?.focus()
       return
     }
-    activeKey.set(key)
+    focusedKey.set(key)
     nodes.get(key)?.focus()
     options.onActivate?.(index)
   }
@@ -306,10 +304,11 @@ export function rovingFocus(options: RovingFocusOptions): RovingFocus {
         },
         onFocus: () => {
           focused.set(true)
-          activeKey.set(key)
+          focusedKey.set(key)
         },
         onBlur: () => {
           focused.set(false)
+          focusedKey.set(undefined)
         },
       }
     },

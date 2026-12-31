@@ -22,7 +22,6 @@
 
 import type { BottomSheetProps } from './types'
 
-import { effect, untracked } from 'nsh'
 import { ModalSurface } from '../../foundation/modal-surface'
 import { bindBottomSheetEscape } from './keys'
 import { createBottomSheetModel } from './model'
@@ -45,16 +44,6 @@ export function BottomSheet(props: BottomSheetProps) {
 
   // The sheet enters from below on a FRESH open: parked off-screen, then sprung up once the
   // card has measured itself. A re-open DURING the exit reverses from where the slide sits.
-  effect(() => {
-    if (!model.modal() || !props.open)
-      return
-    if (!untracked(() => model.mounted())) {
-      model.anchor.set(model.initialAnchor())
-      model.naturalHeight.set(0)
-      model.mounted.set(true)
-    }
-  })
-
   return (
     <>
       <If when={!model.modal()}>
@@ -74,7 +63,7 @@ export function BottomSheet(props: BottomSheetProps) {
               anchor={model.anchor}
               naturalHeight={model.naturalHeight}
               onRequestDismiss={model.requestDismiss}
-              onExited={() => model.mounted.set(false)}
+              onExited={model.markExited}
             />
           </ModalSurface>
         </If>
