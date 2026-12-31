@@ -36,10 +36,10 @@
  * (nsh does this itself), so overlay panels built on it need no guard.
  */
 
-import type { AnimatedNode, AnimatedValue } from 'nsh'
+import type { Accessor, AnimatedNode, AnimatedValue } from 'nsh'
 import type { BaseTheme } from './token/material-theme'
 
-import { Animated, createAnimatedValue, createMotion, reduceMotion } from 'nsh'
+import { Animated, computed, createAnimatedValue, createMotion, reduceMotion, signal, untracked } from 'nsh'
 import { springConfig } from './theme/static'
 import { durationFrom, easingFrom, springConfigFrom } from './token/read'
 
@@ -166,6 +166,39 @@ export function layoutAnimationAllowed(
   reduced: boolean = reduceMotion(),
 ): boolean {
   return !reduced
+}
+
+export interface MountLatch {
+  /** Whether the overlay should stay mounted (`true` while open and during exit). */
+  readonly mounted: Accessor<boolean>
+  /** Reports that the exit finished while closed, unmounting the overlay. */
+  readonly markExited: () => void
+}
+
+/**
+ * Exit-retention mount latch for overlays: turns `true` synchronously when `open()` becomes
+ * truthy, stays `true` after `open()` turns false so exit animations can finish, and returns to
+ * `false` once `markExited()` is called while closed.
+ */
+export function createMountLatch(open: () => boolean): MountLatch {
+  const exitEpoch = signal(0)
+  const state = computed<{ mounted: boolean, epoch: number }>((prev) => {
+    const isOpen = Boolean(open())
+    const epoch = exitEpoch()
+    if (isOpen)
+      return { mounted: true, epoch }
+    if (prev !== undefined && prev.mounted && epoch === prev.epoch)
+      return { mounted: true, epoch }
+    return { mounted: false, epoch }
+  })
+  const mounted = computed(() => state().mounted)
+  return {
+    mounted,
+    markExited: () => {
+      if (!untracked(open))
+        exitEpoch.update(n => n + 1)
+    },
+  }
 }
 
 /**

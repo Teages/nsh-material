@@ -13,6 +13,7 @@
  * plays; pixel-level motion is left to a platform screenshot probe.
  */
 
+import { signal } from 'nsh'
 import { describe, expect, open, test } from 'nsh/test'
 import {
   checkboxMotion,
@@ -42,6 +43,7 @@ import {
   withDirection,
 } from '../../src'
 import {
+  createMountLatch,
   createOverlayTimeline,
   layoutAnimationAllowed,
   noTransitionWhenReduced,
@@ -411,6 +413,55 @@ describe('overlay timeline (createOverlayTimeline)', () => {
     expect(h.calls).toEqual(['show', 'hide', 'hide'])
     await h.settle(true)
     expect(h.calls).toEqual(['show', 'hide', 'hide', 'exited'])
+  })
+})
+
+describe('mount latch (createMountLatch)', () => {
+  test('starts mounted only when open is initially true', () => {
+    const isOpen = signal(false)
+    const closed = createMountLatch(() => isOpen())
+    expect(closed.mounted()).toBe(false)
+    const initiallyOpen = createMountLatch(() => true)
+    expect(initiallyOpen.mounted()).toBe(true)
+  })
+
+  test('open mounts synchronously; close stays mounted until markExited', () => {
+    const isOpen = signal(false)
+    const latch = createMountLatch(() => isOpen())
+    expect(latch.mounted()).toBe(false)
+    isOpen.set(true)
+    expect(latch.mounted()).toBe(true)
+    isOpen.set(false)
+    expect(latch.mounted()).toBe(true)
+    latch.markExited()
+    expect(latch.mounted()).toBe(false)
+  })
+
+  test('markExited while reopened is stale and ignored', () => {
+    const isOpen = signal(false)
+    const latch = createMountLatch(() => isOpen())
+    isOpen.set(true)
+    expect(latch.mounted()).toBe(true)
+    // A stale exit report while open must not unmount or consume the epoch.
+    latch.markExited()
+    expect(latch.mounted()).toBe(true)
+    isOpen.set(false)
+    expect(latch.mounted()).toBe(true)
+    latch.markExited()
+    expect(latch.mounted()).toBe(false)
+  })
+
+  test('repeated open/close cycles retract the overlay after each exit', () => {
+    const isOpen = signal(false)
+    const latch = createMountLatch(() => isOpen())
+    for (let cycle = 0; cycle < 3; cycle++) {
+      isOpen.set(true)
+      expect(latch.mounted()).toBe(true)
+      isOpen.set(false)
+      expect(latch.mounted()).toBe(true)
+      latch.markExited()
+      expect(latch.mounted()).toBe(false)
+    }
   })
 })
 
