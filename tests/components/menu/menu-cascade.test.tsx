@@ -116,8 +116,18 @@ test('cascading: desktop hover opens the submenu and focus follows the next row'
   await app.waitFor('id:mx-cascade')
   await app.hover('id:mx-cascade-spacing')
   await app.waitFor('id:mx-cascade-sub')
-  // Moving onto a plain row closes the chain (hub guidelines Focus: "focus
-  // follows the current hovered or focused submenu").
+  // Moving into a leaf row INSIDE the open submenu must keep the submenu open.
+  await app.hover('id:mx-cascade-10')
+  expect(app.shows('id:mx-cascade-sub')).toBe(true)
+  // Opening a second-level submenu and then hovering a sibling leaf in the
+  // first-level submenu closes only the deeper panel while keeping the first open.
+  await app.hover('id:mx-cascade-custom')
+  await app.waitFor('id:mx-cascade-sub2')
+  await app.hover('id:mx-cascade-12')
+  await app.waitUntil(() => !app.shows('id:mx-cascade-sub2'))
+  expect(app.shows('id:mx-cascade-sub')).toBe(true)
+  // Moving onto a plain row in the root menu closes the whole chain (hub
+  // guidelines Focus: "focus follows the current hovered or focused submenu").
   await app.hover('id:mx-cascade-copy')
   await app.waitUntil(() => !app.shows('id:mx-cascade-sub'))
   expect(app.shows('id:mx-cascade-sub')).toBe(false)

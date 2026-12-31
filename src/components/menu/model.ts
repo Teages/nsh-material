@@ -168,6 +168,16 @@ export function createMenuModel(
         : [token])
     },
     closeAll: () => submenuPath.set([]),
+    closeChildrenOf: (parent) => {
+      if (parent == null) {
+        submenuPath.set([])
+        return
+      }
+      const current = submenuPath()
+      const at = current.indexOf(parent)
+      if (at >= 0 && at + 1 < current.length)
+        submenuPath.set(current.slice(0, at + 1))
+    },
     closeFrom: (token) => {
       const current = submenuPath()
       const at = current.indexOf(token)

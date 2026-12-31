@@ -42,6 +42,8 @@ export interface MenuContextValue {
   openAt: (token: unknown, parent: unknown | null) => void
   /** Closes every submenu ([]). */
   closeAll: () => void
+  /** Closes every submenu opened below `parent` (`null` = closes every submenu). */
+  closeChildrenOf: (parent: unknown | null) => void
   /** Closes the panel `token` and every panel below it. */
   closeFrom: (token: unknown) => void
   /** Registers one row in body (= tree) order; returns the row's unregister. */
@@ -111,6 +113,7 @@ export const MenuContext = context<MenuContextValue>({
   focusPanel: () => {},
   openAt: () => {},
   closeAll: () => {},
+  closeChildrenOf: () => {},
   closeFrom: () => {},
   registerRow: () => () => {},
   groupCount: () => 0,

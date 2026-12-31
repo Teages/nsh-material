@@ -206,13 +206,13 @@ export function createMenuItemModel(
     props.badgeLabel,
   ].filter(Boolean).join(', ')
 
-  /** Hover moves the chain's focus: a submenu row opens its panel, every other row closes it. */
+  /** Hover moves the chain's focus: a submenu row opens its panel, a plain row closes deeper child submenus while keeping its own panel open. */
   const hoverRow = () => {
     if (props.disabled)
       return
     if (hasSubmenu)
       menuCtx.openAt(token, parentToken)
-    else menuCtx.closeAll()
+    else menuCtx.closeChildrenOf(parentToken)
   }
 
   return {
