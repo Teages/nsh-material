@@ -20,11 +20,11 @@ import { InputSurface } from './input-surface'
  * the ISO, empty → a clear), and only Enter/blur writes the canonical display.
  */
 export function DatePickerInputDialog(props: DatePickerInputDialogProps) {
-  const { mounted } = createDialogPresence(props)
+  const { mounted, markExited } = createDialogPresence(props)
 
   return (
     <If when={mounted()}>
-      <InputSurface {...props} onExited={() => mounted.set(false)} />
+      <InputSurface {...props} onExited={markExited} />
     </If>
   )
 }

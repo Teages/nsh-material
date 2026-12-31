@@ -92,7 +92,7 @@ export function DatePicker(props: DatePickerProps) {
   const container = tokens.docked.container
   const md = useMaterialTheme()
   // The opt-in docked field (accessibility.md §Use cases: a docked picker's text field can take input).
-  const fieldInput = createDateInputState(normalizeISO(props.value), props)
+  const fieldInput = createDateInputState(normalizeISO(props.value), props, () => props.value)
   const fieldFocused = signal(false)
   const currentValue = () => normalizeISO(props.value)
   const commitField = () => {
@@ -106,10 +106,6 @@ export function DatePicker(props: DatePickerProps) {
       return
     props.onChange?.(iso)
   }
-  // The calendar is the other live entry: an external `value` change re-seeds the field.
-  effect(() => {
-    fieldInput.resetFrom(normalizeISO(props.value))
-  })
   // Enter commits the field without waiting for blur (the focused-field gate scopes the app-wide keymap).
   effect(() => {
     if (!fieldFocused())

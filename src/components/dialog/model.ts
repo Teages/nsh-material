@@ -19,19 +19,25 @@ import type { BaseTheme, ThemeSource } from '../../foundation/token/material-the
 import type { DialogTokenContract, FullScreenDialogTokenContract } from './tokens'
 import type { DialogOverlayProps, FullScreenSurfaceProps } from './types'
 
-import { effect, Keyboard, signal } from 'nsh'
+import { Keyboard } from 'nsh'
+import { createMountLatch as createMountedLatch } from '../../foundation/motion'
 
 /**
  * The overlay mounts on open and STAYS mounted until its exit finishes, so a close always animates
- * out (the native modal layer is held open too).
+ * out (the native modal layer is held open too). Exposed as a callable signal-like accessor so the
+ * family's render layers keep their `mounted()` / `mounted.set(false)` API.
  */
 export function createMountLatch(open: () => boolean) {
-  const mounted = signal(false)
-  effect(() => {
-    if (open())
-      mounted.set(true)
-  })
-  return mounted
+  const latch = createMountedLatch(open)
+  return Object.assign(
+    () => latch.mounted(),
+    {
+      set(value: boolean) {
+        if (!value)
+          latch.markExited()
+      },
+    },
+  )
 }
 
 /** One dismissal path for the native attempts (nsh's Dialog `onCancel`) and the family's scrim press. Omitted `onDismiss` refuses the attempt. */

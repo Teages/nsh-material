@@ -22,7 +22,7 @@ import type { ScrollbarThumbGeometry } from './geometry'
 import type { ScrollbarTokenContract } from './tokens'
 import type { ScrollAreaMetrics, ScrollAreaProps, ScrollbarMetricsProps, ScrollbarOrientation } from './types'
 
-import { createAnimatedValue, signal } from 'nsh'
+import { computed, createAnimatedValue, signal } from 'nsh'
 import { withAlpha } from '../../foundation/style'
 import { scrollbarThumbGeometry } from './geometry'
 
@@ -117,13 +117,17 @@ export function scrollbarThumbColor(
 export function createScrollAreaModel(
   props: ScrollAreaProps,
   tokens: ComponentTokenTree<ScrollbarTokenContract>,
+  /** Whether the interactive bar is held shown by a hover or a press. */
+  held: () => boolean = () => false,
 ) {
   const offset = signal(0)
   const contentSize = signal(0)
   const viewportSize = signal(0)
   const crossAxisSize = signal(0)
-  /** The bar is held shown: a scroll just happened, or it never fades. */
-  const active = signal(false)
+  /** Bumped when a scroll reveals the bar (an event handler, never an effect). */
+  const revealEpoch = signal(0)
+  /** Bumped when the idle timer fades the bar out. */
+  const fadeOutEpoch = signal(0)
   /** The overlay's opacity, tweened out by the idle timer. */
   const fade = createAnimatedValue(0)
 
@@ -139,6 +143,24 @@ export function createScrollAreaModel(
     const v = viewportSize()
     return c > v && v > 0 && c > 0
   }
+  const markRevealed = () => revealEpoch.update(n => n + 1)
+  const markFadedOut = () => fadeOutEpoch.update(n => n + 1)
+  /**
+   * The bar is held shown: a scroll or hover latch, a press, or a bar that never
+   * fades while it overflows. Derived from the request/fade-out epochs and the
+   * gesture so no signal is written from an effect.
+   */
+  const activeState = computed<{ reveal: number, fadeOut: number, active: boolean }>((prev) => {
+    const reveal = revealEpoch()
+    const fadeOut = fadeOutEpoch()
+    const heldNow = barShown() && (held() || (!useFade() && overflow()))
+    if (prev === undefined || fadeOut !== prev.fadeOut)
+      return { reveal, fadeOut, active: heldNow }
+    if (reveal !== prev.reveal || heldNow)
+      return { reveal, fadeOut, active: true }
+    return { reveal, fadeOut, active: prev.active }
+  })
+  const active = computed(() => activeState().active)
   const visible = () =>
     barShown() && overflow() && (useFade()
       ? active()
@@ -205,6 +227,8 @@ export function createScrollAreaModel(
     crossAxisSize,
     active,
     fade,
+    markRevealed,
+    markFadedOut,
     orientation,
     useFade,
     barShown,

@@ -38,74 +38,80 @@ export function MenuSurface(props: MenuSurfaceProps) {
   bindMenuPanelExit(model)
 
   const { cancel, dismiss, placed } = model
-  const panelView = <MenuPanel model={model} />
 
   // The anchored mode: the panel joins the root view above every sibling subtree,
   // flipped to the side with room. Touch screens get the anchor-exempting outside
   // catcher; desktops use `onPressOutside`. Gated on `open`, not the mount window: a
   // catcher riding the exit would swallow the trigger's next press.
-  if (props.anchor) {
-    return (
-      <>
-        {!platform.desktop && props.open && (
-          <OutsideCatcher
-            anchor={props.anchor}
-            placed={() => placed()}
-            onDismiss={dismiss}
-            testID={props.testID}
-          />
-        )}
-        <Overlay
-          anchor={props.anchor}
-          placement={props.align === 'top'
-            ? 'top'
-            : 'bottom'}
-          align="start"
-          offset={menuAnchorGap(props.gap)}
-          onPosition={(e) => {
-            placed.set(e.placement)
-            model.availableHeight.set(e.available.height)
-          }}
-          // A menu whose entries overflow is held to the room on its side: the core still
-          // picks the side at the panel's uncapped height, and tells the new room through
-          // `onPosition`. One that fits takes no cap, and nothing of the overlay's clips it.
-          style={model.scrolling()
-            ? {
-                maxHeight: model.capHeight(),
-              }
-            : undefined}
-          onPressOutside={() => {
-            if (props.open)
-              dismiss()
-          }}
-          // Escape and the Android back button, topmost overlay first.
-          onCancel={() => {
-            if (props.open)
-              cancel()
-          }}
-        >
-          {panelView}
-        </Overlay>
-      </>
-    )
-  }
-
-  // The in-place mode: the outside-press catcher is an invisible press host 64pt beyond
-  // the anchor. nsh orders `zIndex` among SIBLINGS only, so the caller's `relative`
-  // parent needs a zIndex when the panel must float above later content.
+  //
+  // Reactive `<If when={props.anchor}>` (not a body `if`) ensures an anchor ref
+  // populated after mount (e.g. from a sibling `<View ref={anchor} />`) still enters
+  // the native Overlay path instead of freezing in-place.
   return (
-    <>
-      {props.open && (
-        <View
-          testID={props.testID
-            ? `${props.testID}-catch`
-            : undefined}
-          focusable={false}
-          onPress={dismiss}
-          style={menuOutsideCatcherBox()}
-        />
+    <If
+      when={props.anchor}
+      else={(
+        <>
+          {/* The in-place mode: the outside-press catcher is an invisible press host 64pt beyond
+              the anchor. nsh orders `zIndex` among SIBLINGS only, so the caller's `relative`
+              parent needs a zIndex when the panel must float above later content. */}
+          {props.open && (
+            <View
+              testID={props.testID
+                ? `${props.testID}-catch`
+                : undefined}
+              focusable={false}
+              onPress={dismiss}
+              style={menuOutsideCatcherBox()}
+            />
+          )}
+          <MenuPanel model={model} />
+        </>
       )}
-      {panelView}
-    </>
+    >
+      {anchor => (
+        <>
+          {!platform.desktop && props.open && (
+            <OutsideCatcher
+              anchor={anchor()}
+              placed={() => placed()}
+              onDismiss={dismiss}
+              testID={props.testID}
+            />
+          )}
+          <Overlay
+            anchor={anchor()}
+            placement={props.align === 'top'
+              ? 'top'
+              : 'bottom'}
+            align="start"
+            offset={menuAnchorGap(props.gap)}
+            onPosition={(e) => {
+              placed.set(e.placement)
+              model.availableHeight.set(e.available.height)
+            }}
+            // A menu whose entries overflow is held to the room on its side: the core still
+            // picks the side at the panel's uncapped height, and tells the new room through
+            // `onPosition`. One that fits takes no cap, and nothing of the overlay's clips it.
+            style={model.scrolling()
+              ? {
+                  maxHeight: model.capHeight(),
+                }
+              : undefined}
+            onPressOutside={() => {
+              if (props.open)
+                dismiss()
+            }}
+            // Escape and the Android back button, topmost overlay first.
+            onCancel={() => {
+              if (props.open)
+                cancel()
+            }}
+          >
+            <MenuPanel model={model} />
+          </Overlay>
+        </>
+      )}
+    </If>
   )
 }

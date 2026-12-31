@@ -19,7 +19,8 @@
 import type { SliderTokenContract } from './tokens'
 import type { SliderProps } from './types'
 
-import { effect, View } from 'nsh'
+import { View } from 'nsh'
+import { createMountLatch } from '../../foundation/motion'
 import { isPointerPress } from '../../foundation/press'
 import { hitSlopForTarget } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -59,10 +60,8 @@ export function Slider(props: SliderProps) {
 
   // The indicator mounts on drag start; only its own finished fade-out unmounts it.
   // It stays horizontal-only: no hub row places a vertical bubble.
-  effect(() => {
-    if (props.labeled && (model.dragging() || model.pressed()) && !model.vertical())
-      model.labelMounted.set(true)
-  })
+  const labelMount = createMountLatch(() =>
+    Boolean(props.labeled && (model.dragging() || model.pressed()) && !model.vertical()))
 
   /** The `thumb` slot replaces the default bar; the anchor positioning stays ours. */
   const customThumb = () => props.thumb !== undefined
@@ -185,10 +184,10 @@ export function Slider(props: SliderProps) {
         <SliderThumbA11y end={1} model={model} steppers={steppers} />
       </If>
 
-      <If when={model.labelMounted() && !model.vertical()}>
+      <If when={labelMount.mounted() && !model.vertical()}>
         <SliderValueIndicator
           shown={model.dragging() || model.pressed()}
-          onExited={() => model.labelMounted.set(false)}
+          onExited={labelMount.markExited}
           pct={(model.activeEnd() === 1
             ? model.frac1()
             : model.frac0()) * 100}

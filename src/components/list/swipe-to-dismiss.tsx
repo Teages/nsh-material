@@ -13,7 +13,7 @@
 import type { ListTokenContract } from './tokens'
 import type { SwipeDismissDirection, SwipeToDismissProps } from './types'
 
-import { cleanup, createAnimatedValue, effect, PanResponder, signal, View } from 'nsh'
+import { cleanup, createAnimatedValue, effect, PanResponder, signal, untracked, View } from 'nsh'
 import { springTo } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -54,10 +54,16 @@ export function SwipeToDismiss(props: SwipeToDismissProps) {
   const inheritedPosition = listRowPositionContext()
   const rowScope = listRowScopeContext()
   const ownedPosition = inheritedPosition === undefined && rowScope !== undefined
-    ? rowScope.register()
+    ? rowScope.register({ defer: true })
     : undefined
-  if (ownedPosition !== undefined)
+  if (ownedPosition !== undefined) {
+    // The registration itself is plain (tree order preserved); sync the scope's signals after
+    // the component bodies finish, outside the body and the effect's tracking scope.
+    effect(() => {
+      untracked(ownedPosition.sync)
+    })
     cleanup(ownedPosition.dispose)
+  }
   const rowPosition = inheritedPosition ?? ownedPosition
   const shapePosition = () => rowPosition === undefined
     ? undefined

@@ -22,7 +22,7 @@ import type {
 import type { ToolbarTokenContract } from './tokens'
 import type { DockedToolbarProps } from './types'
 
-import { effect, signal, windowSize } from 'nsh'
+import { computed, effect, signal, windowSize } from 'nsh'
 import {
   dockedToolbarBetweenSpace,
   dockedToolbarOverflowCapacity,
@@ -52,7 +52,26 @@ export function createDockedToolbarModel(
   // only the first-layout fallback); the wrapper is flexShrink:0 so a wide FAB
   // overflows the bar instead of compressing the slot.
   const fabSlotWidth = signal(0)
-  const hidden = signal(false)
+  // The scroll-exit origin at mount: the delta start for the exit-always behaviour.
+  const initialOffset = props.scrollOffset ?? 0
+  const exitState = computed<{ offset: number, hidden: boolean }>((prev) => {
+    const behavior = props.scrollBehavior ?? 'fixed'
+    const offset = props.scrollOffset ?? 0
+    if (behavior !== 'exit-always')
+      return { offset, hidden: false }
+    const previousOffset = prev?.offset ?? initialOffset
+    const previousHidden = prev?.hidden ?? false
+    const delta = offset - previousOffset
+    if (Math.abs(delta) < 0.5)
+      return { offset, hidden: previousHidden }
+    if (delta > 0 && offset > 0)
+      return { offset, hidden: true }
+    if (delta < 0)
+      return { offset, hidden: false }
+    return { offset, hidden: previousHidden }
+  })
+  /** The bar hides on a growing scroll offset and re-enters on a shrinking one. */
+  const hidden = computed(() => exitState().hidden)
   const variant = () => props.variant ?? 'standard'
   const arrangement = () => props.arrangement ?? 'start'
   /**

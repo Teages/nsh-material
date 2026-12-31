@@ -12,20 +12,16 @@ import type { JSX } from 'nsh'
 import type { TopAppBarModel } from './model'
 
 /**
- * The title cell's content. The title is read ONCE, here where it is placed: an element title is a
- * prop getter that builds it again on every read. The header text — `undefined` for an element — is
- * reported to the model, for the invisible text probes to measure.
+ * The title cell's content. The model's memoized title read is the one reader of the prop (an
+ * element title is a prop getter that builds it again on every read): the cell places that value,
+ * and the invisible text probes read the string form (`titleText`) the model derives from it.
  */
 export function renderTopAppBarTitle(
   m: TopAppBarModel,
   text: (title: string) => JSX.Element,
 ): JSX.Element {
-  const title = m.props.title
-  const header = typeof title === 'string'
-    ? title
-    : undefined
-  m.titleText.set(header)
+  const header = m.titleText()
   return header === undefined
-    ? title
+    ? m.title()
     : text(header)
 }

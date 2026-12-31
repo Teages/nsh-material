@@ -12,14 +12,24 @@
 
 import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TabsModel } from './model'
-import { createAnimatedValue, effect, signal } from 'nsh'
+import { computed, createAnimatedValue, effect } from 'nsh'
 import { springPresetFrom, springTo } from '../../foundation/motion'
 import { indicatorTrack } from './geometry'
 
 export function createTabIndicator(model: TabsModel, md: BaseTheme) {
   // The sliding bar's layout width. Width is not animatable, so this stays the first measured
   // length and `barScale` springs the visual width.
-  const barWidth = signal(0)
+  const barWidth = computed<number>((prev) => {
+    if (prev !== undefined && prev > 0)
+      return prev
+    const bounds = model.layouts()[model.props.value]
+    if (bounds === undefined)
+      return 0
+    const { width } = indicatorTrack(model.variant(), bounds)
+    return width > 0
+      ? width
+      : 0
+  })
   // The one bar's x offset and width scale, animated on the UI thread.
   const x = createAnimatedValue(0)
   const barScale = createAnimatedValue(1)
@@ -43,7 +53,6 @@ export function createTabIndicator(model: TabsModel, md: BaseTheme) {
       placed = true
       widthBasis = width
       scaleTarget = 1
-      barWidth.set(width)
       barScale.set(1)
       x.set(target)
       return

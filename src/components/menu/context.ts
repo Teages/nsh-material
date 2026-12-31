@@ -46,8 +46,8 @@ export interface MenuContextValue {
   closeChildrenOf: (parent: unknown | null) => void
   /** Closes the panel `token` and every panel below it. */
   closeFrom: (token: unknown) => void
-  /** Registers one row in body (= tree) order; returns the row's unregister. */
-  registerRow: (row: MenuFocusRow) => () => void
+  /** Registers one row in body (= tree) order; returns its sync and unregister handles. */
+  registerRow: (row: MenuFocusRow) => { sync: () => void, unregister: () => void }
   /** Number of `MenuGroup`s in one panel (`null` = the root panel). */
   groupCount: (panel: unknown | null) => number
   /** Registers a `MenuGroup` in a panel for its positional index and count. */
@@ -56,6 +56,8 @@ export interface MenuContextValue {
 
 /** A `MenuGroup`'s positional handle in its panel. */
 export interface MenuGroupSlot {
+  /** Publishes the registered groups after the component bodies finish. */
+  sync: () => void
   index: () => number
   count: () => number
   unregister: () => void
@@ -63,6 +65,8 @@ export interface MenuGroupSlot {
 
 /** A group row's positional handle among its group's items. */
 export interface MenuGroupItemSlot {
+  /** Publishes the registered items after the component bodies finish. */
+  sync: () => void
   position: () => MenuGroupPosition
   unregister: () => void
 }
@@ -115,9 +119,13 @@ export const MenuContext = context<MenuContextValue>({
   closeAll: () => {},
   closeChildrenOf: () => {},
   closeFrom: () => {},
-  registerRow: () => () => {},
+  registerRow: () => ({
+    sync: () => {},
+    unregister: () => {},
+  }),
   groupCount: () => 0,
   registerGroup: () => ({
+    sync: () => {},
     index: () => 0,
     count: () => 0,
     unregister: () => {},

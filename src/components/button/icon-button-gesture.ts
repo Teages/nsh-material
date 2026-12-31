@@ -66,9 +66,11 @@ export function createIconButtonGesture(input: {
   effect(() => {
     if (props.expanded) {
       // A focus that was already revealing (the surface opened from the keyboard, the focus
-      // has not left yet) stops revealing now, not when the blur lands.
-      tooltipFocused.set(false)
+      // has not left yet) stops revealing now, not when the blur lands. The reveal is already
+      // gated by `!props.expanded`; clear the signal in a microtask so the effect never writes
+      // it synchronously (`warn_write`).
       surfaceOpen = true
+      Promise.resolve().then(() => tooltipFocused.set(false))
       return
     }
     // Only the close of an open surface arms the gate — never a mount with nothing expanded.

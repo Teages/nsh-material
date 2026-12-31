@@ -9,10 +9,11 @@
  *   {TimePicker,TimePickerDialog,ScrollField}.kt, tokens/{TimePicker,TimeInput}Tokens.kt
  */
 
+import type { Signal } from 'nsh'
 import type { TimeInputTokenContract, TimePickerTokenContract } from './tokens'
 import type { SwitchableTimePickerProps, TimePickerPhase } from './types'
 
-import { effect, signal, Text, View } from 'nsh'
+import { computed, linkedSignal, signal, Text, untracked, View } from 'nsh'
 import { normalizeTime } from '../../foundation/time'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -35,26 +36,81 @@ export function SwitchableTimePicker(props: SwitchableTimePickerProps) {
   const tokens = useCompTokens<TimePickerTokenContract>(TIME_PICKER_TOKEN_NAME, TIME_PICKER_TOKENS)
   const inputTokens = useCompTokens<TimeInputTokenContract>(TIME_INPUT_TOKEN_NAME, TIME_INPUT_TOKENS)
   const md = useMaterialTheme()
-  const mode = signal<'dial' | 'input'>('dial')
-  const committed = signal<string | undefined>(normalizeTime(props.value))
+  const controlledOrLastMode = computed<'dial' | 'input'>(prev =>
+    props.mode ?? prev ?? 'dial',
+  )
+  const modeState = linkedSignal<'dial' | 'input'>(() =>
+    props.mode ?? controlledOrLastMode(),
+  )
+  const modeValue = computed<'dial' | 'input'>(() => props.mode ?? modeState())
+  const mode: Signal<'dial' | 'input'> = Object.assign(
+    () => modeValue(),
+    {
+      set: (value: 'dial' | 'input') => {
+        modeState.set(value)
+      },
+      update: (fn: (value: 'dial' | 'input') => 'dial' | 'input') => {
+        mode.set(fn(modeValue()))
+      },
+    },
+  )
+  const externalState = computed<{ value: string | undefined, epoch: number }>((prev) => {
+    const value = normalizeTime(props.value)
+    if (prev !== undefined && prev.value === value)
+      return prev
+    return {
+      value,
+      epoch: prev === undefined
+        ? 0
+        : prev.epoch + 1,
+    }
+  })
+  const emission = signal<{
+    external: string | undefined
+    epoch: number
+    value: string | undefined
+  } | null>(null)
+  const emit = (value: string | undefined) => {
+    const state = externalState()
+    emission.set({ external: state.value, epoch: state.epoch, value })
+  }
+  const seedState = computed<{
+    revision: number
+    external: string | undefined
+    epoch: number
+    value: string | undefined
+  }>((prev) => {
+    const state = externalState()
+    const external = state.value
+    if (prev === undefined) {
+      return {
+        revision: 0,
+        external,
+        epoch: state.epoch,
+        value: external,
+      }
+    }
+    if (external === prev.external)
+      return prev
+    const last = emission()
+    if (last !== null && last.epoch === prev.epoch && last.value === external)
+      return { ...prev, external, epoch: state.epoch }
+    return {
+      revision: prev.revision + 1,
+      external,
+      epoch: state.epoch,
+      value: external,
+    }
+  })
+  const seedRevision = computed(() => seedState().revision)
+  const committed = linkedSignal<string | undefined>(() => {
+    seedRevision()
+    return untracked(() => seedState().value)
+  })
   const phase = signal<TimePickerPhase>('hour')
-  let lastEmitted = normalizeTime(props.value)
-
-  effect(() => {
-    const next = props.mode
-    if (next !== undefined && next !== mode())
-      mode.set(next)
-  })
-  effect(() => {
-    const norm = normalizeTime(props.value)
-    if (norm === lastEmitted)
-      return
-    lastEmitted = norm
-    committed.set(norm)
-  })
 
   const commit = (next: string | undefined) => {
-    lastEmitted = next
+    emit(next)
     committed.set(next)
     props.onChange?.(next)
   }

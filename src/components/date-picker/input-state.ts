@@ -8,8 +8,9 @@
  * - .agents/skills/material-implementation/source/androidx-material3/DateInput.kt
  */
 
+import type { Signal } from 'nsh'
 import type { DateInputConstraints } from './types'
-import { effect, signal } from 'nsh'
+import { linkedSignal } from 'nsh'
 import { formatLongISO, isSelectableISO, normalizeISO, parseISODate } from '../../foundation/calendar'
 
 /** The digits of any visible buffer (separators ignored, capped at the pattern's 8). */
@@ -78,17 +79,22 @@ export function seedDisplayFromISO(iso: string | undefined): string {
 export function createDateInputState(
   initial: string | undefined,
   constraints: DateInputConstraints,
+  seed?: () => string | undefined,
 ) {
-  // Every edit lands here; the heal keeps only what the contract accepts, so the visible string and the
-  // committable date never disagree.
-  const text = signal<string>(seedDisplayFromISO(initial))
-
-  effect(() => {
-    const t = text()
-    const sanitized = sanitizeDateBuffer(t)
-    if (sanitized !== t)
-      text.set(sanitized)
-  })
+  // Every edit lands through the sanitizing facade, so the visible string and the committable date
+  // never disagree. A caller-supplied seed re-seeds the buffer whenever the external source changes.
+  const buffer = linkedSignal<string>(() =>
+    seed === undefined
+      ? seedDisplayFromISO(initial)
+      : seedDisplayFromISO(normalizeISO(seed())),
+  )
+  const text: Signal<string> = Object.assign(
+    () => sanitizeDateBuffer(buffer()),
+    {
+      set: (value: string) => buffer.set(sanitizeDateBuffer(value)),
+      update: (fn: (value: string) => string) => buffer.set(sanitizeDateBuffer(fn(text()))),
+    },
+  )
 
   const selectable = (iso: string) =>
     isSelectableISO(iso, constraints.min, constraints.max, constraints.disabledDates)

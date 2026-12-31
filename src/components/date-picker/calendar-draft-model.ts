@@ -31,15 +31,6 @@ export function createCalendarDraftModel(
     cleanup(unbind)
   })
 
-  // A complete/empty input becomes the shared draft; partial or invalid text never overwrites it.
-  effect(() => {
-    if (mode() !== 'input' || !input.draftValid())
-      return
-    const iso = input.draftISO()
-    if (iso !== draft())
-      draft.set(iso)
-  })
-
   const currentDraft = () => mode() === 'input'
     ? input.draftISO()
     : draft()
@@ -84,6 +75,13 @@ export function createCalendarDraftModel(
       modeToggleGuard = false
     })
     if (mode() === 'input') {
+      // A complete/empty input becomes the shared draft when leaving the input mode; partial or
+      // invalid text never overwrites it.
+      if (input.draftValid()) {
+        const iso = input.draftISO()
+        if (iso !== draft())
+          draft.set(iso)
+      }
       mode.set('calendar')
       return
     }

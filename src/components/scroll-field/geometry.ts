@@ -56,6 +56,24 @@ export function scrollFieldIndexOf(
     : clampScrollFieldIndex(value, count)
 }
 
+/**
+ * The row nearest `from` that shows `option`: a looping list moves to the equivalent wrapped row
+ * instead of spinning through every entry; a finite list has no wrap and keeps `option`.
+ */
+export function scrollFieldNearestStop(
+  option: number,
+  from: number,
+  count: number,
+  looping: boolean,
+): number {
+  if (!looping)
+    return option
+  const n = Number.isFinite(count)
+    ? Math.max(1, Math.floor(count))
+    : 1
+  return option + Math.round((from - option) / n) * n
+}
+
 /** A travelling position (fractional rows) held inside a finite list. */
 export function clampScrollFieldPosition(position: number, count: number): number {
   const n = Number.isFinite(count)

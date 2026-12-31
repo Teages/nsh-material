@@ -56,7 +56,7 @@ export function TopAppBarTwoRows(props: { model: TopAppBarModel }) {
             opacity: m.topTitleAlpha(),
           }}
         >
-          {m.collapsedFraction() > 0 && typeof m.props.title === 'string'
+          {m.collapsedFraction() > 0 && m.titleText() !== undefined
             ? (
                 <Text
                   role="header"
@@ -72,7 +72,7 @@ export function TopAppBarTwoRows(props: { model: TopAppBarModel }) {
                     },
                   ]}
                 >
-                  {m.props.title}
+                  {m.titleText()}
                 </Text>
               )
             : null}

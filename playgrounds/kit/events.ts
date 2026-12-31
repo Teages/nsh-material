@@ -4,7 +4,7 @@
  * reads an interaction's result without writing a demo for it.
  */
 
-import { signal } from 'nsh'
+import { linkedSignal } from 'nsh'
 
 export interface PlaygroundEvents {
   /** Records one callback the subject fired: its name and what it carried. */
@@ -37,8 +37,13 @@ function formatDetail(detail: unknown): string {
   return String(detail)
 }
 
-export function createEventLog(sink?: EventSink): EventLog {
-  const entries = signal<Entry[]>([])
+export function createEventLog(sink?: EventSink, resetKey?: () => unknown): EventLog {
+  // The reset key re-arms the log to empty: a fresh view, remount or remounting
+  // knob starts over without an effect writing the signal.
+  const entries = linkedSignal<Entry[]>(() => {
+    resetKey?.()
+    return []
+  })
   let next = 1
   return {
     emit(name, detail, instance) {

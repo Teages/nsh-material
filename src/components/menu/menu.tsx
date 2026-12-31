@@ -12,16 +12,13 @@
 
 import type { MenuProps } from './types'
 
-import { cleanup, effect, Keyboard, keymap, signal } from 'nsh'
+import { cleanup, effect, Keyboard, keymap } from 'nsh'
+import { createMountLatch } from '../../foundation/motion'
 import { MenuSurface } from './surface'
 
 export function Menu(props: MenuProps) {
   // The panel mounts when opened and stays mounted until its exit animation finishes.
-  const mounted = signal(false)
-  effect(() => {
-    if (props.open)
-      mounted.set(true)
-  })
+  const mount = createMountLatch(() => props.open)
 
   let returnOnExit = false
   const cancel = () => {
@@ -30,7 +27,7 @@ export function Menu(props: MenuProps) {
     props.onDismiss?.()
   }
   const exited = () => {
-    mounted.set(false)
+    mount.markExited()
     if (!returnOnExit)
       return
     returnOnExit = false
@@ -56,7 +53,7 @@ export function Menu(props: MenuProps) {
   })
 
   return (
-    <If when={mounted()}>
+    <If when={mount.mounted()}>
       <MenuSurface {...props} onExited={exited} onCancel={cancel} />
     </If>
   )

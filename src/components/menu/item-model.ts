@@ -20,7 +20,7 @@ import type { MenuContextValue, MenuFocusRow, MenuGroupContextValue } from './co
 import type { MenusTokenContract, MenuTokenContract } from './tokens'
 import type { MenuItemInteraction, MenuItemProps } from './types'
 
-import { Keyboard, signal } from 'nsh'
+import { effect, Keyboard, signal, untracked } from 'nsh'
 import { cornerRadiusFrom } from '../../foundation/token/read'
 import { menuItemColors } from './colors'
 import { expressiveMenuItemColors } from './colors-expressive'
@@ -98,10 +98,18 @@ export function createMenuItemModel(
     token,
     panel: parentToken,
   }
-  const unregisterRow = menuCtx.registerRow(row)
+  const rowRegistration = menuCtx.registerRow(row)
   const groupItem = groupCtx?.registerItem()
+  // Body registrations are plain (tree order); publish them from an effect after the bodies
+  // finish, outside the body and the effect's tracking scope.
+  effect(() => {
+    untracked(() => {
+      rowRegistration.sync()
+      groupItem?.sync()
+    })
+  })
   const unregister = () => {
-    unregisterRow()
+    rowRegistration.unregister()
     groupItem?.unregister()
   }
   const color = () => menuCtx.color()

@@ -12,18 +12,26 @@
  */
 
 import type { GestureResponderEvent, ViewRef } from 'nsh'
+import type { RovingItemProps } from '../../foundation/roving-focus'
 import type { DialLabel } from './dial-labels'
 import type { TimePickerModel } from './picker-model'
 import type { TimePickerPhase } from './types'
-import { effect } from 'nsh'
 import { rovingFocus, rovingWebHandoff } from '../../foundation/roving-focus'
 import { dialLabels } from './dial-labels'
 import { dialHourFromSector, dialRingFromPoint, dialValueFromPoint } from './dial-math'
 
-export function createTimePickerGesture(model: TimePickerModel) {
-  // Dial numbers form ONE roving Tab stop per phase: the arrow keys move the
-  // keyboard focus around the active face (wrapping like androidx's focus loop),
-  // while Enter/Space still selects the focused number through `onPress`.
+/** The active face's roving label focus: one Tab stop, arrow keys around the face. */
+export interface TimePickerLabelFocus {
+  labelStop: (index: number) => boolean
+  labelProps: (index: number) => RovingItemProps
+}
+
+/**
+ * Builds the active face's roving label focus. Called from the mounted phase layer: a phase or
+ * variant flip replaces the label set and remounts that layer, so the new face starts with its
+ * first number as the one Tab stop (no focus-latch reset through an effect signal write).
+ */
+export function createTimePickerLabelFocus(model: TimePickerModel): TimePickerLabelFocus {
   const activeLabels = () => dialLabels(model.phase(), model.variant())
   const labelKey = (label: DialLabel) => `${label.phase}-${label.ring}-${label.value}`
   const roving = rovingFocus({
@@ -39,19 +47,16 @@ export function createTimePickerGesture(model: TimePickerModel) {
     disabled: () => model.props.disabled === true,
   })
   const handoff = rovingWebHandoff(roving)
-  // A phase/variant flip replaces the label set; drop any focus latch so the
-  // new face's first number owns the single Tab stop again.
-  let seededPhase = model.phase()
-  let seededVariant = model.variant()
-  effect(() => {
-    const phase = model.phase()
-    const variant = model.variant()
-    if (phase === seededPhase && variant === seededVariant)
-      return
-    seededPhase = phase
-    seededVariant = variant
-    roving.itemProps(0).onBlur()
-  })
+  return {
+    labelStop: index => roving.isStop(index),
+    labelProps: index => handoff.itemProps(index),
+  }
+}
+
+export function createTimePickerGesture(model: TimePickerModel) {
+  // Dial numbers form ONE roving Tab stop per phase: the arrow keys move the
+  // keyboard focus around the active face (wrapping like androidx's focus loop),
+  // while Enter/Space still selects the focused number through `onPress`.
 
   // Drag bookkeeping (plain closure state, not reactive: it only decides
   // tap-vs-drag on release).
@@ -176,8 +181,6 @@ export function createTimePickerGesture(model: TimePickerModel) {
     tapPoint,
     dragPoint,
     pressLabel,
-    labelStop: (index: number) => roving.isStop(index),
-    labelProps: handoff.itemProps,
   }
 }
 

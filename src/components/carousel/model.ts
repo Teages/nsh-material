@@ -19,7 +19,7 @@ import type { CarouselGeometry } from './geometry-model'
 import type { CarouselTokenContract } from './tokens'
 import type { CarouselOrientation, CarouselProps } from './types'
 
-import { announce, computed, createAnimatedValue, effect, reduceMotion, signal } from 'nsh'
+import { announce, computed, createAnimatedValue, effect, linkedSignal, reduceMotion, signal, untracked } from 'nsh'
 import { shadowBleed, shadowBleedGrid } from '../../foundation/style'
 import { carouselColors } from './colors'
 import { carouselItemAlpha, carouselParallaxNode } from './effects'
@@ -45,12 +45,8 @@ export function createCarouselModel<T = unknown>(
   const measuredWidth = signal(0)
   /** The measured container height (vertical main axis; 0 before the first layout). */
   const measuredHeight = signal(0)
-  /** The item at the focal keyline. */
-  const selectedIndex = signal(0)
   /** The native scroll offset, bound to the Scroll and read by the scroll-linked effects. */
   const scrollOffset = createAnimatedValue(0)
-  /** The engine-side offset the morphing widths follow every frame (only the width re-lays out). */
-  const scrollPosition = signal(0)
   /** The Scroll's host: written by the render layer's `ref` and read by every scroll call below. */
   const scrollHost: { node: ScrollRef | undefined } = { node: undefined }
   // The family owns the scroll-axis arrows inside the item row (Tab also walks the items); the
@@ -117,6 +113,22 @@ export function createCarouselModel<T = unknown>(
       reducedMotion: reduced(),
     }),
   )
+  /** The arrangement config a layout/alignment change re-anchors the selection on. */
+  const configKey = computed(() =>
+    `${layout()}:${orientation()}:${props.alignment ?? 'start'}:${itemHeight()}:${
+      props.itemWidth ?? ''
+    }:${props.preferredItemWidth ?? ''}`,
+  )
+  /** The item at the focal keyline; a config change re-anchors it on the new arrangement's focal item. */
+  const selectedIndex = linkedSignal<number>(() => {
+    configKey()
+    return untracked(() => geometry().focalIndex)
+  })
+  /** The engine-side offset the morphing widths follow every frame (only the width re-lays out). */
+  const scrollPosition = linkedSignal<number>(() => {
+    configKey()
+    return untracked(() => geometry().initialOffset)
+  })
 
   /**
    * NOTE: the contained layouts clip at the content padding — only the uncontained layout's items bleed
@@ -185,7 +197,10 @@ export function createCarouselModel<T = unknown>(
     reportIndex(index)
   }
   effect(() => {
-    reportIndex(selectedIndex())
+    const index = selectedIndex()
+    // The caller's callback may write its own signals; keep that imperative report out of the
+    // effect's tracked write context.
+    untracked(() => reportIndex(index))
   })
 
   // Vertical carousels (the full-screen feed) announce the item a scroll or an Up/Down key moves
@@ -288,12 +303,11 @@ export function createCarouselModel<T = unknown>(
   bindCarouselKeys({ focusInside, moveFocus, orientation })
 
   // A layout/geometry change starts the new arrangement on its focal item (a centred hero lands its
-  // large item in the middle, not on whatever was selected before).
+  // large item in the middle, not on whatever was selected before). The selection and scroll position
+  // reset through the linked signals above; the effect only asks the native scroll host to follow.
   let lastConfig = ''
   effect(() => {
-    const config = `${layout()}:${orientation()}:${props.alignment ?? 'start'}:${itemHeight()}:${
-      props.itemWidth ?? ''
-    }:${props.preferredItemWidth ?? ''}`
+    const config = configKey()
     if (config === lastConfig)
       return
     lastConfig = config
@@ -303,8 +317,6 @@ export function createCarouselModel<T = unknown>(
       return
     }
     const next = geometry()
-    setSelectedIndex(next.focalIndex)
-    scrollPosition.set(next.initialOffset)
     scrollToOffset(next.initialOffset, false)
   })
 

@@ -13,7 +13,7 @@
 import type { MenusTokenContract } from './tokens'
 import type { MenuGroupProps } from './types'
 
-import { cleanup, signal, View } from 'nsh'
+import { cleanup, effect, signal, untracked, View } from 'nsh'
 import { noTransitionWhenReduced } from '../../foundation/motion'
 import { springTransition } from '../../foundation/style'
 import { useCompTokens } from '../../foundation/token/component-tokens'
@@ -33,15 +33,28 @@ export function MenuGroup(props: MenuGroupProps) {
   const menuCtx = MenuContext()
   const parentPanel = SubmenuScope()
   const slot = menuCtx.registerGroup(parentPanel)
+  // Publish the group registration after the component bodies finish, outside the body
+  // and the effect's tracking scope.
+  effect(() => {
+    untracked(slot.sync)
+  })
   const hovered = signal(false)
   const hasBeenHovered = signal(false)
   const itemsVersion = signal(0)
   const items: object[] = []
+  /** Whether a child row's body registered an item not yet published. */
+  let itemsPending = false
   const registerItem = () => {
     const entry = {}
     items.push(entry)
-    itemsVersion.update(n => n + 1)
+    itemsPending = true
     return {
+      sync: () => {
+        if (!itemsPending)
+          return
+        itemsPending = false
+        itemsVersion.update(n => n + 1)
+      },
       position: () => {
         itemsVersion()
         return menuItemPosition(items.indexOf(entry), items.length)

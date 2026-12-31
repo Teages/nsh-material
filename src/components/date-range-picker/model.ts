@@ -9,12 +9,12 @@
  * - .agents/skills/material-implementation/source/androidx-material3/{DateRangePicker,DatePicker}.kt
  */
 
-import type { ViewRef } from 'nsh'
+import type { Signal, ViewRef } from 'nsh'
 import type { ComponentTokenTree } from '../../foundation/token/component-tokens'
 import type { DateRangePickerTokenContract } from './tokens'
 import type { DateRangePickerProps } from './types'
 
-import { effect, signal, untracked } from 'nsh'
+import { computed, signal, untracked } from 'nsh'
 import {
   clampMonthIndex,
   isSelectableISO,
@@ -57,26 +57,46 @@ export function createDateRangePickerModel(
     normalizeISO(props.min),
     normalizeISO(props.max),
   )
-  const shown = signal({
-    y: Math.floor(initialIndex / 12),
-    m: ((initialIndex % 12) + 12) % 12,
+  const shownKey = () =>
+    `${endDate() ?? ''}|${startDate() ?? ''}|${normalizeISO(props.min) ?? ''}|${normalizeISO(props.max) ?? ''}`
+  const shownEpochState = computed<{ key: string, epoch: number }>((prev) => {
+    const key = shownKey()
+    if (prev !== undefined && prev.key === key)
+      return prev
+    return { key, epoch: (prev?.epoch ?? 0) + 1 }
   })
-
-  // Follow external `start`/`end`/boundary changes: jump to the anchor's month, clamped as above.
-  effect(() => {
+  const shownNav = signal<{ epoch: number, month: { y: number, m: number } } | null>(null)
+  /** Follow external `start`/`end`/boundary changes: jump to the anchor's month, clamped as above. */
+  const shownState = computed<{ y: number, m: number }>((prev) => {
+    const epoch = shownEpochState().epoch
+    const nav = shownNav()
     const anchor = endDate() ?? startDate() ?? todayISO()
     const d = parseISODate(anchor)
-    const target
-      = d === null
-        ? untracked(() => shown().y * 12 + shown().m)
-        : d.getFullYear() * 12 + d.getMonth()
-    const idx = clampMonthIndex(target, normalizeISO(props.min), normalizeISO(props.max))
+    const raw = nav !== null && nav.epoch === epoch
+      ? nav.month.y * 12 + nav.month.m
+      : d !== null
+        ? d.getFullYear() * 12 + d.getMonth()
+        : prev !== undefined
+          ? prev.y * 12 + prev.m
+          : initialIndex
+    const idx = clampMonthIndex(raw, normalizeISO(props.min), normalizeISO(props.max))
     const y = Math.floor(idx / 12)
     const m = ((idx % 12) + 12) % 12
-    const cur = untracked(() => shown())
-    if (cur.y !== y || cur.m !== m)
-      shown.set({ y, m })
+    if (prev !== undefined && prev.y === y && prev.m === m)
+      return prev
+    return { y, m }
   })
+  const shown: Signal<{ y: number, m: number }> = Object.assign(
+    () => shownState(),
+    {
+      set: (month: { y: number, m: number }) => {
+        shownNav.set({ epoch: shownEpochState().epoch, month })
+      },
+      update: (fn: (month: { y: number, m: number }) => { y: number, m: number }) => {
+        shown.set(fn(shownState()))
+      },
+    },
+  )
 
   const shownIndex = () => shown().y * 12 + shown().m
 
@@ -113,8 +133,54 @@ export function createDateRangePickerModel(
       return sel
     return calendarFirstEnabled(boundsOf(), shown().y, shown().m)
   }
-  const activeISO = signal<string | undefined>(seedActive())
   const gridFocused = signal(false)
+  /** The active day's external-sync key: shown month, range endpoints, bounds and disabled days. */
+  const activeSyncKey = () => [
+    shown().y,
+    shown().m,
+    startDate() ?? '',
+    endDate() ?? '',
+    normalizeISO(props.min) ?? '',
+    normalizeISO(props.max) ?? '',
+    props.disabledDates?.join(',') ?? '',
+  ].join('|')
+  const activeEpochState = computed<{ key: string, epoch: number }>((prev) => {
+    const key = activeSyncKey()
+    if (prev !== undefined && prev.key === key)
+      return prev
+    return { key, epoch: (prev?.epoch ?? 0) + 1 }
+  })
+  const activePick = signal<{ epoch: number, value: string | undefined } | null>(null)
+  /** Follow external changes while the focus is outside the grid; inside, the user's keys own the day. */
+  const activeState = computed<{ epoch: number, value: string | undefined }>((prev) => {
+    const epoch = activeEpochState().epoch
+    const pick = activePick()
+    if (pick !== null && pick.epoch === epoch) {
+      if (prev !== undefined && prev.epoch === epoch && prev.value === pick.value)
+        return prev
+      return { epoch, value: pick.value }
+    }
+    if (prev !== undefined && prev.epoch === epoch)
+      return prev
+    if (prev !== undefined && gridFocused())
+      return { epoch, value: prev.value }
+    return {
+      epoch,
+      value: seedActive(),
+    }
+  })
+  const activeValue = computed(() => activeState().value)
+  const activeISO: Signal<string | undefined> = Object.assign(
+    () => activeValue(),
+    {
+      set: (value: string | undefined) => {
+        activePick.set({ epoch: activeEpochState().epoch, value })
+      },
+      update: (fn: (value: string | undefined) => string | undefined) => {
+        activeISO.set(fn(activeValue()))
+      },
+    },
+  )
   const pendingFocus = signal<string | undefined>(undefined)
   // The shown month's day cells by ISO; see the date picker's `grid-model.recordCell` — a ref recorded
   // under another shown month names an unmounted node and cannot take the DOM focus.
@@ -128,29 +194,6 @@ export function createDateRangePickerModel(
     }
     nodes[iso] = node
   }
-  let lastActiveKey = ''
-
-  // Follow external changes while the focus is outside the grid; a cross-month arrow keeps its day.
-  effect(() => {
-    const key = [
-      shown().y,
-      shown().m,
-      startDate() ?? '',
-      endDate() ?? '',
-      normalizeISO(props.min) ?? '',
-      normalizeISO(props.max) ?? '',
-      props.disabledDates?.join(',') ?? '',
-    ].join('|')
-    if (key === lastActiveKey)
-      return
-    lastActiveKey = key
-    if (gridFocused())
-      return
-    const next = seedActive()
-    if (next !== untracked(() => activeISO()))
-      activeISO.set(next)
-  })
-
   const focusISO = (iso: string) => {
     const node = nodes[iso]
     if (node !== undefined && nodesMonth === shownIndex()) {

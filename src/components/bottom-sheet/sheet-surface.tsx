@@ -13,7 +13,7 @@ import type { ViewRef } from 'nsh'
 import type { SheetBottomTokenContract } from './tokens'
 import type { SheetSurfaceProps } from './types'
 
-import { effect, safeArea, Scroll, setAccessibilityFocus, signal, View } from 'nsh'
+import { effect, safeArea, Scroll, setAccessibilityFocus, signal, untracked, View } from 'nsh'
 import { FocusTrapSentinel } from '../../foundation/focus-sentinel'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -63,7 +63,7 @@ export function SheetSurface(props: SheetSurfaceProps) {
     if (focusedFirstStop || firstStop() === undefined)
       return
     focusedFirstStop = true
-    focusFirstStop()
+    untracked(focusFirstStop)
   })
 
   /** The sheet's parts by test id: `<testID>-<part>`. */

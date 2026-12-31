@@ -26,6 +26,7 @@ import { TimePickerDialLabel } from './dial-label'
 import { dialLabels } from './dial-labels'
 import { dialFaceHour } from './dial-math'
 import { dialPhaseLayout } from './layout'
+import { createTimePickerLabelFocus } from './picker-gesture'
 
 /** One phase's face content: selector track, numbered targets and selector handle. */
 function TimePickerDialPhase(props: {
@@ -35,6 +36,7 @@ function TimePickerDialPhase(props: {
 }) {
   const m = props.model
   const phase = props.phase
+  const focus = createTimePickerLabelFocus(m)
   const drawTrack = (cx: CanvasRenderingContext2D, size: { width: number, height: number }) => {
     drawTimeDialTrack(cx, size, {
       dialSize: m.dialSize(),
@@ -72,7 +74,7 @@ function TimePickerDialPhase(props: {
         draw={drawTrack}
       />
       {dialLabels(phase, m.variant()).map((label, index) => (
-        <TimePickerDialLabel model={m} gesture={props.gesture} label={label} index={index} />
+        <TimePickerDialLabel model={m} gesture={props.gesture} focus={focus} label={label} index={index} />
       ))}
       <TimePickerDialHandle model={m} phase={phase} />
     </View>
@@ -144,12 +146,18 @@ export function TimePickerDial(props: { model: TimePickerModel, gesture: TimePic
         }}
         draw={drawFace}
       />
-      <If when={m.phase() === 'hour'}>
-        <TimePickerDialPhase model={m} gesture={props.gesture} phase="hour" />
-      </If>
-      <If when={m.phase() === 'minute'}>
-        <TimePickerDialPhase model={m} gesture={props.gesture} phase="minute" />
-      </If>
+      <Each of={m.phase() === 'hour'
+        ? [`hour:${m.variant()}`]
+        : []}
+      >
+        {() => <TimePickerDialPhase model={m} gesture={props.gesture} phase="hour" />}
+      </Each>
+      <Each of={m.phase() === 'minute'
+        ? [`minute:${m.variant()}`]
+        : []}
+      >
+        {() => <TimePickerDialPhase model={m} gesture={props.gesture} phase="minute" />}
+      </Each>
     </View>
   )
 }

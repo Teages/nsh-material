@@ -16,8 +16,9 @@
 
 import type { SearchViewProps } from './types'
 
-import { effect, Keyboard, signal } from 'nsh'
+import { Keyboard } from 'nsh'
 import { ModalSurface } from '../../foundation/modal-surface'
+import { createMountLatch } from '../../foundation/motion'
 import { bindSearchViewKeys } from './keys'
 import { SearchSurface } from './surface'
 
@@ -27,11 +28,7 @@ export type { SearchResultItem, SearchViewLayout, SearchViewProps, SearchViewVar
 
 /** Renders the docked or full-screen Material 3 search surface with a query field and results. */
 export function SearchView(props: SearchViewProps) {
-  const mounted = signal(false)
-  effect(() => {
-    if (props.open)
-      mounted.set(true)
-  })
+  const mount = createMountLatch(() => props.open)
 
   const close = () => {
     Keyboard.dismiss()
@@ -40,7 +37,7 @@ export function SearchView(props: SearchViewProps) {
   bindSearchViewKeys(props, close)
 
   const onExited = () => {
-    mounted.set(false)
+    mount.markExited()
     const returnFocus = props.returnFocus
     if (returnFocus === undefined)
       return
@@ -53,9 +50,9 @@ export function SearchView(props: SearchViewProps) {
   }
 
   return (
-    <If when={mounted()}>
+    <If when={mount.mounted()}>
       <ModalSurface
-        open={mounted()}
+        open={mount.mounted()}
         onDismissAttempt={close}
         placement="center"
       >

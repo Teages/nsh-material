@@ -19,7 +19,7 @@ import type { BaseTheme } from '../../foundation/token/material-theme'
 import type { TopAppBarTokenContract } from './tokens'
 import type { TopAppBarActionItem, TopAppBarProps, TopAppBarSize } from './types'
 
-import { effect, signal } from 'nsh'
+import { computed, linkedSignal, signal } from 'nsh'
 import { bezierFrom, cornerRadiusFrom, durationFrom } from '../../foundation/token/read'
 import {
   appBarActionLabel,
@@ -32,7 +32,9 @@ import {
   appBarBarHeight,
   appBarBottomTitleAlpha,
   appBarCenterTitleOffset,
+  appBarCollapsedFraction,
   appBarCollapsedHeight,
+  appBarOffsetFloor,
   appBarTitleBottomPadding,
   appBarTitleReserve,
   appBarTopTitleAlpha,
@@ -44,7 +46,7 @@ import {
   TITLE_BOTTOM_PADDING,
   TITLE_INSET,
 } from './layout'
-import { topAppBarScrollBackground } from './scroll'
+import { appBarTakesOnScroll, collapsingSize, topAppBarScrollBackground } from './scroll'
 
 export function createTopAppBarModel(
   props: TopAppBarProps,
@@ -53,10 +55,9 @@ export function createTopAppBarModel(
 ) {
   // nsh looks a context up once: the caller binds `tokens` and the theme in the component body, so
   // the model takes both as arguments rather than looking anything up itself.
-  const elevated = signal(false)
-  // 0 expanded … 1 fully collapsed; driven by collapseOnScroll / exitUntilCollapsed.
-  const collapsedFraction = signal(0)
-  const collapsed = () => collapsedFraction() >= 1
+  // The polled `scrollValue` channel's last sample (written by the async poll in ./scroll).
+  const polledElevated = signal(false)
+  const polledCollapsedFraction = signal(0)
 
   // ── Adaptive actions (androidx AppBarRow measure policy) ────────────
   // The bar's own width, the leading slot's and each action's real width,
@@ -67,18 +68,25 @@ export function createTopAppBarModel(
   const actionsWidth = signal(0)
   const titleCellWidth = signal(0)
   const actionWidths = signal<number[]>([])
-  const overflowOpen = signal(false)
   const titleWidth = signal(0)
   /**
-   * The header text the VISIBLE title cell placed (`undefined` for an element title, and until the
-   * cell has placed one). An element title is a getter that builds it again on every read, so the
-   * cell is its one reader and the invisible text probes (`title-stack`, `title-width`) measure
-   * what it reports here.
+   * The title prop read ONCE: an element title is a getter that builds it again on every read, so
+   * the memoized computed is its one reader — the visible title cell places it, and the invisible
+   * probes (`title-stack`, `title-width`) read only the string form.
    */
-  const titleText = signal<string | undefined>(undefined)
+  const title = computed(() => props.title)
+  /**
+   * The header text the VISIBLE title cell placed (`undefined` for an element title, and until the
+   * cell has placed one); the invisible text probes measure what it reports here.
+   */
+  const titleText = computed<string | undefined>(() => {
+    const value = title()
+    return typeof value === 'string'
+      ? value
+      : undefined
+  })
   const titleStackHeight = signal(0)
   const secondRowHeight = signal(0)
-  const heightOffset = signal(0)
 
   /** The leading slot's current width: 0 when the slot is absent, never a stale measurement. */
   const measuredLeadingWidth = () =>
@@ -138,6 +146,33 @@ export function createTopAppBarModel(
     return Math.max(token, chromeHeight() + titleStackHeight())
   }
 
+  const elevated = computed(() => {
+    const offset = props.scrollOffset
+    if (offset === undefined)
+      return props.scrollValue !== undefined && polledElevated()
+    return appBarTakesOnScroll({ offset, behavior: props.scrollBehavior })
+  })
+
+  // 0 expanded … 1 fully collapsed; driven by collapseOnScroll / exitUntilCollapsed.
+  const collapsedFraction = computed(() => {
+    const offset = props.scrollOffset
+    if (offset === undefined) {
+      return props.scrollValue !== undefined
+        ? polledCollapsedFraction()
+        : 0
+    }
+    if ((props.scrollBehavior ?? 'none') === 'enterAlways')
+      return 0
+    if (collapsingSize(props) === undefined)
+      return 0
+    return appBarCollapsedFraction(
+      offset,
+      expandedBaseHeight(),
+      chromeHeight(),
+    )
+  })
+  const collapsed = () => collapsedFraction() >= 1
+
   const baseHeight = () => {
     if (chromeSize() === 'small')
       return expandedBaseHeight()
@@ -156,6 +191,35 @@ export function createTopAppBarModel(
   /** A single-row medium/large bar keeps its 64dp chrome row under `enterAlways`. */
   const keepsChromeRow = () =>
     props.secondRow === undefined && (props.size ?? 'small') !== 'small'
+
+  // The caller-driven `scrollOffset` height (enterAlways): accumulates the offset delta from where
+  // the previous pass left it, clamped to the bar's limit. An accumulating computed derives it
+  // without writing a signal from an effect.
+  const heightState = computed<{ offset: number, value: number }>((prev) => {
+    const offset = props.scrollOffset
+    if (offset === undefined)
+      return { offset: 0, value: 0 }
+    const previousOffset = prev?.offset ?? 0
+    const previousValue = prev?.value ?? 0
+    const delta = offset - previousOffset
+    // Pinned/none/exitUntilCollapsed leaves the height alone; enterAlways adds
+    // the delta, clamped to the bar's limit (AppBar.kt ~3347-3352 / ~3417-3431).
+    if ((props.scrollBehavior ?? 'none') !== 'enterAlways')
+      return { offset, value: 0 }
+    const expanded = baseHeight() + secondRowExtra()
+    // androidx limits the whole single-row bar but only the expanded section
+    // of a two-row bar — the 64dp chrome row never leaves (AppBar.kt ~2915).
+    const floor = appBarOffsetFloor({
+      expanded,
+      chrome: chromeHeight(),
+      keepsChromeRow: keepsChromeRow(),
+    })
+    return {
+      offset,
+      value: Math.min(0, Math.max(floor, previousValue - delta)),
+    }
+  })
+  const heightOffset = computed(() => heightState().value)
 
   const barHeight = () => appBarBarHeight({
     base: baseHeight(),
@@ -271,10 +335,12 @@ export function createTopAppBarModel(
     })
   }
 
-  // Close the overflow menu when resizing makes the actions fit again.
-  effect(() => {
-    if (visibleActionCount() >= actionList().length)
-      overflowOpen.set(false)
+  // Close the overflow menu when resizing makes the actions fit again: the linked signal resets
+  // to closed whenever the overflow condition changes.
+  const hasOverflow = computed(() => visibleActionCount() < actionList().length)
+  const overflowOpen = linkedSignal<boolean>(() => {
+    hasOverflow()
+    return false
   })
 
   /** An action's NAME (no badge text), shared by the visible row and the overflow menu. */
@@ -296,6 +362,8 @@ export function createTopAppBarModel(
     elevated,
     collapsedFraction,
     collapsed,
+    polledElevated,
+    polledCollapsedFraction,
     barWidth,
     leadingWidth,
     actionsWidth,
@@ -303,6 +371,7 @@ export function createTopAppBarModel(
     actionWidths,
     overflowOpen,
     titleWidth,
+    title,
     titleText,
     titleStackHeight,
     secondRowHeight,

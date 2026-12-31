@@ -15,7 +15,7 @@ import type { ViewRef } from 'nsh'
 import type { TimePickerModel } from './picker-model'
 import type { TimePickerPhase } from './types'
 
-import { effect, Text, View } from 'nsh'
+import { effect, Text, untracked, View } from 'nsh'
 import { TimePickerDisplayField } from './display-field'
 
 export function TimePickerDisplayFields(props: { model: TimePickerModel }) {
@@ -26,7 +26,7 @@ export function TimePickerDisplayFields(props: { model: TimePickerModel }) {
   effect(() => {
     const node = nodes[m.phase()]
     if (node)
-      m.props.activeFieldRef?.(node)
+      untracked(() => m.props.activeFieldRef?.(node))
   })
   const onNode = (field: TimePickerPhase, node: ViewRef) => {
     nodes[field] = node

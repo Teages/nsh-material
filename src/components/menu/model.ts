@@ -20,7 +20,7 @@ import type { MenuContextValue, MenuFocusRow } from './context'
 import type { MenusTokenContract, MenuTokenContract } from './tokens'
 import type { MenuColor, MenuProps, MenuVariant } from './types'
 
-import { effect, Keyboard, platform, setAccessibilityFocus, signal, windowSize } from 'nsh'
+import { effect, Keyboard, platform, setAccessibilityFocus, signal, untracked, windowSize } from 'nsh'
 import { menuMaxHeight } from './geometry'
 
 /** The menu's own props plus the unmount report; `{...props}` keeps every prop a getter. */
@@ -79,12 +79,18 @@ export function createMenuModel(
   const focusWithin = signal(false)
   /** The row holding the keyboard focus, by identity. */
   const activeRow = signal<MenuFocusRow | null>(null)
-  /** A panel whose first row should take the focus as soon as it has rows. */
-  const pendingPanel = signal<{ panel: unknown | null } | null>(null)
+  /** A panel whose first row should take the focus as soon as it has rows (a plain request). */
+  let pendingPanel: { panel: unknown | null } | null = null
+  /** Bumped by a handler's `focusPanel` request so the panel-focus effect re-runs. */
+  const panelFocusRequest = signal(0)
+  /** Whether a body registration has not been published yet. */
+  let rowsPending = false
   /** The panel's rows in tree order (row bodies run in tree order). */
   const rows: MenuFocusRow[] = []
   /** Registered groups per panel (`null` = root), in tree order. */
   const groupsVersion = signal(0)
+  /** Whether a body group registration has not been published yet. */
+  let groupsPending = false
   const groups: { panel: unknown | null }[] = []
   const groupsOf = (panel: unknown | null) => {
     groupsVersion()
@@ -124,14 +130,6 @@ export function createMenuModel(
       setTimeout(() => row.node()?.focus(), 0)
     }
   }
-  const settlePanelFocus = (panel: unknown | null) => {
-    const list = rowsOf(panel)
-    const row = focusableRowsOf(panel)[0] ?? list[0]
-    if (!row)
-      return false
-    focusRow(row)
-    return true
-  }
   const menuContext: MenuContextValue = {
     path: () => submenuPath(),
     variant,
@@ -154,7 +152,10 @@ export function createMenuModel(
     focusRow,
     rowsOf,
     parentRowOf,
-    focusPanel: panel => pendingPanel.set({ panel }),
+    focusPanel: (panel) => {
+      pendingPanel = { panel }
+      panelFocusRequest.update(n => n + 1)
+    },
     openAt: (token, parent) => {
       const current = submenuPath()
       const at = parent == null
@@ -187,24 +188,38 @@ export function createMenuModel(
     },
     registerRow: (row) => {
       rows.push(row)
-      rowsVersion.update(n => n + 1)
-      return () => {
-        const at = rows.indexOf(row)
-        if (at < 0)
-          return
-        rows.splice(at, 1)
-        // A row that leaves takes the focus latch with it.
-        if (activeRow() === row)
-          activeRow.set(null)
-        rowsVersion.update(n => n + 1)
+      rowsPending = true
+      return {
+        sync: () => {
+          if (!rowsPending)
+            return
+          rowsPending = false
+          rowsVersion.update(n => n + 1)
+        },
+        unregister: () => {
+          const at = rows.indexOf(row)
+          if (at < 0)
+            return
+          rows.splice(at, 1)
+          // A row that leaves takes the focus latch with it.
+          if (activeRow() === row)
+            activeRow.set(null)
+          rowsVersion.update(n => n + 1)
+        },
       }
     },
     groupCount: panel => groupsOf(panel).length,
     registerGroup: (panel) => {
       const entry = { panel }
       groups.push(entry)
-      groupsVersion.update(n => n + 1)
+      groupsPending = true
       return {
+        sync: () => {
+          if (!groupsPending)
+            return
+          groupsPending = false
+          groupsVersion.update(n => n + 1)
+        },
         index: () => groupsOf(panel).indexOf(entry),
         count: () => groupsOf(panel).length,
         unregister: () => {
@@ -249,22 +264,28 @@ export function createMenuModel(
     focusedForOpen = true
     focusedScrolling = scrollingNow
     focusedRow = first
-    focusRow(first)
+    // The focus transfer and its latches are imperative; keep their writes outside
+    // the effect's tracking scope.
+    untracked(() => focusRow(first))
   })
 
   // The queued panel focus: a submenu's rows register when its panel mounts, so the
   // request waits for them; a request for a panel no longer on the open path is stale.
   effect(() => {
-    const pending = pendingPanel()
-    if (pending == null)
+    panelFocusRequest()
+    const pending = pendingPanel
+    if (pending === null)
       return
     if (pending.panel != null && !menuContext.path().includes(pending.panel)) {
-      pendingPanel.set(null)
+      pendingPanel = null
       return
     }
-    if (!settlePanelFocus(pending.panel))
+    const list = rowsOf(pending.panel)
+    const target = focusableRowsOf(pending.panel)[0] ?? list[0]
+    if (target === undefined)
       return
-    pendingPanel.set(null)
+    pendingPanel = null
+    untracked(() => focusRow(target))
   })
 
   // The outside-press dismissal, keyboard first: the panel, the field or nothing may

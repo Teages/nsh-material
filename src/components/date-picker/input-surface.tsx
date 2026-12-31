@@ -15,7 +15,7 @@ import type { InputRef } from 'nsh'
 import type { DateInputTokenContract, DatePickerTokenContract } from './tokens'
 import type { DatePickerInputDialogProps } from './types'
 
-import { cleanup, effect, Keyboard, keymap, setAccessibilityFocus, signal, View } from 'nsh'
+import { cleanup, effect, Keyboard, keymap, setAccessibilityFocus, signal, untracked, View } from 'nsh'
 import { formatLongISO, normalizeISO } from '../../foundation/calendar'
 import { ModalSurface } from '../../foundation/modal-surface'
 import { createCentredModalTransition } from '../../foundation/modal-transition'
@@ -91,8 +91,9 @@ export function InputSurface(props: InputDialogSurfaceProps) {
   effect(() => {
     if (focusedOnce || fieldNode === undefined)
       return
+    const node = fieldNode
     focusedOnce = true
-    setAccessibilityFocus(fieldNode)
+    untracked(() => setAccessibilityFocus(node))
   })
 
   return (

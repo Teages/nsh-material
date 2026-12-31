@@ -204,26 +204,22 @@ function PlaygroundApp(props: { playground: Playground }): JSX.Element {
   const view = signal(launch.view)
   const knobs = createKnobStore(spec.subject.knobs, launch.knobs)
   const stageKnobs = createKnobStore(STAGE_KNOBS, launch.stage)
-  // Every event is posted as it happens: the strip shows the latest, the page
-  // (and a test's handlers) read the sequence.
-  const log = createEventLog((event) => {
-    if (host.available())
-      host.post('playground.event', event)
-  })
   const remount = signal(0)
   const controlHeight = signal(0)
   const stageHeight = signal(0)
-  const example = () => entry.examples.find(candidate => candidate.id === view())
-  const stage = () => resolveStage(spec, example(), knobs)
-
   // A view change, a remount or a change to a remounting knob is a fresh
   // subject: its log starts over.
-  effect(() => {
-    view()
-    remount()
-    knobs.generation()
-    log.clear()
-  })
+  // Every event is posted as it happens: the strip shows the latest, the page
+  // (and a test's handlers) read the sequence.
+  const log = createEventLog(
+    (event) => {
+      if (host.available())
+        host.post('playground.event', event)
+    },
+    () => `${view()}:${remount()}:${knobs.generation()}`,
+  )
+  const example = () => entry.examples.find(candidate => candidate.id === view())
+  const stage = () => resolveStage(spec, example(), knobs)
 
   // The embedding page reads the state as it changes.
   effect(() => {

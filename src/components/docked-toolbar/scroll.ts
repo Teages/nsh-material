@@ -23,33 +23,14 @@ export const EXIT_HIDE_DISTANCE = 64
 export function bindDockedToolbarScrollExit(model: DockedToolbarModel) {
   const { props, hidden } = model
   // A growing offset (content scrolling down) hides the bar, a shrinking one re-enters.
-  let prevOffset = props.scrollOffset ?? 0
+  // The visibility itself is derived from the offset in the model; this effect only
+  // reports flips to the caller.
+  let lastHidden = false
   effect(() => {
-    const behavior = props.scrollBehavior ?? 'fixed'
-    const offset = props.scrollOffset ?? 0
-    if (behavior !== 'exit-always') {
-      prevOffset = offset
-      if (hidden()) {
-        hidden.set(false)
-        props.onVisibilityChange?.(true)
-      }
+    const next = hidden()
+    if (next === lastHidden)
       return
-    }
-    const delta = offset - prevOffset
-    prevOffset = offset
-    if (Math.abs(delta) < 0.5)
-      return
-    if (delta > 0 && offset > 0) {
-      if (!hidden()) {
-        hidden.set(true)
-        props.onVisibilityChange?.(false)
-      }
-    }
-    else if (delta < 0) {
-      if (hidden()) {
-        hidden.set(false)
-        props.onVisibilityChange?.(true)
-      }
-    }
+    lastHidden = next
+    props.onVisibilityChange?.(!next)
   })
 }

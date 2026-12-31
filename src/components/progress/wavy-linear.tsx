@@ -16,8 +16,8 @@
 import type { AnimatedNode } from 'nsh'
 import type { ProgressTokenContract } from './tokens'
 import type { WavyLinearProgressProps } from './types'
-import type { WavyHandoffState } from './wavy-handoff'
-import { Canvas, cleanup, createAnimatedValue, effect, reduceMotion, signal } from 'nsh'
+import type { WavyHandoffPhase, WavyHandoffState } from './wavy-handoff'
+import { Canvas, cleanup, computed, createAnimatedValue, effect, reduceMotion, signal } from 'nsh'
 import { timingTo } from '../../foundation/motion'
 import { useCompTokens } from '../../foundation/token/component-tokens'
 import { useMaterialTheme } from '../../foundation/token/material-theme'
@@ -46,6 +46,15 @@ import {
   wavyHandoffCycleAction,
   wavyHandoffGoal,
 } from './wavy-handoff'
+
+interface WavyMemo {
+  state: WavyHandoffState
+  reduced: boolean
+  changed: boolean
+  phaseChange?: { from: WavyHandoffPhase, to: WavyHandoffPhase }
+  fromSettle: boolean
+  appliedSettle: number
+}
 
 /** The Expressive wavy linear bar: indeterminate by default, determinate when `value` is finite. */
 export function WavyLinearProgress(props: WavyLinearProgressProps) {
@@ -89,11 +98,17 @@ export function WavyLinearProgress(props: WavyLinearProgressProps) {
   const env = amplitudeEnvelope(() => resolveWavyProgress(props.value) ?? 0.5, md)
 
   const initialTarget = resolveWavyProgress(props.value)
-  const state = signal<WavyHandoffState>(initialWavyHandoff(initialTarget))
-  const lastFinite = signal(initialTarget ?? 0)
   const handoff = createAnimatedValue(initialTarget === null
     ? 0
     : 1)
+  const lastFinite = computed<number>((prev) => {
+    const target = resolveWavyProgress(props.value)
+    if (target !== null)
+      return target
+    return prev ?? 0
+  })
+  const settleRequest = signal<{ seq: number, phase: WavyHandoffPhase } | null>(null)
+  let settleSeq = 0
   let disposed = false
   cleanup(() => {
     disposed = true
@@ -101,51 +116,126 @@ export function WavyLinearProgress(props: WavyLinearProgressProps) {
       void node.stop()
   })
 
-  effect(() => {
+  const waveMemo = computed<WavyMemo>((prev) => {
     const target = resolveWavyProgress(props.value)
-    if (target !== null)
-      lastFinite.set(target)
-    const current = state()
-    const next = nextWavyHandoff(current, target)
     const reduced = reduceMotion()
+    const settle = settleRequest()
+    const prevState = prev?.state
+    const prevAppliedSettle = prev?.appliedSettle ?? 0
+    const appliedSettle = settle !== null && settle.seq > prevAppliedSettle
+      ? settle.seq
+      : prevAppliedSettle
     if (reduced) {
-      const settled = initialWavyHandoff(next.target)
+      const next = initialWavyHandoff(target)
+      const changed = prevState === undefined
+        || prevState.phase !== next.phase
+        || prevState.target !== next.target
+        || prevState.from !== next.from
+      const phaseChange = prevState !== undefined && prevState.phase !== next.phase
+        ? { from: prevState.phase, to: next.phase }
+        : undefined
       if (
-        settled.phase !== current.phase
-        || settled.target !== current.target
-        || settled.from !== current.from
+        prev !== undefined
+        && prev.reduced
+        && !changed
+        && prevAppliedSettle === appliedSettle
       ) {
-        if (settled.phase === 'determinate' && current.phase !== 'determinate')
+        return prev
+      }
+      return {
+        state: changed
+          ? next
+          : (prevState ?? next),
+        reduced: true,
+        changed,
+        phaseChange,
+        fromSettle: false,
+        appliedSettle,
+      }
+    }
+    let next = prevState === undefined
+      ? initialWavyHandoff(target)
+      : nextWavyHandoff(prevState, target)
+    let fromSettle = false
+    if (
+      settle !== null
+      && settle.seq > prevAppliedSettle
+      && next.phase === settle.phase
+      && (next.phase === 'handoff-to-determinate' || next.phase === 'handoff-to-indeterminate')
+    ) {
+      next = initialWavyHandoff(next.target)
+      fromSettle = true
+    }
+    const changed = prevState === undefined
+      || prevState.phase !== next.phase
+      || prevState.target !== next.target
+      || prevState.from !== next.from
+    const phaseChange = prevState !== undefined && prevState.phase !== next.phase
+      ? { from: prevState.phase, to: next.phase }
+      : undefined
+    if (
+      prev !== undefined
+      && !prev.reduced
+      && !changed
+      && prevAppliedSettle === appliedSettle
+    ) {
+      return prev
+    }
+    return {
+      state: changed
+        ? next
+        : (prevState ?? next),
+      reduced: false,
+      changed,
+      phaseChange,
+      fromSettle,
+      appliedSettle,
+    }
+  })
+  const state = computed(() => waveMemo().state)
+  const requestSettle = (phase: WavyHandoffPhase) => {
+    if (disposed)
+      return
+    settleRequest.set({ seq: ++settleSeq, phase })
+  }
+
+  let seenMemo: WavyMemo | undefined
+  effect(() => {
+    const memo = waveMemo()
+    if (seenMemo === memo)
+      return
+    const previous = seenMemo
+    seenMemo = memo
+    if (previous === undefined)
+      return
+    const next = memo.state
+    if (memo.reduced) {
+      if (!memo.changed)
+        return
+      handoff.set(wavyHandoffGoal(next))
+      if (memo.phaseChange !== undefined) {
+        const from = memo.phaseChange.from
+        if (next.phase === 'determinate' && from !== 'determinate')
           freezeLines()
-        else if (settled.phase === 'indeterminate' && current.phase !== 'indeterminate')
+        else if (next.phase === 'indeterminate' && from !== 'indeterminate')
           startLines()
-        state.set(settled)
-        handoff.set(wavyHandoffGoal(settled))
       }
       return
     }
-    if (
-      next.phase === current.phase
-      && next.target === current.target
-      && next.from === current.from
-    ) {
+    if (memo.fromSettle || memo.phaseChange === undefined)
       return
-    }
-    state.set(next)
-    if (next.phase === current.phase)
-      return
-    const action = wavyHandoffCycleAction(current.phase, next.phase)
+    const action = wavyHandoffCycleAction(memo.phaseChange.from, memo.phaseChange.to)
     const settleTo = (goal: number) => {
       void timingTo(handoff, goal, {
         duration: durationFrom(md, 'long2'),
         easing: easingFrom(md, 'emphasized.decelerate'),
-      }, reduced).then(({ finished }) => {
+      }, false).then(({ finished }) => {
         if (disposed || !finished)
           return
         const latest = state()
         if (latest.phase !== next.phase)
           return
-        state.set(initialWavyHandoff(latest.target))
+        requestSettle(next.phase)
       })
     }
     if (action === 'finish-then-restart') {
@@ -154,7 +244,7 @@ export function WavyLinearProgress(props: WavyLinearProgressProps) {
       void timingTo(handoff, 1, {
         duration: durationFrom(md, 'short2'),
         easing: easingFrom(md, 'emphasized.accelerate'),
-      }, reduced).then(({ finished }) => {
+      }, false).then(({ finished }) => {
         if (disposed || !finished || state().phase !== next.phase)
           return
         startLines()
