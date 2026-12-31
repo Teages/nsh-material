@@ -1,7 +1,7 @@
 /**
  * Internal control glyphs for `nsh-material` components (not exported publicly).
  *
- * Contains only the 16 structural chrome glyphs required by MD3 components
+ * Contains only the 17 structural chrome glyphs required by MD3 components
  * themselves (checkmarks, close affordances, chevrons, dropdown arrows,
  * overflow dots, search/menu/edit/event defaults), drawn directly on `<Canvas>`
  * on a 24×24 grid with zero external icon-set or asset dependencies.
@@ -17,6 +17,7 @@ export type InternalGlyphName
     | 'arrow-back'
     | 'arrow-drop-down'
     | 'arrow-forward'
+    | 'arrow-right'
     | 'check'
     | 'chevron-left'
     | 'chevron-right'
@@ -85,6 +86,14 @@ const GLYPHS: Record<InternalGlyphName, GlyphDrawer> = {
     cx.lineTo(20, 12)
     cx.lineTo(14, 18)
     cx.stroke()
+  },
+  'arrow-right': (cx) => {
+    cx.beginPath()
+    cx.moveTo(10, 7)
+    cx.lineTo(15, 12)
+    cx.lineTo(10, 17)
+    cx.closePath()
+    cx.fill()
   },
   'check': (cx) => {
     cx.beginPath()

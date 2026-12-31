@@ -36,6 +36,8 @@ function CascadingDemo() {
   const events = signal<string[]>([])
   const rowW = signal(0)
   const subX = signal(-1)
+  const narrowRowW = signal(0)
+  const wideSubW = signal(0)
   const log = (event: string) => events.update(all => [...all, event])
   return (
     <View style={{ flexDirection: 'column', rowGap: 8 }}>
@@ -121,11 +123,30 @@ function CascadingDemo() {
             )}
           />
           <MenuItem label="Copy" testID="mx-cascade-copy" onPress={() => log('copy')} />
+          <MenuItem
+            label="File"
+            testID="mx-cascade-narrow"
+            onLayout={({ bounds: b }) => narrowRowW.set(b.size.width)}
+            onSubmenuLayout={({ bounds: b }) => wideSubW.set(b.size.width)}
+            submenuTestID="mx-cascade-wide-sub"
+            submenu={() => (
+              <MenuItem
+                label="Open Project Folder…"
+                trailingText="⇧⌘O"
+                testID="mx-cascade-wide-item"
+                onPress={() => {
+                  picked.set('wide')
+                  open.set(false)
+                }}
+              />
+            )}
+          />
         </Menu>
       </View>
       <Caption testID="mx-cascade-picked">{`Picked: ${picked()}`}</Caption>
       <Caption testID="mx-cascade-events">{events().join('|') || 'no events'}</Caption>
       <Caption testID="mx-cascade-frame">{`row:${Math.round(rowW())} sub-x:${Math.round(subX())}`}</Caption>
+      <Caption testID="mx-cascade-wide-frame">{`narrow:${Math.round(narrowRowW())} wide:${Math.round(wideSubW())}`}</Caption>
     </View>
   )
 }

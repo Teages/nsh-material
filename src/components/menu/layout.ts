@@ -141,6 +141,7 @@ export function menuSubmenuBox(clipped: boolean, grouped = false): ViewStyle {
     left: '100%',
     top: 0,
     zIndex: 30,
+    width: 'max-content',
     ...containerBox(clipped, grouped),
   }
 }

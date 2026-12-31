@@ -63,6 +63,25 @@ test('cascading: the submenu opens at the row\'s side and selection reports thro
   expect(app.shows('id:mx-cascade-sub')).toBe(false)
 })
 
+test('cascading: a submenu expands to its own content width instead of clamping to a narrow parent row', async () => {
+  const app = await open('../../fixtures/menu-gaps.tsx', { clock: {} })
+  await app.press('id:dx-cascade-open')
+  await app.waitFor('id:mx-cascade')
+  await app.press('id:mx-cascade-narrow')
+  await app.waitFor('id:mx-cascade-wide-sub')
+  await app.waitUntil(() => {
+    const caption = app.texts().find(t => t.startsWith('narrow:'))
+    if (!caption)
+      return false
+    const [narrow, wide] = caption.replace('narrow:', '').split(' wide:').map(Number)
+    return narrow > 0 && wide > 0
+  })
+  const caption = app.texts().find(t => t.startsWith('narrow:'))!
+  const [narrow, wide] = caption.replace('narrow:', '').split(' wide:').map(Number)
+  expect(wide).toBeGreaterThan(narrow)
+  expect(wide).toBeLessThanOrEqual(280)
+})
+
 test('cascading: a nested chain navigates and reports the leaf selection', async () => {
   const app = await open('../../fixtures/menu-gaps.tsx', { clock: {} })
   await app.press('id:dx-cascade-open')
