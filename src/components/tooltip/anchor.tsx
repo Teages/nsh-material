@@ -86,12 +86,12 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
           ]}
       onAccessibilityAction={(e) => {
         if (!m.neutral() && m.props.trigger !== 'controlled' && e.actionName === 'showTooltip')
-          m.visible.set(true)
+          m.reveal()
       }}
       onLongPress={
         m.props.trigger === 'controlled'
           ? undefined
-          : () => m.visible.set(true)
+          : m.reveal
       }
       // The ENTER edge reveals after the hover `delay` (a hand-off from another tooltip skips it);
       // a resting pointer suspends the transient timer. The OUT edge dismisses at once.
@@ -111,10 +111,7 @@ export function TooltipAnchor(props: { model: TooltipModel }) {
       onFocus={
         m.neutral() || m.props.trigger === 'controlled'
           ? undefined
-          : () => {
-              m.focusRevealed.set(true)
-              m.visible.set(true)
-            }
+          : m.focus
       }
       // The blur that follows a focus reveal dismisses (androidx `receivedKeyboardFocus`), but
       // never a persistent pill: only an explicit dismissal closes that one.

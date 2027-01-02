@@ -21,12 +21,13 @@ import { cleanup, computed, effect, Keyboard, keymap, linkedSignal, signal, untr
 import { createMountLatch } from '../../foundation/motion'
 import { TOOLTIP_TRANSIENT_MS } from '../tooltip'
 import { tooltipAddsDescription } from '../tooltip/description'
-import { holdTooltip, isTooltipWarm } from '../tooltip/open-tooltips'
+import { areTooltipsSuppressed, holdTooltip, isTooltipWarm } from '../tooltip/open-tooltips'
 
 export function createRichTooltipModel(props: RichTooltipProps) {
   // The wrapper paints only `md.sys` rows, so the model takes props alone (the pill binds its own).
   /** Off: nothing shows and no trigger answers, a controlled `open` included. */
-  const disabledGate = computed(() => props.disabled === true)
+  const disabledGate = computed(() => props.disabled === true
+    || (props.trigger !== 'controlled' && areTooltipsSuppressed()))
   const disabled = () => disabledGate()
   // A change to the disabled gate resets both latches to hidden: re-enabling
   // starts hidden rather than reviving a pre-disable reveal or pending hover.

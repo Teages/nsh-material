@@ -12,8 +12,9 @@
 
 import type { MenuProps } from './types'
 
-import { cleanup, effect, Keyboard, keymap } from 'nsh'
+import { cleanup, effect, Keyboard, keymap, untracked } from 'nsh'
 import { createMountLatch } from '../../foundation/motion'
+import { suppressTooltips } from '../tooltip/open-tooltips'
 import { MenuSurface } from './surface'
 
 export function Menu(props: MenuProps) {
@@ -36,6 +37,15 @@ export function Menu(props: MenuProps) {
         props.returnFocus?.()
     }, 0)
   }
+
+  // An open menu suppresses every non-controlled tooltip: they hide at once and ignore triggers
+  // until the last open menu closes.
+  effect(() => {
+    if (!props.open)
+      return
+    const release = untracked(suppressTooltips)
+    cleanup(() => untracked(release))
+  })
 
   // Escape closes while open. The anchored mode does not bind here: the panel's Overlay
   // takes Escape and the Android back button through `onCancel`, routed to the TOP

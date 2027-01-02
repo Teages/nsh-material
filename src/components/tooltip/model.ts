@@ -17,11 +17,11 @@ import type { TooltipDescription } from './description'
 import type { TooltipPageFrame } from './layout'
 import type { TooltipProps } from './types'
 
-import { cleanup, effect, keymap, linkedSignal, signal, untracked, windowSize } from 'nsh'
+import { cleanup, computed, effect, keymap, linkedSignal, signal, untracked, windowSize } from 'nsh'
 import { modalDismissScope } from '../../foundation/modal-surface'
 import { createMountLatch } from '../../foundation/motion'
 import { tooltipAddsDescription } from './description'
-import { holdTooltip, isTooltipWarm } from './open-tooltips'
+import { areTooltipsSuppressed, holdTooltip, isTooltipWarm } from './open-tooltips'
 
 /**
  * androidx `TooltipDuration` 1500ms: how long a reveal with no pointer on the anchor stays up — the
@@ -43,10 +43,19 @@ export const TOOLTIP_HOVER_DELAY_MS = 400
 export function createTooltipModel(props: TooltipProps) {
   // The wrapper paints only `md.sys` rows and the pill binds its own, so the model takes props alone.
   const insideModal = modalDismissScope()
-  const visible = signal(false)
+  const suppressed = computed(() => props.trigger !== 'controlled' && areTooltipsSuppressed())
+  // A change to the suppression gate resets both latches to hidden: closing the menu
+  // does not revive a pre-suppression reveal or a pending hover.
+  const visible = linkedSignal<boolean>(() => {
+    suppressed()
+    return false
+  })
   const hovering = signal(false)
   /** A hover reveal waiting out `delay`; the effect below owns its timer. */
-  const hoverPending = signal(false)
+  const hoverPending = linkedSignal<boolean>(() => {
+    suppressed()
+    return false
+  })
   // androidx's `receivedKeyboardFocus`: only a blur that follows a focus reveal dismisses.
   const focusRevealed = signal(false)
   const neutral = () => props.wrapper === 'neutral'
@@ -55,9 +64,11 @@ export function createTooltipModel(props: TooltipProps) {
   // Escape suppresses a caller-driven reveal without mutating the caller's state.
   // The linked source is the caller's reveal edge: any change re-enables it.
   const callerReveal = linkedSignal(() => props.reveal === true)
-  const shown = () => (props.trigger === 'controlled'
-    ? props.open === true
-    : visible() || callerReveal())
+  const shown = () => (suppressed()
+    ? false
+    : props.trigger === 'controlled'
+      ? props.open === true
+      : visible() || callerReveal())
   /**
    * Every hide but the pointer's own: no focus reveal is left in flight (the blur that follows is
    * inert), and a caller's `reveal` is suppressed until it flips again.
@@ -189,6 +200,8 @@ export function createTooltipModel(props: TooltipProps) {
    */
   const hoverEnter = () => {
     hovering.set(true)
+    if (suppressed())
+      return
     if (hoverDelay() > 0 && !isTooltipWarm()) {
       hoverPending.set(true)
       return
@@ -227,7 +240,7 @@ export function createTooltipModel(props: TooltipProps) {
       return
     const id = setTimeout(() => {
       hoverPending.set(false)
-      if (hovering())
+      if (hovering() && !suppressed())
         visible.set(true)
     }, hoverDelay())
     cleanup(() => clearTimeout(id))
@@ -243,6 +256,18 @@ export function createTooltipModel(props: TooltipProps) {
       props.onDismiss?.()
     else
       dismissShown()
+  }
+
+  const reveal = () => {
+    if (!suppressed())
+      visible.set(true)
+  }
+
+  const focus = () => {
+    if (suppressed())
+      return
+    focusRevealed.set(true)
+    visible.set(true)
   }
 
   return {
@@ -265,6 +290,8 @@ export function createTooltipModel(props: TooltipProps) {
     hoverEnter,
     hoverLeave,
     hoverPressDown,
+    reveal,
+    focus,
     dismissOutside,
   }
 }
