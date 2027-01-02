@@ -209,24 +209,32 @@ export function menuItemRadii(
   position: MenuItemPosition,
   selected: boolean,
   radii: MenuShapeRadii,
+  groupPosition: MenuGroupPosition = 'single',
+  groupInactive = false,
 ): ViewStyle {
   if (selected)
     return { borderRadius: radii.selectedItem }
-  if (position === 'single' || position === 'middle')
-    return { borderRadius: radii.item }
-  if (position === 'first') {
-    return {
-      borderTopLeftRadius: radii.itemFirstChild,
-      borderTopRightRadius: radii.itemFirstChild,
-      borderBottomLeftRadius: radii.itemFirstChildInner,
-      borderBottomRightRadius: radii.itemFirstChildInner,
-    }
-  }
+  const atTop = position === 'first' || position === 'single'
+  const atBottom = position === 'last' || position === 'single'
+  const topIsOuter = !groupInactive && (groupPosition === 'single' || groupPosition === 'first')
+  const bottomIsOuter = !groupInactive && (groupPosition === 'single' || groupPosition === 'last')
+  const top = atTop
+    ? (topIsOuter
+        ? radii.itemFirstChild
+        : radii.itemFirstChildInner)
+    : radii.item
+  const bottom = atBottom
+    ? (bottomIsOuter
+        ? radii.itemLastChild
+        : radii.itemLastChildInner)
+    : radii.item
+  if (top === bottom)
+    return { borderRadius: top }
   return {
-    borderTopLeftRadius: radii.itemLastChildInner,
-    borderTopRightRadius: radii.itemLastChildInner,
-    borderBottomLeftRadius: radii.itemLastChild,
-    borderBottomRightRadius: radii.itemLastChild,
+    borderTopLeftRadius: top,
+    borderTopRightRadius: top,
+    borderBottomLeftRadius: bottom,
+    borderBottomRightRadius: bottom,
   }
 }
 

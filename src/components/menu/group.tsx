@@ -11,7 +11,7 @@
  */
 
 import type { MenusTokenContract } from './tokens'
-import type { MenuGroupProps } from './types'
+import type { MenuGroupPosition, MenuGroupProps } from './types'
 
 import { cleanup, effect, signal, untracked, View } from 'nsh'
 import { noTransitionWhenReduced } from '../../foundation/motion'
@@ -23,9 +23,6 @@ import { MenuContext, MenuGroupContext, SubmenuScope } from './context'
 import { menuGroupSurface } from './data'
 import { menuGroupPosition, menuItemPosition } from './layout'
 import { MENUS_TOKEN_NAME, MENUS_TOKENS } from './tokens'
-
-/** AndroidX's selectable-item horizontal inset: the group's rows sit 4dp inside its surface. */
-const GROUP_HORIZONTAL_INSET = 4
 
 export function MenuGroup(props: MenuGroupProps) {
   const md = useMaterialTheme()
@@ -72,8 +69,10 @@ export function MenuGroup(props: MenuGroupProps) {
     slot.unregister()
   })
   const expressive = () => menuCtx.variant() === 'expressive'
+  const groupPosition = (): MenuGroupPosition => menuGroupPosition(slot.index(), slot.count())
+  const groupInactive = () => hasBeenHovered() && !hovered()
   return (
-    <MenuGroupContext.Provider value={{ registerItem }}>
+    <MenuGroupContext.Provider value={{ registerItem, groupPosition, groupInactive }}>
       <View
         testID={props.testID}
         class={props.class}
@@ -90,14 +89,14 @@ export function MenuGroup(props: MenuGroupProps) {
                   : undefined,
                 paddingTop: menus.groupPadding(),
                 paddingBottom: menus.groupPadding(),
-                paddingLeft: GROUP_HORIZONTAL_INSET,
-                paddingRight: GROUP_HORIZONTAL_INSET,
+                paddingLeft: menus.groupPadding(),
+                paddingRight: menus.groupPadding(),
                 flexDirection: 'column',
                 alignItems: 'stretch',
                 ...menuGroupSurface(md, menus, {
                   color: menuCtx.color(),
-                  position: menuGroupPosition(slot.index(), slot.count()),
-                  inactive: hasBeenHovered() && !hovered(),
+                  position: groupPosition(),
+                  inactive: groupInactive(),
                 }),
                 transitionProperty: 'borderRadius',
                 ...springTransition(springFrom(md, 'defaultEffects'), bezierFrom(md, 'standard')),

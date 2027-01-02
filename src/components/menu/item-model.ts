@@ -119,8 +119,15 @@ export function createMenuItemModel(
   const itemRadii = () => {
     if (!expressive())
       return {}
-    if (groupItem)
-      return menuItemRadii(groupItem.position(), props.selected === true, menuShapeRadii(md, menus))
+    if (groupItem && groupCtx) {
+      return menuItemRadii(
+        groupItem.position(),
+        props.selected === true,
+        menuShapeRadii(md, menus),
+        groupCtx.groupPosition(),
+        groupCtx.groupInactive(),
+      )
+    }
     return {
       borderRadius: cornerRadiusFrom(
         md,

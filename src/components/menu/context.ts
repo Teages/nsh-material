@@ -74,6 +74,10 @@ export interface MenuGroupItemSlot {
 /** The group's local row registry: `MenuItem`s register for first/middle/last shapes. */
 export interface MenuGroupContextValue {
   registerItem: () => MenuGroupItemSlot
+  /** The group's own position among the menu's groups, for concentric row corners. */
+  groupPosition: () => MenuGroupPosition
+  /** True while a previously hovered group is morphing to the inactive shape. */
+  groupInactive: () => boolean
 }
 
 /** A row's handle for the surface's focus model: its native view plus its identity. */
