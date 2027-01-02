@@ -14,9 +14,12 @@
 import type { MenuItemModel } from './item-model'
 
 import { View } from 'nsh'
+import { noTransitionWhenReduced } from '../../foundation/motion'
+import { springTransition } from '../../foundation/style'
+import { bezierFrom, springFrom } from '../../foundation/token/read'
 import { MenuGroupContext, SubmenuScope } from './context'
 import { menuContainerSurface } from './data'
-import { menuSubmenuBox } from './layout'
+import { menuPanelInactive, menuSubmenuBox } from './layout'
 
 /**
  * The submenu surface, at the row's trailing edge, so it opens next to the parent item
@@ -40,7 +43,15 @@ export function MenuItemSubmenu(props: { model: MenuItemModel }) {
             expressive: m.expressive(),
             color: m.color(),
             grouped: grouped(),
+            inactive: menuPanelInactive(m.token, m.menuCtx.path()),
           }),
+          m.expressive() && !grouped()
+            ? {
+                transitionProperty: 'borderRadius',
+                ...springTransition(springFrom(m.md, 'defaultEffects'), bezierFrom(m.md, 'standard')),
+                ...noTransitionWhenReduced(),
+              }
+            : {},
         ]}
       >
         <SubmenuScope.Provider value={m.token}>

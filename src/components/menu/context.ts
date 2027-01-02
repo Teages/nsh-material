@@ -76,7 +76,7 @@ export interface MenuGroupContextValue {
   registerItem: () => MenuGroupItemSlot
   /** The group's own position among the menu's groups, for concentric row corners. */
   groupPosition: () => MenuGroupPosition
-  /** True while a previously hovered group is morphing to the inactive shape. */
+  /** True while a deeper submenu is open: the group's panel is unfocused and morphs. */
   groupInactive: () => boolean
 }
 

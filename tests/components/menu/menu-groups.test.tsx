@@ -18,6 +18,7 @@ import {
   menuGroupRadii,
   menuItemPosition,
   menuItemRadii,
+  menuPanelInactive,
 } from '../../../src/components/menu'
 
 /** The standard token radii (large 16, small 8, medium 12, extra-small 4), pinned by value. */
@@ -55,7 +56,7 @@ test('positional math: group and item slots pick first/middle/last/single and th
     borderBottomLeftRadius: 16,
     borderBottomRightRadius: 16,
   })
-  // A hovered group that lost the pointer morphs to the inactive container shape.
+  // An unfocused group morphs to the inactive container shape while a deeper submenu is open.
   expect(menuGroupRadii('first', RADII, true)).toEqual({ borderRadius: 8 })
   expect(menuGroupRadii('last', RADII, true)).toEqual({ borderRadius: 8 })
 
@@ -109,6 +110,45 @@ test('positional math: group and item slots pick first/middle/last/single and th
       }
     }
   }
+})
+
+test('panel focus: menuPanelInactive marks every panel except the deepest open submenu', () => {
+  const sub1 = {}
+  const sub2 = {}
+  expect(menuPanelInactive(null, [])).toBe(false)
+  expect(menuPanelInactive(null, [sub1])).toBe(true)
+  expect(menuPanelInactive(sub1, [sub1])).toBe(false)
+  expect(menuPanelInactive(sub1, [sub1, sub2])).toBe(true)
+  expect(menuPanelInactive(sub2, [sub1, sub2])).toBe(false)
+  // With no submenu open every panel is focused, at any depth.
+  expect(menuPanelInactive(sub1, [])).toBe(false)
+})
+
+test('focus morphing: hovering across groups keeps the root active; an open submenu inactivates the parent panel', async () => {
+  const app = await open('../../fixtures/menu-groups.tsx', { clock: {}, platform: 'macos' })
+  const corners = (id: string) => app.viewStyle(`id:${id}`)?.cornerRadii
+  await app.press('id:dx-groups-open')
+  await app.waitFor('id:mx-groups')
+  // Root active shapes: group 1 outer top 16 / inner bottom 8; last group 3 the mirror.
+  expect(corners('mx-groups-g1')).toEqual([16, 16, 8, 8])
+  expect(corners('mx-groups-g3')).toEqual([8, 8, 16, 16])
+  // Moving the pointer from group 1 to group 2 with no submenu open keeps the root silhouette.
+  await app.hover('id:mx-groups-cut')
+  await app.hover('id:mx-groups-rename')
+  expect(corners('mx-groups-g1')).toEqual([16, 16, 8, 8])
+  expect(corners('mx-groups-g3')).toEqual([8, 8, 16, 16])
+  // Opening the cascading submenu in group 2 makes every root group inactive (8dp corners)
+  // while the submenu panel stays active.
+  await app.hover('id:mx-groups-spacing')
+  await app.waitFor('id:mx-groups-sub')
+  expect(corners('mx-groups-g1')).toEqual([8, 8, 8, 8])
+  expect(corners('mx-groups-g3')).toEqual([8, 8, 8, 8])
+  expect(corners('mx-groups-sub')).toEqual([16, 16, 16, 16])
+  // Moving onto a plain root row closes the submenu and restores the active root shape.
+  await app.hover('id:mx-groups-copy')
+  await app.waitUntil(() => !app.shows('id:mx-groups-sub'))
+  expect(corners('mx-groups-g1')).toEqual([16, 16, 8, 8])
+  expect(corners('mx-groups-g3')).toEqual([8, 8, 16, 16])
 })
 
 test('anatomy: each group is its own surface separated by a transparent gap, across color styles and baseline', async () => {

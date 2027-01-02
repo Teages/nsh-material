@@ -120,7 +120,7 @@ export interface MenusTokenContract {
   readonly containerShape: CornerToken
   /** `active.container.shape`: leading/trailing group outer corners. */
   readonly activeContainerShape: CornerToken
-  /** `inactive.container.shape`: a hovered group after the pointer leaves. */
+  /** `inactive.container.shape`: an unfocused panel while a deeper submenu is open. */
   readonly inactiveContainerShape: CornerToken
   /** `group.shape`: middle-group corners and group inner corners. */
   readonly groupShape: CornerToken
