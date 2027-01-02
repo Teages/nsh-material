@@ -124,7 +124,7 @@ export interface MenusTokenContract {
   readonly inactiveContainerShape: CornerToken
   /** `group.shape`: middle-group corners and group inner corners. */
   readonly groupShape: CornerToken
-  /** `group.padding`: vertical content padding inside a group surface. */
+  /** `group.padding`: content padding on all four sides of a group surface. */
   readonly groupPadding: number
   readonly itemShape: CornerToken
   readonly selectedItemShape: CornerToken
@@ -217,7 +217,7 @@ export const MENUS_TOKENS: ComponentDefaults<MenusTokenContract> = {
   activeContainerShape: 'large',
   inactiveContainerShape: 'small',
   groupShape: 'small',
-  groupPadding: 2,
+  groupPadding: 4,
   itemShape: 'extraSmall',
   selectedItemShape: 'medium',
   itemFirstChildShape: 'medium',
