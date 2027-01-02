@@ -12,8 +12,12 @@
  * - .agents/skills/material-implementation/source/androidx-material3/{Tooltip.kt,internal/BasicTooltip.kt}
  */
 
+import { signal } from 'nsh'
+
 const closers = new Map<number, () => void>()
 let nextId = 0
+/** How many open menus are suppressing every non-controlled tooltip. */
+const suppressedCount = signal(0)
 /** When a shown tooltip last gave the slot up; undefined until one has. */
 let lastClosedAt: number | undefined
 
@@ -45,4 +49,25 @@ export function holdTooltip(close: () => void): () => void {
 export function isTooltipWarm(windowMs: number = TOOLTIP_WARM_WINDOW_MS): boolean {
   return closers.size > 0
     || (lastClosedAt !== undefined && Date.now() - lastClosedAt <= windowMs)
+}
+
+/** Whether an open menu is suppressing tooltips. */
+export function areTooltipsSuppressed(): boolean {
+  return suppressedCount() > 0
+}
+
+/** Closes every open tooltip and suppresses new ones until the returned release runs. */
+export function suppressTooltips(): () => void {
+  for (const close of [
+    ...closers.values(),
+  ])
+    close()
+  suppressedCount.update(n => n + 1)
+  let released = false
+  return () => {
+    if (released)
+      return
+    released = true
+    suppressedCount.update(n => Math.max(0, n - 1))
+  }
 }
