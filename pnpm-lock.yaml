@@ -210,8 +210,8 @@ importers:
         specifier: ^5.1.8
         version: 5.1.8(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))(vue@3.5.48(@typescript/typescript6@6.0.2))
       material:
-        specifier: 3.23.20
-        version: 3.23.20(vue@3.5.48(@typescript/typescript6@6.0.2))
+        specifier: 3.23.23
+        version: 3.23.23(vue@3.5.48(@typescript/typescript6@6.0.2))
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -1907,8 +1907,8 @@ packages:
   markdown-table@3.0.4:
     resolution: {integrity: sha512-wiYz4+JrLyb/DqW2hkFJxP7Vd7JuTDm77fvbM8VfEQdmSMqcImWeeRbHwZjBjIFki/VaMK2BhFi7oUUZeM5bqw==}
 
-  material@3.23.20:
-    resolution: {integrity: sha512-VU4HKz657feiU+xGMJ1KPWxTgT7U2MoHEN9g+QzXEuOpCT8StPDzRsRCiHechmzxMp41rr+BrgXEUtCswHCY8w==}
+  material@3.23.23:
+    resolution: {integrity: sha512-Y8/6rNFkx36tOUqIuc3bzpg8b7sKd2a6oWZLRdK72OvPakl/kqcAXjKLZoA2VthXCuliP98t0+jjU3oQLIQmxQ==}
     peerDependencies:
       react: '>=18'
       solid-js: '>=1.8 <2'
@@ -4290,7 +4290,7 @@ snapshots:
 
   markdown-table@3.0.4: {}
 
-  material@3.23.20(vue@3.5.48(@typescript/typescript6@6.0.2)):
+  material@3.23.23(vue@3.5.48(@typescript/typescript6@6.0.2)):
     optionalDependencies:
       vue: 3.5.48(@typescript/typescript6@6.0.2)
 
