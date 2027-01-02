@@ -21,24 +21,6 @@ export function FabMenuNativePanel(props: {
 }) {
   const model = props.model
 
-  // Touch screens: the outside press must only dismiss. The
-  // anchor is exempt, so the FAB keeps its own toggle press. Gated
-  // on `open`, NOT the mount window: a catcher riding the leave
-  // stagger would swallow the FAB's next press.
-  const catcher = () => {
-    const anchor = model.rootHost.node
-    return platform.desktop || !model.props.open || anchor === undefined
-      ? null
-      : (
-          <OutsideCatcher
-            anchor={anchor}
-            placed={model.placed}
-            onDismiss={model.dismiss}
-            testID={model.props.testID}
-          />
-        )
-  }
-
   // The rows' View. The overflow path attaches the panel's layout probe to
   // the wrapper around the Scroll; the unclipped path attaches it to the View.
   const renderRows = (attachPanelLayout: boolean) => (
@@ -61,7 +43,19 @@ export function FabMenuNativePanel(props: {
 
   return (
     <>
-      {catcher()}
+      {/* Touch screens: the outside press must only dismiss. The anchor is
+          exempt, so the FAB keeps its own toggle press. Kept mounted from
+          the panel's first render (with `open` gating the strips) so its
+          overlays sit below the panel's in the overlay stack; gated on
+          `open`, NOT the mount window, so a catcher riding the leave
+          stagger cannot swallow the FAB's next press. */}
+      <OutsideCatcher
+        anchor={model.rootHost.node ?? { x: 0, y: 0 }}
+        open={!platform.desktop && model.props.open && model.rootHost.node !== undefined}
+        placed={model.placed}
+        onDismiss={model.dismiss}
+        testID={model.props.testID}
+      />
       {/* The menu column rides the native Overlay: above all other
       content, hanging ABOVE the anchor and right-aligned (androidx
       default Alignment.End; hub: trailing edge), moved below when

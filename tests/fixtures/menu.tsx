@@ -1,7 +1,8 @@
 /**
  * Test fixture for tests/components/menu/ — the dismissal and keyboard paths
- * of the in-place anchored menu: the outside-press catcher, Escape, the
- * caller-owned selection loop, the roving Up/Down focus and the type-ahead.
+ * of the in-place and anchored menus (ViewRef, Point, Bounds and explicit
+ * null anchors): the outside-press catcher, Escape, the caller-owned
+ * selection loop, the roving Up/Down focus and the type-ahead.
  * The prop combinations those suites once drove here (both align values, the
  * item states' gating, the trailing-slot/divider anatomy and the row roles)
  * are `tests/components/menu/menu-playground.test.tsx`'s, driven through the
@@ -15,7 +16,7 @@
  * vertical Scroll's content above the scroll content origin.
  */
 
-import type { ViewRef } from 'nsh'
+import type { Bounds, Point, ViewRef } from 'nsh'
 import { mount, Scroll, signal, Text, View } from 'nsh'
 import { Button, Menu, MenuItem } from '../../src/index'
 import { testIcon } from '../icon-helper'
@@ -29,6 +30,14 @@ function MenuDemoApp() {
   const sortOpen = signal(false)
   const sortPick = signal('List view')
   const anchoredOpen = signal(false)
+  const pointOpen = signal(false)
+  const point = signal<Point>({ x: 140, y: 360 })
+  const boundsOpen = signal(false)
+  const bounds = signal<Bounds>({
+    origin: { x: 160, y: 420 },
+    size: { width: 120, height: 36 },
+  })
+  const nullOpen = signal(false)
   let anchored: ViewRef | undefined
   const events = signal<string[]>([])
   const log = (msg: string) => events.update(e => [...e, msg])
@@ -159,6 +168,120 @@ function MenuDemoApp() {
               testID="dx-outside"
               onPress={() => log('outside')}
             />
+          </View>
+
+          {/* 3 — Point and Bounds anchors (Overlay mode): a context-menu point
+              and a bounds box, both in root view coordinates. Point A can move
+              to point B while the panel is open. */}
+          <Caption>Point anchor (Overlay mode)</Caption>
+          <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
+            <Button
+              variant="outlined"
+              label="Open point"
+              testID="dx-point-open"
+              onPress={() => {
+                pointOpen.set(true)
+                log('open-point')
+              }}
+            />
+            <Menu
+              anchor={point()}
+              gap={0}
+              open={pointOpen()}
+              onDismiss={() => {
+                pointOpen.set(false)
+                log('dismiss-point')
+              }}
+              testID="mx-point"
+            >
+              <MenuItem
+                label="Point A"
+                testID="mx-point-a"
+                onPress={() => {
+                  pointOpen.set(false)
+                  log('a-point')
+                }}
+              />
+              <MenuItem
+                label="Move point"
+                testID="mx-point-move"
+                onPress={() => {
+                  point.set({ x: 320, y: 460 })
+                  log('move-point')
+                }}
+              />
+            </Menu>
+          </View>
+
+          <Caption>Bounds anchor (Overlay mode)</Caption>
+          <View style={{ flexDirection: 'row', columnGap: 16, alignItems: 'center' }}>
+            <Button
+              variant="outlined"
+              label="Open bounds"
+              testID="dx-bounds-open"
+              onPress={() => {
+                boundsOpen.set(true)
+                log('open-bounds')
+              }}
+            />
+            <Menu
+              anchor={bounds()}
+              open={boundsOpen()}
+              onDismiss={() => {
+                boundsOpen.set(false)
+                log('dismiss-bounds')
+              }}
+              testID="mx-bounds"
+            >
+              <MenuItem
+                label="Bounds A"
+                testID="mx-bounds-a"
+                onPress={() => {
+                  boundsOpen.set(false)
+                  log('a-bounds')
+                }}
+              />
+            </Menu>
+          </View>
+
+          {/* 4 — explicit `anchor={null}`: the in-place mode. */}
+          <Caption>Null anchor (in-place mode)</Caption>
+          <View style={{
+            flexDirection: 'row',
+            columnGap: 16,
+            alignItems: 'center',
+            zIndex: 10,
+          }}
+          >
+            <View class="relative" style={{ zIndex: 10 }}>
+              <Button
+                variant="outlined"
+                label="Open null"
+                testID="dx-null-open"
+                onPress={() => {
+                  nullOpen.set(true)
+                  log('open-null')
+                }}
+              />
+              <Menu
+                anchor={null}
+                open={nullOpen()}
+                onDismiss={() => {
+                  nullOpen.set(false)
+                  log('dismiss-null')
+                }}
+                testID="mx-null"
+              >
+                <MenuItem
+                  label="Null A"
+                  testID="mx-null-a"
+                  onPress={() => {
+                    nullOpen.set(false)
+                    log('a-null')
+                  }}
+                />
+              </Menu>
+            </View>
           </View>
         </View>
       </Scroll>

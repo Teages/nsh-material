@@ -54,7 +54,7 @@ test('dismissal: the catcher tap and Escape both take the onDismiss path', async
 })
 
 test('anchored mode: an outside press dismisses and goes through to what it hit', async () => {
-  const app = await open('../../fixtures/menu.tsx', { clock: {} })
+  const app = await open('../../fixtures/menu.tsx', { clock: {}, platform: 'macos' })
   // The anchor mounts the panel through the native Overlay — in front of
   // all other content (paint order is the host's, not re-played here), so the
   // dismiss contract is what a span can see: the outside
@@ -235,4 +235,137 @@ test('keyboard: roving Up/Down moves the one Tab stop; type-ahead jumps to a lab
   await app.keyboard.press('enter')
   await app.waitUntil(() => app.texts().some(text => text.includes('rename')))
   expect(app.shows('id:mx-sort')).toBe(true)
+})
+
+test('point anchor: the panel renders at the point, follows a point update, presses its row and dismisses', async () => {
+  const app = await open('../../fixtures/menu.tsx', {
+    clock: {},
+    width: 800,
+    height: 1200,
+    platform: 'macos',
+  })
+  await app.press('id:dx-point-open')
+  await app.waitFor('id:mx-point')
+  await app.wait(100)
+  const atA = app.layout('id:mx-point')
+  expect(atA).not.toBeNull()
+  // `gap={0}`, `align="start"`, placement bottom: the panel's top left is the point.
+  expect(atA!.x).toBeCloseTo(140, 0)
+  expect(atA!.y).toBeCloseTo(360, 0)
+
+  // A press on a row inside the menu repositions the still-open panel to point B.
+  await app.press('id:mx-point-move')
+  await app.waitUntil(() => {
+    const moved = app.layout('id:mx-point')
+    return moved !== null && Math.abs(moved.x - 320) < 1 && Math.abs(moved.y - 460) < 1
+  })
+
+  // Escape closes through the Overlay's onCancel.
+  await app.keyboard.press('escape')
+  await app.waitFor('id:mx-point', { state: 'gone' })
+  expect(app.texts()).toContain('open-point|move-point|dismiss-point')
+
+  // Re-open: an outside press dismisses and goes through to what it hit.
+  await app.press('id:dx-point-open')
+  await app.waitFor('id:mx-point')
+  await app.press('id:dx-outside')
+  await app.waitFor('id:mx-point', { state: 'gone' })
+  const events = app.texts().find(t => t.includes('open-point')) ?? ''
+  expect(events).toContain('dismiss-point')
+  expect(events).toContain('outside')
+
+  // Re-open: pressing a row runs its callback and closes the menu.
+  await app.press('id:dx-point-open')
+  await app.waitFor('id:mx-point')
+  await app.press('id:mx-point-a')
+  await app.waitFor('id:mx-point', { state: 'gone' })
+  expect(app.texts().some(t => t.includes('a-point'))).toBe(true)
+})
+
+test('bounds anchor: the panel hangs below the box and dismisses cleanly', async () => {
+  const app = await open('../../fixtures/menu.tsx', {
+    clock: {},
+    width: 800,
+    height: 1200,
+    platform: 'macos',
+  })
+  await app.press('id:dx-bounds-open')
+  await app.waitFor('id:mx-bounds')
+  await app.wait(100)
+  const panel = app.layout('id:mx-bounds')
+  expect(panel).not.toBeNull()
+  // Default `gap` is 8: below the bounds box (origin 160,420, height 36), aligned start.
+  expect(panel!.x).toBeCloseTo(160, 0)
+  expect(panel!.y).toBeCloseTo(420 + 36 + 8, 0)
+
+  await app.press('id:mx-bounds-a')
+  await app.waitFor('id:mx-bounds', { state: 'gone' })
+  expect(app.texts()).toContain('open-bounds|a-bounds')
+
+  await app.press('id:dx-bounds-open')
+  await app.waitFor('id:mx-bounds')
+  await app.keyboard.press('escape')
+  await app.waitFor('id:mx-bounds', { state: 'gone' })
+  expect(app.texts()).toContain('open-bounds|a-bounds|open-bounds|dismiss-bounds')
+
+  await app.press('id:dx-bounds-open')
+  await app.waitFor('id:mx-bounds')
+  await app.press('id:dx-outside')
+  await app.waitFor('id:mx-bounds', { state: 'gone' })
+  expect(app.texts().some(t => t.includes('dismiss-bounds'))).toBe(true)
+})
+
+test('anchor={null} falls back to the in-place menu: catcher and row press paths', async () => {
+  const app = await open('../../fixtures/menu.tsx', {
+    clock: {},
+    width: 800,
+    height: 1200,
+  })
+  await app.press('id:dx-null-open')
+  await app.waitFor('id:mx-null')
+  await app.press('id:mx-null-catch')
+  await app.waitFor('id:mx-null', { state: 'gone' })
+  expect(app.texts()).toContain('open-null|dismiss-null')
+
+  await app.press('id:dx-null-open')
+  await app.waitFor('id:mx-null')
+  await app.press('id:mx-null-a')
+  await app.waitFor('id:mx-null', { state: 'gone' })
+  expect(app.texts()).toContain('open-null|dismiss-null|open-null|a-null')
+})
+
+test('touch catcher: Point and Bounds anchors mount strips without calling measure()', async () => {
+  const app = await open('../../fixtures/menu.tsx', {
+    clock: {},
+    width: 800,
+    height: 1200,
+    platform: 'android',
+  })
+  // Point: no trigger view to leave a hole for, one full-window strip.
+  await app.press('id:dx-point-open')
+  await app.waitFor('id:mx-point')
+  await app.waitFor('id:mx-point-catch')
+  const pointCatch = app.layout('id:mx-point-catch')
+  expect(pointCatch).not.toBeNull()
+  expect(pointCatch!.x).toBeCloseTo(0, 0)
+  expect(pointCatch!.y).toBeCloseTo(0, 0)
+  expect(pointCatch!.width).toBeCloseTo(800, 0)
+  expect(pointCatch!.height).toBeCloseTo(1200, 0)
+  // The full-window strip sits below the panel: a row press still reaches the row.
+  await app.press('id:mx-point-a')
+  await app.waitFor('id:mx-point', { state: 'gone' })
+  expect(app.texts().some(t => t.includes('a-point'))).toBe(true)
+
+  // Bounds: the bottom strip starts at the box's bottom edge (origin y 420 + height 36).
+  await app.press('id:dx-bounds-open')
+  await app.waitFor('id:mx-bounds')
+  await app.waitFor('id:mx-bounds-catch')
+  const boundsCatch = app.layout('id:mx-bounds-catch')
+  expect(boundsCatch).not.toBeNull()
+  expect(boundsCatch!.x).toBeCloseTo(0, 0)
+  expect(boundsCatch!.y).toBeCloseTo(420 + 36, 0)
+  expect(boundsCatch!.width).toBeCloseTo(800, 0)
+  expect(boundsCatch!.height).toBeCloseTo(1200 - (420 + 36), 0)
+  await app.keyboard.press('escape')
+  await app.waitFor('id:mx-bounds', { state: 'gone' })
 })

@@ -23,7 +23,7 @@ import { expect, open, test } from 'nsh/test'
 import { hitSlopForTarget } from '../../../src/foundation/style'
 
 test('outside press: dismisses the open menu and (desktop) goes through to what it hit', async () => {
-  const app = await open('../../fixtures/fab-menu.tsx', { clock: {} })
+  const app = await open('../../fixtures/fab-menu.tsx', { clock: {}, platform: 'macos' })
   await app.press('id:fm-primary-fab')
   await app.waitFor('id:fm-primary-menu')
   // The press lands on the fixture's outside probe: the anchored overlay

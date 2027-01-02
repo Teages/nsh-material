@@ -15,8 +15,14 @@ import { expect, open, test } from 'nsh/test'
 
 const FIXTURE = '../../fixtures/menu-field-composable.tsx'
 
-function openApp() {
-  return open(FIXTURE, { clock: {}, height: 1800 })
+function openApp(platform?: 'macos') {
+  return open(FIXTURE, {
+    clock: {},
+    height: 1800,
+    ...(platform
+      ? { platform }
+      : {}),
+  })
 }
 
 function caption(texts: string[], prefix: string): string {
@@ -188,7 +194,7 @@ test('multi autocomplete custom children: query/toggle/clear, controlled query s
 })
 
 test('controlled open/onOpenChange on option fields: external open/close, Escape and disabled gating', async () => {
-  const app = await openApp()
+  const app = await openApp('macos')
 
   // Exposed: trigger open notifies true; Escape notifies false.
   await app.press('id:ctrl-ex')
@@ -323,7 +329,7 @@ test('option fields: Escape closes, then a press on the input itself reopens the
 })
 
 test('controlled option fields: a press on the already-focused input reopens the externally closed menu', async () => {
-  const app = await openApp()
+  const app = await openApp('macos')
   const countIn = (captionText: string, token: string) => captionText.split(token).length - 1
 
   // Box press opens ExposedDropdown, external close closes it without dismissing the keyboard.
