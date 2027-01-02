@@ -59,23 +59,56 @@ test('positional math: group and item slots pick first/middle/last/single and th
   expect(menuGroupRadii('first', RADII, true)).toEqual({ borderRadius: 8 })
   expect(menuGroupRadii('last', RADII, true)).toEqual({ borderRadius: 8 })
 
-  expect(menuItemRadii('single', false, RADII)).toEqual({ borderRadius: 4 })
-  expect(menuItemRadii('first', false, RADII)).toEqual({
+  // Default `groupPosition` is 'single': row corners are concentric with the 16dp container.
+  const topOuter = {
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,
     borderBottomLeftRadius: 4,
     borderBottomRightRadius: 4,
-  })
-  expect(menuItemRadii('middle', false, RADII)).toEqual({ borderRadius: 4 })
-  expect(menuItemRadii('last', false, RADII)).toEqual({
+  }
+  const bottomOuter = {
     borderTopLeftRadius: 4,
     borderTopRightRadius: 4,
     borderBottomLeftRadius: 12,
     borderBottomRightRadius: 12,
-  })
+  }
+  expect(menuItemRadii('single', false, RADII)).toEqual({ borderRadius: 12 })
+  expect(menuItemRadii('first', false, RADII)).toEqual(topOuter)
+  expect(menuItemRadii('middle', false, RADII)).toEqual({ borderRadius: 4 })
+  expect(menuItemRadii('last', false, RADII)).toEqual(bottomOuter)
   // Selected rows take the medium shape regardless of their position in the group.
   expect(menuItemRadii('first', true, RADII)).toEqual({ borderRadius: 12 })
   expect(menuItemRadii('last', true, RADII)).toEqual({ borderRadius: 12 })
+
+  // Full group × item × inactive matrix: rows follow the enclosing group's corners.
+  for (const groupPosition of ['single', 'first', 'middle', 'last'] as const) {
+    for (const itemPosition of ['single', 'first', 'middle', 'last'] as const) {
+      for (const groupInactive of [false, true]) {
+        const expected = groupInactive || groupPosition === 'middle'
+          ? { borderRadius: 4 }
+          : itemPosition === 'single'
+            ? (groupPosition === 'single'
+                ? { borderRadius: 12 }
+                : groupPosition === 'first'
+                  ? topOuter
+                  : bottomOuter)
+            : itemPosition === 'first'
+              ? (groupPosition === 'single' || groupPosition === 'first'
+                  ? topOuter
+                  : { borderRadius: 4 })
+              : itemPosition === 'last'
+                ? (groupPosition === 'single' || groupPosition === 'last'
+                    ? bottomOuter
+                    : { borderRadius: 4 })
+                : { borderRadius: 4 }
+        expect(menuItemRadii(itemPosition, false, RADII, groupPosition, groupInactive))
+          .toEqual(expected)
+        // Selected rows keep the selected medium shape in every slot and group state.
+        expect(menuItemRadii(itemPosition, true, RADII, groupPosition, groupInactive))
+          .toEqual({ borderRadius: 12 })
+      }
+    }
+  }
 })
 
 test('anatomy: each group is its own surface separated by a transparent gap, across color styles and baseline', async () => {
