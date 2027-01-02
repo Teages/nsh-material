@@ -21,7 +21,7 @@ import { useMaterialTheme } from '../../foundation/token/material-theme'
 import { bezierFrom, springFrom } from '../../foundation/token/read'
 import { MenuContext, MenuGroupContext, SubmenuScope } from './context'
 import { menuGroupSurface } from './data'
-import { menuGroupPosition, menuItemPosition } from './layout'
+import { menuGroupPosition, menuItemPosition, menuPanelInactive } from './layout'
 import { MENUS_TOKEN_NAME, MENUS_TOKENS } from './tokens'
 
 export function MenuGroup(props: MenuGroupProps) {
@@ -35,8 +35,6 @@ export function MenuGroup(props: MenuGroupProps) {
   effect(() => {
     untracked(slot.sync)
   })
-  const hovered = signal(false)
-  const hasBeenHovered = signal(false)
   const itemsVersion = signal(0)
   const items: object[] = []
   /** Whether a child row's body registered an item not yet published. */
@@ -70,17 +68,12 @@ export function MenuGroup(props: MenuGroupProps) {
   })
   const expressive = () => menuCtx.variant() === 'expressive'
   const groupPosition = (): MenuGroupPosition => menuGroupPosition(slot.index(), slot.count())
-  const groupInactive = () => hasBeenHovered() && !hovered()
+  const groupInactive = () => menuPanelInactive(parentPanel, menuCtx.path())
   return (
     <MenuGroupContext.Provider value={{ registerItem, groupPosition, groupInactive }}>
       <View
         testID={props.testID}
         class={props.class}
-        onMouseEnter={() => {
-          hovered.set(true)
-          hasBeenHovered.set(true)
-        }}
-        onMouseLeave={() => hovered.set(false)}
         style={[
           expressive()
             ? {

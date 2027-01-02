@@ -32,6 +32,8 @@ export function menuContainerSurface(
     color: MenuColor
     /** A grouped panel owns the surfaces: the outer panel stays transparent. */
     grouped?: boolean
+    /** True while a deeper submenu is open: the panel morphs to the inactive shape. */
+    inactive?: boolean
   },
 ): ViewStyle {
   if (state.expressive && state.grouped === true)
@@ -40,7 +42,9 @@ export function menuContainerSurface(
     borderRadius: cornerRadiusFrom(
       md,
       state.expressive
-        ? menus.containerShape()
+        ? (state.inactive === true
+            ? menus.inactiveContainerShape()
+            : menus.containerShape())
         : tokens.container.shape(),
       CONTAINER_MIN_WIDTH,
     ),

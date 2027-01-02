@@ -175,6 +175,21 @@ export function menuItemPosition(index: number, count: number): MenuItemPosition
   return menuGroupPosition(index, count)
 }
 
+/**
+ * Whether a menu panel (`null` = root, token = cascading submenu) is unfocused
+ * because a deeper submenu is open on `path` (M3 Expressive submenu shape morphing).
+ */
+export function menuPanelInactive(
+  panel: unknown | null,
+  path: readonly unknown[],
+): boolean {
+  if (path.length === 0)
+    return false
+  return panel === null
+    ? true
+    : path[path.length - 1] !== panel
+}
+
 /** The group container's shape: outer corners on the menu edges, small inner corners. */
 export function menuGroupRadii(
   position: MenuGroupPosition,

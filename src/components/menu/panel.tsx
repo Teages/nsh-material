@@ -13,9 +13,18 @@
 import type { MenuModel } from './model'
 
 import { Scroll, View } from 'nsh'
+import { noTransitionWhenReduced } from '../../foundation/motion'
+import { springTransition } from '../../foundation/style'
+import { bezierFrom, springFrom } from '../../foundation/token/read'
 import { MenuContext } from './context'
 import { menuContainerSurface } from './data'
-import { menuPanelBox, menuPanelContentBox, menuPanelOrigin, menuPanelPlacement } from './layout'
+import {
+  menuPanelBox,
+  menuPanelContentBox,
+  menuPanelInactive,
+  menuPanelOrigin,
+  menuPanelPlacement,
+} from './layout'
 
 /**
  * The panel: the container rows, 112–280 wide, 8dp vertical content padding. A
@@ -57,7 +66,15 @@ export function MenuPanel(props: { model: MenuModel }) {
             expressive: m.expressive(),
             color: m.color(),
             grouped: grouped(),
+            inactive: menuPanelInactive(null, m.menuContext.path()),
           }),
+          m.expressive() && !grouped()
+            ? {
+                transitionProperty: 'borderRadius',
+                ...springTransition(springFrom(m.md, 'defaultEffects'), bezierFrom(m.md, 'standard')),
+                ...noTransitionWhenReduced(),
+              }
+            : {},
           m.props.anchor
             ? {}
             : menuPanelPlacement(m.props.align, m.props.gap),
