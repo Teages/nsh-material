@@ -35,7 +35,7 @@ function hangsFrom(panel: ViewLayout, action: ViewLayout): boolean {
 }
 
 test('ref and expanded: the action\'s node anchors the Menu on every open, and expanded follows the open state', async () => {
-  const app = await open(FIXTURE, { clock: {} })
+  const app = await open(FIXTURE, { clock: {}, platform: 'macos' })
   const expanded = () => app.accessibility('id:aa-more')?.expanded
   expect(expanded()).toBe(false)
   // The press opens the menu the action anchors: the panel hangs from the action itself, not

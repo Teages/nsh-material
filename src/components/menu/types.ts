@@ -10,7 +10,7 @@
  * - .agents/skills/material-implementation/source/androidx-material3/tokens/MenuTokens.kt
  */
 
-import type { Bounds, JSX, ViewRef } from 'nsh'
+import type { Bounds, JSX, Point, ViewRef } from 'nsh'
 import type { IconSlot } from '../../foundation/icon-slot'
 import type {
   TextFieldAppearance,
@@ -32,6 +32,13 @@ export type MenuItemPosition = 'single' | 'first' | 'middle' | 'last'
 
 /** An item icon slot: an element rendered as it is, or a constructor the item mounts with its reactive size and colour. */
 export type MenuIcon = IconSlot
+
+/**
+ * Where the panel hangs from: a trigger view (`ViewRef`), a point (`{ x, y }` in the
+ * root view's coordinates, e.g. `ContextMenuEvent.pagePosition`), or a box
+ * (`{ origin, size }` in the root view's coordinates).
+ */
+export type MenuAnchor = ViewRef | Point | Bounds
 
 export interface MenuProps {
   open: boolean
@@ -56,11 +63,12 @@ export interface MenuProps {
   /** The panel's accessible name (the `role="menu"` container's label). */
   panelLabel?: string
   /**
-   * The trigger view the panel hangs from. Given, the panel shows through the native
-   * `<Overlay>`; omitted, it stays absolutely positioned against the caller's `relative`
-   * parent.
+   * Where the panel hangs from: a trigger `ViewRef`, a `Point` (`{ x, y }` in root view
+   * coordinates, e.g. `ContextMenuEvent.pagePosition`), or `Bounds` (`{ origin, size }` in
+   * root view coordinates). Given, the panel shows through the native `<Overlay>`; omitted
+   * (or `null`), it stays absolutely positioned against the caller's `relative` parent.
    */
-  anchor?: ViewRef
+  anchor?: MenuAnchor | null
   /** The `MenuItem`s (and optional `MenuDivider`s). */
   children?: JSX.Element
   testID?: string

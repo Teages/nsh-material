@@ -55,6 +55,7 @@ export type {
   FieldMenuOptions,
   FieldMenuTokenScope,
   MenuAlign,
+  MenuAnchor,
   MenuColor,
   MenuDividerProps,
   MenuGapProps,

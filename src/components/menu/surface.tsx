@@ -71,14 +71,13 @@ export function MenuSurface(props: MenuSurfaceProps) {
     >
       {anchor => (
         <>
-          {!platform.desktop && props.open && (
-            <OutsideCatcher
-              anchor={anchor()}
-              placed={() => placed()}
-              onDismiss={dismiss}
-              testID={props.testID}
-            />
-          )}
+          <OutsideCatcher
+            anchor={anchor()}
+            open={!platform.desktop && props.open}
+            placed={() => placed()}
+            onDismiss={dismiss}
+            testID={props.testID}
+          />
           <Overlay
             anchor={anchor()}
             placement={props.align === 'top'
